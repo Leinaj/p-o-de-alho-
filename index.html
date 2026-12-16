@@ -11,15 +11,15 @@
     --sombra:0 6px 20px rgba(11,79,138,.10);
   }
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{margin:0;background:linear-gradient(180deg,#dfeaf5 0,var(--fundo) 220px);color:var(--texto)}
-  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:26px 18px 30px;border-radius:0 0 26px 26px;box-shadow:var(--sombra)}
+  body{margin:0;background:radial-gradient(circle at 15% 0,rgba(14,108,184,.18),transparent 320px),radial-gradient(circle at 90% 120px,rgba(242,183,5,.20),transparent 300px),linear-gradient(180deg,#dfeaf5 0,var(--fundo) 240px);color:var(--texto)}
+  header{background:linear-gradient(135deg,#083a66,var(--azul) 55%,var(--azul2));border-bottom:5px solid #f2b705;color:#fff;padding:26px 18px 30px;border-radius:0 0 26px 26px;box-shadow:var(--sombra)}
   .wrap{max-width:980px;margin:0 auto}
   header .wrap{display:flex;align-items:center;gap:14px}
   .logo{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
   header h1{margin:0;font-size:24px;letter-spacing:.2px}
   header p{margin:3px 0 0;opacity:.92;font-size:14px}
   main{max-width:980px;margin:-14px auto 0;padding:0 14px 28px}
-  .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--sombra)}
+  .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--sombra);border:1px solid rgba(219,231,242,.7)}
   .dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   label{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.6px}
   input{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:12px;font-size:16px;margin-top:6px;background:#fbfdff;color:var(--texto)}
@@ -27,8 +27,8 @@
   .validity{font-size:22px;font-weight:800;color:var(--azul);padding-top:10px}
   .validity small{display:block;font-size:12px;font-weight:600;color:var(--suave)}
   .produtos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .produto{border:1.5px solid var(--borda);border-radius:16px;padding:14px;background:#fbfdff}
-  .produto h3{margin:0;font-size:16px}
+  .produto{border:1.5px solid var(--borda);border-left:6px solid var(--azul2);border-radius:16px;padding:14px;background:linear-gradient(180deg,#ffffff,#f7fbff);box-shadow:0 3px 10px rgba(11,79,138,.07)}
+  .produto h3{margin:0;font-size:17px;color:var(--azul)}
   .tag{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
   .tag.refri{background:#e3f0fb;color:var(--azul)}
   .tag.sem{background:#fdf0dd;color:#8a5a00}
@@ -51,7 +51,7 @@
   .hist{font-size:14px}
   .hist div{padding:10px 2px;border-bottom:1px solid #e8f0f7}
   .hist div:last-child{border-bottom:0}
-  h2{margin:2px 0 12px;font-size:17px}
+  h2{margin:2px 0 12px;font-size:18px;color:var(--azul)}
   footer{text-align:center;color:var(--suave);font-size:12px;padding:4px 0 10px}
   @media(max-width:680px){
     .produtos{grid-template-columns:1fr}
