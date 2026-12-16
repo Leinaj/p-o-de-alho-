@@ -6,20 +6,20 @@
 <title>Controle de Produção — Pão de Alho</title>
 <style>
   :root{
-    --azul:#0b4f8a;--azul2:#0e6cb8;--fundo:#eef3f8;--card:#ffffff;
+    --azul:#2563eb;--azul2:#06b6d4;--fundo:#0f172a;--card:rgba(255,255,255,.96);
     --texto:#12263a;--suave:#5b7186;--borda:#dbe7f2;--verde:#137333;--vermelho:#b3261e;
     --sombra:0 6px 20px rgba(11,79,138,.10);
   }
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{margin:0;background:radial-gradient(circle at 15% 0,rgba(14,108,184,.18),transparent 320px),radial-gradient(circle at 90% 120px,rgba(242,183,5,.20),transparent 300px),linear-gradient(180deg,#dfeaf5 0,var(--fundo) 240px);color:var(--texto)}
-  header{background:linear-gradient(135deg,#083a66,var(--azul) 55%,var(--azul2));border-bottom:5px solid #f2b705;color:#fff;padding:26px 18px 30px;border-radius:0 0 26px 26px;box-shadow:var(--sombra)}
+  body{margin:0;background:radial-gradient(circle at 10% -5%,rgba(37,99,235,.55),transparent 340px),radial-gradient(circle at 95% 10%,rgba(6,182,212,.45),transparent 320px),radial-gradient(circle at 50% 110%,rgba(242,183,5,.25),transparent 380px),linear-gradient(180deg,#0f172a,#111c33);color:var(--texto);min-height:100vh}
+  header{background:linear-gradient(135deg,rgba(37,99,235,.25),rgba(6,182,212,.18));backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.18);color:#fff;padding:26px 18px 30px;border-radius:0 0 26px 26px;box-shadow:var(--sombra)}
   .wrap{max-width:980px;margin:0 auto}
   header .wrap{display:flex;align-items:center;gap:14px}
-  .logo{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+  .logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#f2b705,#f97316);box-shadow:0 8px 20px rgba(249,115,22,.45);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
   header h1{margin:0;font-size:24px;letter-spacing:.2px}
   header p{margin:3px 0 0;opacity:.92;font-size:14px}
   main{max-width:980px;margin:-14px auto 0;padding:0 14px 28px}
-  .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--sombra);border:1px solid rgba(219,231,242,.7)}
+  .card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 14px 34px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6)}
   .dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   label{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.6px}
   input{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:12px;font-size:16px;margin-top:6px;background:#fbfdff;color:var(--texto)}
@@ -43,7 +43,7 @@
   .totals div{background:linear-gradient(180deg,#f4f9fd,#eaf2fa);border-radius:16px;padding:16px 8px}
   .totals b{display:block;font-size:26px;color:var(--azul)}
   .totals span{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.5px}
-  button{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border:0;border-radius:13px;padding:14px 18px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--sombra)}
+  button{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;border:0;border-radius:13px;padding:14px 18px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--sombra)}
   button:active{transform:scale(.98)}
   button.sec{background:#e3edf7;color:var(--azul);box-shadow:none}
   .actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -52,7 +52,7 @@
   .hist div{padding:10px 2px;border-bottom:1px solid #e8f0f7}
   .hist div:last-child{border-bottom:0}
   h2{margin:2px 0 12px;font-size:18px;color:var(--azul)}
-  footer{text-align:center;color:var(--suave);font-size:12px;padding:4px 0 10px}
+  footer{text-align:center;color:#cbd5e1;font-size:12px;padding:4px 0 10px}
   @media(max-width:680px){
     .produtos{grid-template-columns:1fr}
     .dates{grid-template-columns:1fr 1fr}
@@ -141,31 +141,43 @@ PRODUCTS.forEach((p,i)=>{
   box.appendChild(d);
 });
 function todayISO(){return new Date().toISOString().slice(0,10)}
+function fabBR(){return $("fab").value?new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"):""}
+// Estoque = dias já salvos (menos o dia atual, para não contar duas vezes
+// depois de salvar) + o que está lançado hoje.
+function acumuladoProduto(p,pro){
+  const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  let acu=pro;
+  hist.forEach(h=>{if(h.fab!==fabBR())(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acu+=d.produzido})});
+  return acu;
+}
+// Regra do Jani: as soltas vão numa caixa, então 1.025 bandejas (10/caixa)
+// são 103 caixas, não 102 + 5. cx conta a caixa incompleta.
+function caixasESoltos(qtd,perBox){return{cx:qtd>0?Math.ceil(qtd/perBox):0,fechadas:Math.floor(qtd/perBox),sol:qtd%perBox}}
+function textoCaixas(qtd,p){const{cx,fechadas,sol}=caixasESoltos(qtd,p.perBox);
+  return cx+" caixa(s)"+(sol?` (${fechadas} fechadas + 1 com ${sol} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"})`:"")}
 function calc(){
   const fab=$("fab").value;
   if(fab){const d=new Date(fab+"T12:00:00");d.setDate(d.getDate()+70);
     $("val").textContent=d.toLocaleDateString("pt-BR");}
-  let tp=0,tpr=0;
+  let tp=0,tpr=0,tf=0;
   PRODUCTS.forEach((p,i)=>{
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     tp+=ped;tpr+=pro;
-    if(pro>0){const loose=pro%p.perBox, full=Math.ceil(pro/p.perBox);
-      $("box"+i).textContent="📦 "+full+" caixa(s) produzida(s)"+(loose?` + ${loose} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"}`:"");
+    if(pro>0){
+      $("box"+i).textContent="📦 "+textoCaixas(pro,p)+" produzida(s)";
     }else $("box"+i).textContent="Nenhuma caixa produzida ainda";
-    const falta=ped-pro, el=$("fal"+i);
-    if(ped===0&&pro===0) el.textContent="";
-    else if(falta>0){el.textContent="Falta produzir: "+fmt(falta);el.className="falta pendente"}
+    const acumulado=acumuladoProduto(p,pro);
+    const falta=Math.max(ped-acumulado,0); tf+=falta;
+    const el=$("fal"+i);
+    if(ped===0) el.textContent="";
+    else if(falta>0){el.textContent="Falta para completar o pedido: "+fmt(falta);el.className="falta pendente"}
     else{el.textContent="Pedido completo ✓";el.className="falta ok"}
-    const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-    let acumulado=pro;
-    hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acumulado+=d.produzido}));
-    const sol=acumulado%p.perBox, cx=Math.ceil(acumulado/p.perBox);
-    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""})`+(ped>0?` · falta do pedido: ${fmt(Math.max(ped-acumulado,0))}`:""):"";
+    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${textoCaixas(acumulado,p)})`:"";
     $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
   });
   $("tPedido").textContent=fmt(tp);
   $("tProd").textContent=fmt(tpr);
-  $("tFalta").textContent=fmt(Math.max(tp-tpr,0));
+  $("tFalta").textContent=fmt(tf);
   save();
 }
 function save(){
@@ -182,7 +194,9 @@ function load(){
 function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   $("hist").innerHTML=h.length?h.map(x=>{
-    const det=(x.detalhes||[]).map(d=>`<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${d.caixas} caixa(s)</b>${d.soltos?` + ${d.soltos} ${d.unit} ${d.unit==="bandejas"?"soltas":"soltos"}`:""}</div>`).join("");
+    const det=(x.detalhes||[]).map(d=>{const p=PRODUCTS.find(q=>q.name===d.nome);
+      const caixas=p?textoCaixas(d.produzido,p):d.caixas+" caixa(s)";
+      return `<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${caixas}</b></div>`}).join("");
     return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${h.indexOf(x)})">Apagar</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
@@ -195,15 +209,20 @@ $("fab").addEventListener("change",()=>{
   ultimaData=$("fab").value;calc();
 });
 $("saveDay").onclick=()=>{
-  const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  let h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  const dataBR=new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR");
+  h=h.filter(x=>x.fab!==dataBR);
   const detalhes=PRODUCTS.map((p,i)=>{
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
+    const{cx,sol}=caixasESoltos(pro,p.perBox);
     return {nome:p.name,cat:p.cat,unit:p.unit,pedido:ped,produzido:pro,
-      caixas:Math.ceil(pro/p.perBox),soltos:pro%p.perBox};
+      caixas:cx,soltos:sol};
   }).filter(d=>d.pedido>0||d.produzido>0);
-  h.unshift({fab:new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"),val:$("val").textContent,
+  // Salvar de novo no mesmo dia substitui o registro, não duplica.
+  const semHoje=h.filter(x=>x.fab!==fabBR());
+  semHoje.unshift({fab:fabBR(),val:$("val").textContent,
     pedido:+$("tPedido").textContent.replace(/\D/g,""),produzido:+$("tProd").textContent.replace(/\D/g,""),falta:+$("tFalta").textContent.replace(/\D/g,""),detalhes});
-  localStorage.setItem("controle-producao-hist",JSON.stringify(h.slice(0,60)));
+  localStorage.setItem("controle-producao-hist",JSON.stringify(semHoje.slice(0,60)));
   renderHist();alert("Dia salvo no histórico ✓");
 };
 $("clearDay").onclick=()=>{
@@ -222,9 +241,7 @@ $("clearHist").onclick=()=>{
 $("sendBoss").onclick=async()=>{
   const linhas=PRODUCTS.map((p,i)=>{
     const ped=+($("ped"+i).value||0),pro=+($("pro"+i).value||0);
-    const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-    let acu=pro;hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acu+=d.produzido}));
-    return {p,ped,pro,acu};
+    return {p,ped,pro,acu:acumuladoProduto(p,pro)};
   }).filter(x=>x.ped>0||x.pro>0||x.acu>0);
   const c=document.createElement("canvas");c.width=900;c.height=240+linhas.length*92;
   const x=c.getContext("2d");
@@ -237,10 +254,9 @@ $("sendBoss").onclick=async()=>{
   x.fillText("Fabricação: "+fab+"  ·  Validade: "+$("val").textContent,36,95);
   let y=175;x.fillStyle="#12263a";
   linhas.forEach(({p,ped,pro,acu})=>{
-    const sol=pro%p.perBox,cx=Math.ceil(pro/p.perBox);
     x.font="bold 29px sans-serif";x.fillStyle="#0b4f8a";x.fillText(p.name,36,y);
     x.font="25px sans-serif";x.fillStyle="#12263a";
-    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""}`,36,y+36);
+    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${textoCaixas(pro,p)}`,36,y+36);
     x.fillText(`Pedido: ${fmt(ped)} · Estoque acumulado: ${fmt(acu)} · Falta: ${fmt(Math.max(ped-acu,0))}`,36,y+68);
     y+=92;
   });
