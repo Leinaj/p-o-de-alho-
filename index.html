@@ -187,6 +187,20 @@ function save(){
   localStorage.setItem("controle-producao-dias",JSON.stringify(dias));
   localStorage.setItem("controle-producao",JSON.stringify({fab:$("fab").value,items:dias[$("fab").value]}));
 }
+function recuperarDoHistorico(){
+  const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
+  const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  hist.forEach(h=>{
+    const [dd,mm,aa]=h.fab.split("/");const iso=`${aa}-${mm}-${dd}`;
+    const atual=dias[iso];
+    const vazio=!atual||atual.every(it=>!+it.ped&&!+it.pro);
+    if(vazio&&(h.detalhes||[]).length){
+      dias[iso]=PRODUCTS.map(p=>{const d=h.detalhes.find(x=>x.nome===p.name);
+        return {ped:d?String(d.pedido):"",pro:d?String(d.produzido):""}});
+    }
+  });
+  localStorage.setItem("controle-producao-dias",JSON.stringify(dias));
+}
 function carregarDia(data){
   const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
   const items=dias[data];
@@ -210,7 +224,7 @@ function renderHist(){
     return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${h.indexOf(x)})">Apagar</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
-document.addEventListener("input",calc);
+document.addEventListener("input",e=>{if(e.target.id!=="fab")calc()});
 $("fab").addEventListener("change",()=>{
   carregarDia($("fab").value);calc();
 });
