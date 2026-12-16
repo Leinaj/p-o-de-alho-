@@ -160,7 +160,7 @@ function calc(){
     let acumulado=pro;
     hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acumulado+=d.produzido}));
     const cx=Math.floor(acumulado/p.perBox), sol=acumulado%p.perBox;
-    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${cx} caixa(s)${sol?` + ${sol} soltos`:""})`+(ped>0?` · falta do pedido: ${fmt(Math.max(ped-acumulado,0))}`:""):"";
+    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""})`+(ped>0?` · falta do pedido: ${fmt(Math.max(ped-acumulado,0))}`:""):"";
     $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
   });
   $("tPedido").textContent=fmt(tp);
@@ -240,7 +240,7 @@ $("sendBoss").onclick=async()=>{
     const cx=Math.floor(pro/p.perBox),sol=pro%p.perBox;
     x.font="bold 29px sans-serif";x.fillStyle="#0b4f8a";x.fillText(p.name,36,y);
     x.font="25px sans-serif";x.fillStyle="#12263a";
-    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${cx} caixa(s)${sol?` + ${sol} soltos`:""}`,36,y+36);
+    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""}`,36,y+36);
     x.fillText(`Pedido: ${fmt(ped)} · Estoque acumulado: ${fmt(acu)} · Falta: ${fmt(Math.max(ped-acu,0))}`,36,y+68);
     y+=92;
   });
