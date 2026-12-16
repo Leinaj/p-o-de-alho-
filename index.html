@@ -149,7 +149,7 @@ function calc(){
   PRODUCTS.forEach((p,i)=>{
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     tp+=ped;tpr+=pro;
-    if(pro>0){const full=Math.floor(pro/p.perBox), loose=pro%p.perBox;
+    if(pro>0){const loose=pro%p.perBox, full=Math.ceil(pro/p.perBox);
       $("box"+i).textContent="📦 "+full+" caixa(s) produzida(s)"+(loose?` + ${loose} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"}`:"");
     }else $("box"+i).textContent="Nenhuma caixa produzida ainda";
     const falta=ped-pro, el=$("fal"+i);
@@ -159,7 +159,7 @@ function calc(){
     const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
     let acumulado=pro;
     hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acumulado+=d.produzido}));
-    const cx=Math.floor(acumulado/p.perBox), sol=acumulado%p.perBox;
+    const sol=acumulado%p.perBox, cx=Math.ceil(acumulado/p.perBox);
     $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""})`+(ped>0?` · falta do pedido: ${fmt(Math.max(ped-acumulado,0))}`:""):"";
     $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
   });
@@ -199,7 +199,7 @@ $("saveDay").onclick=()=>{
   const detalhes=PRODUCTS.map((p,i)=>{
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     return {nome:p.name,cat:p.cat,unit:p.unit,pedido:ped,produzido:pro,
-      caixas:Math.floor(pro/p.perBox),soltos:pro%p.perBox};
+      caixas:Math.ceil(pro/p.perBox),soltos:pro%p.perBox};
   }).filter(d=>d.pedido>0||d.produzido>0);
   h.unshift({fab:new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"),val:$("val").textContent,
     pedido:+$("tPedido").textContent.replace(/\D/g,""),produzido:+$("tProd").textContent.replace(/\D/g,""),falta:+$("tFalta").textContent.replace(/\D/g,""),detalhes});
@@ -237,7 +237,7 @@ $("sendBoss").onclick=async()=>{
   x.fillText("Fabricação: "+fab+"  ·  Validade: "+$("val").textContent,36,95);
   let y=175;x.fillStyle="#12263a";
   linhas.forEach(({p,ped,pro,acu})=>{
-    const cx=Math.floor(pro/p.perBox),sol=pro%p.perBox;
+    const sol=pro%p.perBox,cx=Math.ceil(pro/p.perBox);
     x.font="bold 29px sans-serif";x.fillStyle="#0b4f8a";x.fillText(p.name,36,y);
     x.font="25px sans-serif";x.fillStyle="#12263a";
     x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${cx} caixa(s)${sol?` + ${sol} ${p.unit==="bandejas"?"soltas":"soltos"}`:""}`,36,y+36);
