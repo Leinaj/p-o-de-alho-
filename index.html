@@ -182,13 +182,22 @@ function calc(){
   save();
 }
 function save(){
-  localStorage.setItem("controle-producao",JSON.stringify(
-    {fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value}))}));
+  const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
+  dias[$("fab").value]=PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value}));
+  localStorage.setItem("controle-producao-dias",JSON.stringify(dias));
+  localStorage.setItem("controle-producao",JSON.stringify({fab:$("fab").value,items:dias[$("fab").value]}));
+}
+function carregarDia(data){
+  const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
+  const items=dias[data];
+  PRODUCTS.forEach((p,i)=>{$("ped"+i).value=items?(items[i].ped||""):"";$("pro"+i).value=items?(items[i].pro||""):""});
 }
 function load(){
   try{const d=JSON.parse(localStorage.getItem("controle-producao")||"null");
     if(d){$("fab").value=d.fab||todayISO();
-      d.items.forEach((it,i)=>{$("ped"+i).value=it.ped||"";$("pro"+i).value=it.pro||""});}
+      const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
+      if(!dias[d.fab]){dias[d.fab]=d.items;localStorage.setItem("controle-producao-dias",JSON.stringify(dias));}
+      carregarDia($("fab").value);}
     else $("fab").value=todayISO();
   }catch(e){$("fab").value=todayISO()}
 }
@@ -202,12 +211,8 @@ function renderHist(){
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
 document.addEventListener("input",calc);
-let ultimaData=null;
 $("fab").addEventListener("change",()=>{
-  if(ultimaData!==null && $("fab").value!==ultimaData){
-    PRODUCTS.forEach((p,i)=>{$("ped"+i).value="";$("pro"+i).value=""});
-  }
-  ultimaData=$("fab").value;calc();
+  carregarDia($("fab").value);calc();
 });
 $("saveDay").onclick=()=>{
   let h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
