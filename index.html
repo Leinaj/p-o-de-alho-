@@ -150,7 +150,7 @@ function calc(){
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     tp+=ped;tpr+=pro;
     if(pro>0){const full=Math.floor(pro/p.perBox), loose=pro%p.perBox;
-      $("box"+i).textContent="📦 "+full+" caixa(s) produzida(s)"+(loose?` + ${loose} ${p.unit} soltos`:"");
+      $("box"+i).textContent="📦 "+full+" caixa(s) produzida(s)"+(loose?` + ${loose} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"}`:"");
     }else $("box"+i).textContent="Nenhuma caixa produzida ainda";
     const falta=ped-pro, el=$("fal"+i);
     if(ped===0&&pro===0) el.textContent="";
@@ -182,7 +182,7 @@ function load(){
 function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   $("hist").innerHTML=h.length?h.map(x=>{
-    const det=(x.detalhes||[]).map(d=>`<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${d.caixas} caixa(s)</b>${d.soltos?` + ${d.soltos} ${d.unit} soltos`:""}</div>`).join("");
+    const det=(x.detalhes||[]).map(d=>`<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${d.caixas} caixa(s)</b>${d.soltos?` + ${d.soltos} ${d.unit} ${d.unit==="bandejas"?"soltas":"soltos"}`:""}</div>`).join("");
     return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${h.indexOf(x)})">Apagar</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
