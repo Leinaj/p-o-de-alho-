@@ -132,11 +132,7 @@ PRODUCTS.forEach((p,i)=>{
     <span class="tag ${refri?"refri":"sem"}">${refri?"❄️ Refrigerado":"📦 Sem refrigeração"} · ${p.perBox} ${p.unit}/caixa</span>
     <div class="campos">
       <div><label>Pedido (qtd)</label><input type="number" min="0" inputmode="numeric" id="ped${i}" placeholder="0"></div>
-      <div><label>Produzido no dia</label><input type="number" min="0" inputmode="numeric" id="pro${i}" placeholder="0">
-      <div style="display:flex;gap:6px;margin-top:6px">
-        <button class="sec" style="flex:1;padding:7px 0;font-size:13px" onclick="somar(${i},${p.perBox})">+${p.perBox} (1 caixa)</button>
-        <button class="sec" style="flex:1;padding:7px 0;font-size:13px" onclick="somar(${i},-${p.perBox})">−${p.perBox}</button>
-      </div></div>
+      <div><label>Produzido no dia</label><input type="number" min="0" inputmode="numeric" id="pro${i}" placeholder="0"></div>
     </div>
     <div class="resultado">
       <div class="caixas" id="box${i}">Nenhuma caixa produzida ainda</div>
