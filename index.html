@@ -174,13 +174,28 @@ function load(){
 }
 function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-  $("hist").innerHTML=h.length?h.map(x=>`<div><b>${x.fab}</b> · validade ${x.val}<br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}</div>`).join(""):"<div>Nenhum dia salvo ainda.</div>";
+  $("hist").innerHTML=h.length?h.map(x=>{
+    const det=(x.detalhes||[]).map(d=>`<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${d.caixas} caixa(s)</b>${d.soltos?` + ${d.soltos} ${d.unit} soltos`:""}</div>`).join("");
+    return `<div><b>${x.fab}</b> · validade ${x.val}<br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
+  }).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
 document.addEventListener("input",calc);
+let ultimaData=null;
+$("fab").addEventListener("change",()=>{
+  if(ultimaData!==null && $("fab").value!==ultimaData){
+    PRODUCTS.forEach((p,i)=>{$("ped"+i).value="";$("pro"+i).value=""});
+  }
+  ultimaData=$("fab").value;calc();
+});
 $("saveDay").onclick=()=>{
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  const detalhes=PRODUCTS.map((p,i)=>{
+    const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
+    return {nome:p.name,cat:p.cat,unit:p.unit,pedido:ped,produzido:pro,
+      caixas:Math.floor(pro/p.perBox),soltos:pro%p.perBox};
+  }).filter(d=>d.pedido>0||d.produzido>0);
   h.unshift({fab:new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"),val:$("val").textContent,
-    pedido:+$("tPedido").textContent.replace(/\D/g,""),produzido:+$("tProd").textContent.replace(/\D/g,""),falta:+$("tFalta").textContent.replace(/\D/g,"")});
+    pedido:+$("tPedido").textContent.replace(/\D/g,""),produzido:+$("tProd").textContent.replace(/\D/g,""),falta:+$("tFalta").textContent.replace(/\D/g,""),detalhes});
   localStorage.setItem("controle-producao-hist",JSON.stringify(h.slice(0,60)));
   renderHist();alert("Dia salvo no histórico ✓");
 };
@@ -188,7 +203,7 @@ $("clearDay").onclick=()=>{
   PRODUCTS.forEach((p,i)=>{$("pro"+i).value=""});
   $("fab").value=todayISO();calc();
 };
-load();calc();renderHist();
+load();ultimaData=$("fab").value;calc();renderHist();
 </script>
 </body>
 </html>
