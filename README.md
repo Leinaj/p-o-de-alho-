@@ -12,7 +12,6 @@ Aplicativo simples para anotar a produção diária de pão de alho e alho.
 ## Regras de caixa
 - Refrigerado: 10 bandejas por caixa.
 - Sem refrigeração: 20 pacotes por caixa.
-- Frireggio Sem Refrigeração: 40 pacotes por caixa (conforme a tabela).
 
 ## Produtos
 São Gabriel Tradicional, Frireggio Refrigerado, Loriela Refrigerado,
