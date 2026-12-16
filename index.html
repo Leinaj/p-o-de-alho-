@@ -97,6 +97,7 @@
   <section class="card actions">
     <button id="saveDay">💾 Salvar dia no histórico</button>
     <button class="sec" id="clearDay">Limpar produção do dia</button>
+    <button id="sendBoss" style="background:linear-gradient(135deg,#137333,#2ea36b)">📤 Enviar resumo para o patrão (imagem)</button>
   </section>
 
   <section class="card">
@@ -134,7 +135,7 @@ PRODUCTS.forEach((p,i)=>{
     </div>
     <div class="resultado">
       <div class="caixas" id="box${i}">Nenhuma caixa produzida ainda</div>
-      <div class="falta" id="fal${i}"></div>
+      <div class="falta" id="fal${i}"></div><div style="font-size:13px;color:#345" id="acu${i}"></div>
       <div class="barra"><i id="bar${i}"></i></div>
     </div>`;
   box.appendChild(d);
@@ -155,7 +156,12 @@ function calc(){
     if(ped===0&&pro===0) el.textContent="";
     else if(falta>0){el.textContent="Falta produzir: "+fmt(falta);el.className="falta pendente"}
     else{el.textContent="Pedido completo ✓";el.className="falta ok"}
-    $("bar"+i).style.width=(ped>0?Math.min(pro/ped*100,100):0)+"%";
+    const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+    let acumulado=pro;
+    hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acumulado+=d.produzido}));
+    const cx=Math.floor(acumulado/p.perBox), sol=acumulado%p.perBox;
+    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${cx} caixa(s)${sol?` + ${sol} soltos`:""})`+(ped>0?` · falta do pedido: ${fmt(Math.max(ped-acumulado,0))}`:""):"";
+    $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
   });
   $("tPedido").textContent=fmt(tp);
   $("tProd").textContent=fmt(tpr);
@@ -212,6 +218,42 @@ function apagarDia(i){
 $("clearHist").onclick=()=>{
   if(!confirm("Apagar todo o histórico? Isso não tem volta."))return;
   localStorage.removeItem("controle-producao-hist");renderHist();
+};
+$("sendBoss").onclick=async()=>{
+  const linhas=PRODUCTS.map((p,i)=>{
+    const ped=+($("ped"+i).value||0),pro=+($("pro"+i).value||0);
+    const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+    let acu=pro;hist.forEach(h=>(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acu+=d.produzido}));
+    return {p,ped,pro,acu};
+  }).filter(x=>x.ped>0||x.pro>0||x.acu>0);
+  const c=document.createElement("canvas");c.width=900;c.height=240+linhas.length*92;
+  const x=c.getContext("2d");
+  x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#0b4f8a";x.fillRect(0,0,c.width,120);
+  x.fillStyle="#f2b705";x.fillRect(0,120,c.width,6);
+  x.fillStyle="#ffffff";x.font="bold 38px sans-serif";x.fillText("Produção do dia",36,55);
+  x.font="26px sans-serif";
+  const fab=new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR");
+  x.fillText("Fabricação: "+fab+"  ·  Validade: "+$("val").textContent,36,95);
+  let y=175;x.fillStyle="#12263a";
+  linhas.forEach(({p,ped,pro,acu})=>{
+    const cx=Math.floor(pro/p.perBox),sol=pro%p.perBox;
+    x.font="bold 29px sans-serif";x.fillStyle="#0b4f8a";x.fillText(p.name,36,y);
+    x.font="25px sans-serif";x.fillStyle="#12263a";
+    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${cx} caixa(s)${sol?` + ${sol} soltos`:""}`,36,y+36);
+    x.fillText(`Pedido: ${fmt(ped)} · Estoque acumulado: ${fmt(acu)} · Falta: ${fmt(Math.max(ped-acu,0))}`,36,y+68);
+    y+=92;
+  });
+  x.font="bold 27px sans-serif";x.fillStyle="#0b4f8a";
+  x.fillText(`Total do dia: ${$("tProd").textContent} · Falta do pedido: ${$("tFalta").textContent}`,36,y+10);
+  c.toBlob(async blob=>{
+    const file=new File([blob],"producao-do-dia.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:"Produção do dia"});return}catch(e){}
+    }
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="producao-do-dia.png";a.click();
+    alert("Imagem baixada. É só enviar para o patrão no WhatsApp.");
+  });
 };
 load();ultimaData=$("fab").value;calc();renderHist();
 </script>
