@@ -242,27 +242,41 @@ $("clearHist").onclick=()=>{
 $("sendBoss").onclick=async()=>{
   const linhas=PRODUCTS.map((p,i)=>{
     const ped=+($("ped"+i).value||0),pro=+($("pro"+i).value||0);
-    return {p,ped,pro,acu:acumuladoProduto(p,pro)};
-  }).filter(x=>x.ped>0||x.pro>0||x.acu>0);
-  const c=document.createElement("canvas");c.width=900;c.height=240+linhas.length*92;
-  const x=c.getContext("2d");
-  x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
-  x.fillStyle="#0b4f8a";x.fillRect(0,0,c.width,120);
-  x.fillStyle="#f2b705";x.fillRect(0,120,c.width,6);
-  x.fillStyle="#ffffff";x.font="bold 38px sans-serif";x.fillText("Produção do dia",36,55);
-  x.font="26px sans-serif";
-  const fab=new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR");
-  x.fillText("Fabricação: "+fab+"  ·  Validade: "+$("val").textContent,36,95);
-  let y=175;x.fillStyle="#12263a";
-  linhas.forEach(({p,ped,pro,acu})=>{
-    x.font="bold 29px sans-serif";x.fillStyle="#0b4f8a";x.fillText(p.name,36,y);
-    x.font="25px sans-serif";x.fillStyle="#12263a";
-    x.fillText(`Hoje: ${fmt(pro)} ${p.unit} = ${textoCaixas(pro,p)}`,36,y+36);
-    x.fillText(`Pedido: ${fmt(ped)} · Estoque acumulado: ${fmt(acu)} · Falta: ${fmt(Math.max(ped-acu,0))}`,36,y+68);
-    y+=92;
+    const cx=pro>0?Math.ceil(pro/p.perBox):0;
+    return {nome:p.name.toUpperCase(),ped,pro,cx};
   });
-  x.font="bold 27px sans-serif";x.fillStyle="#0b4f8a";
-  x.fillText(`Total do dia: ${$("tProd").textContent} · Falta do pedido: ${$("tFalta").textContent}`,36,y+10);
+  const totPed=linhas.reduce((a,x)=>a+x.ped,0),totPro=linhas.reduce((a,x)=>a+x.pro,0),totCx=linhas.reduce((a,x)=>a+x.cx,0);
+  const c=document.createElement("canvas");c.width=1200;c.height=210+linhas.length*64+64;
+  const x=c.getContext("2d");
+  const azul="#0b4f8a",claro="#dcecf8";
+  x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
+  const fab=new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR");
+  // topo datas
+  x.strokeStyle=azul;x.lineWidth=3;x.strokeRect(14,14,c.width-28,150);
+  x.beginPath();x.moveTo(c.width/2,28);x.lineTo(c.width/2,120);x.stroke();
+  x.fillStyle=azul;x.font="800 34px Inter, sans-serif";
+  x.fillText("DATA DE FABRICAÇÃO",36,62);
+  x.fillText("DATA DE VALIDADE",c.width/2+36,62);
+  x.font="900 52px Inter, sans-serif";
+  x.fillText(fab,36,128);
+  x.fillText($("val").textContent+"  (70 DIAS)",c.width/2+36,128);
+  // tabela
+  const cols=[14,620,810,990,c.width-14];let y=180;
+  const linha=(vals,bg,cor,bold)=>{
+    x.fillStyle=bg;x.fillRect(14,y,c.width-28,64);
+    x.strokeStyle=azul;x.lineWidth=2;x.strokeRect(14,y,c.width-28,64);
+    cols.forEach(cx=>{x.beginPath();x.moveTo(cx,y);x.lineTo(cx,y+64);x.stroke()});
+    x.fillStyle=cor;x.font=(bold?"800 ":"700 ")+"30px Inter, sans-serif";
+    x.textAlign="left";x.fillText(vals[0],30,y+42);
+    x.textAlign="center";
+    x.fillText(vals[1],(cols[1]+cols[2])/2,y+42);
+    x.fillText(vals[2],(cols[2]+cols[3])/2,y+42);
+    x.fillText(vals[3],(cols[3]+cols[4])/2,y+42);
+    x.textAlign="left";y+=64;
+  };
+  linha(["PRODUTO","PEDIDO","CAIXAS","PRODUZIDO"],azul,"#ffffff",true);
+  linhas.forEach((l,i)=>linha([l.nome,fmt(l.ped),fmt(l.cx),fmt(l.pro)],i%2? "#ffffff":claro,azul,false));
+  linha(["TOTAL",fmt(totPed),fmt(totCx),fmt(totPro)],claro,azul,true);
   c.toBlob(async blob=>{
     const file=new File([blob],"producao-do-dia.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
