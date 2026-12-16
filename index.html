@@ -246,7 +246,7 @@ $("sendBoss").onclick=async()=>{
     return {nome:p.name.toUpperCase(),ped,pro,cx};
   });
   const totPed=linhas.reduce((a,x)=>a+x.ped,0),totPro=linhas.reduce((a,x)=>a+x.pro,0),totCx=linhas.reduce((a,x)=>a+x.cx,0);
-  const c=document.createElement("canvas");c.width=1200;c.height=210+linhas.length*64+64;
+  const c=document.createElement("canvas");c.width=1200;c.height=200+linhas.length*64+64+30;
   const x=c.getContext("2d");
   const azul="#0b4f8a",claro="#dcecf8";
   x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
@@ -259,8 +259,8 @@ $("sendBoss").onclick=async()=>{
   x.fillText("DATA DE VALIDADE",c.width/2+36,62);
   x.font="900 52px Inter, sans-serif";
   x.fillText(fab,36,128);
-  x.font="900 44px Inter, sans-serif";
-  x.fillText($("val").textContent+"  (70 DIAS)",c.width/2+36,128);
+  x.font="900 52px Inter, sans-serif";
+  x.fillText($("val").textContent,c.width/2+36,128);
   // tabela
   const cols=[14,620,810,990,c.width-14];let y=180;
   const linha=(vals,bg,cor,bold)=>{
