@@ -3,44 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle de Produção - Pão de Alho</title>
+<title>Controle de Produção — Pão de Alho</title>
 <style>
-  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  body{margin:0;background:#eef3f8;color:#12263a}
-  header{background:#0b4f8a;color:#fff;padding:16px}
-  header h1{margin:0;font-size:22px}
-  header p{margin:4px 0 0;opacity:.9;font-size:14px}
-  main{max-width:980px;margin:0 auto;padding:14px}
-  .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-  .dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  label{font-size:13px;font-weight:600;color:#345}
-  input{width:100%;padding:10px;border:1px solid #b9c9d8;border-radius:10px;font-size:16px;margin-top:4px}
-  .validity{font-size:18px;font-weight:700;color:#0b4f8a;padding-top:8px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th{background:#0b4f8a;color:#fff;padding:9px 6px;text-align:left}
-  td{padding:8px 6px;border-bottom:1px solid #e3ebf3;vertical-align:middle}
-  td input{padding:8px;font-size:15px}
-  .prod{font-weight:700}
-  .cat{font-size:12px;color:#5b7186}
-  .boxes{font-weight:700;color:#0b4f8a;white-space:nowrap}
-  .missing{font-weight:700}
-  .ok{color:#137333}.falta{color:#b3261e}
-  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
-  .totals div{background:#eef3f8;border-radius:12px;padding:12px}
-  .totals b{display:block;font-size:22px;color:#0b4f8a}
-  .totals span{font-size:12px;color:#456}
-  button{background:#0b4f8a;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
-  button.sec{background:#dbe7f2;color:#0b4f8a}
+  :root{
+    --azul:#0b4f8a;--azul2:#0e6cb8;--fundo:#eef3f8;--card:#ffffff;
+    --texto:#12263a;--suave:#5b7186;--borda:#dbe7f2;--verde:#137333;--vermelho:#b3261e;
+    --sombra:0 6px 20px rgba(11,79,138,.10);
+  }
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{margin:0;background:linear-gradient(180deg,#dfeaf5 0,var(--fundo) 220px);color:var(--texto)}
+  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:26px 18px 30px;border-radius:0 0 26px 26px;box-shadow:var(--sombra)}
+  .wrap{max-width:980px;margin:0 auto}
+  header .wrap{display:flex;align-items:center;gap:14px}
+  .logo{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+  header h1{margin:0;font-size:24px;letter-spacing:.2px}
+  header p{margin:3px 0 0;opacity:.92;font-size:14px}
+  main{max-width:980px;margin:-14px auto 0;padding:0 14px 28px}
+  .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--sombra)}
+  .dates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  label{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.6px}
+  input{width:100%;padding:12px;border:1.5px solid var(--borda);border-radius:12px;font-size:16px;margin-top:6px;background:#fbfdff;color:var(--texto)}
+  input:focus{outline:none;border-color:var(--azul2);box-shadow:0 0 0 3px rgba(14,108,184,.15)}
+  .validity{font-size:22px;font-weight:800;color:var(--azul);padding-top:10px}
+  .validity small{display:block;font-size:12px;font-weight:600;color:var(--suave)}
+  .produtos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .produto{border:1.5px solid var(--borda);border-radius:16px;padding:14px;background:#fbfdff}
+  .produto h3{margin:0;font-size:16px}
+  .tag{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .tag.refri{background:#e3f0fb;color:var(--azul)}
+  .tag.sem{background:#fdf0dd;color:#8a5a00}
+  .campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .resultado{margin-top:12px;background:#eef5fc;border-radius:12px;padding:10px 12px;font-size:14px}
+  .resultado .caixas{font-weight:800;color:var(--azul);font-size:15px}
+  .resultado .falta{margin-top:2px;font-weight:700}
+  .ok{color:var(--verde)}.pendente{color:var(--vermelho)}
+  .barra{height:8px;background:#dce9f5;border-radius:999px;margin-top:10px;overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--azul),#2ea36b);border-radius:999px;transition:width .3s}
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+  .totals div{background:linear-gradient(180deg,#f4f9fd,#eaf2fa);border-radius:16px;padding:16px 8px}
+  .totals b{display:block;font-size:26px;color:var(--azul)}
+  .totals span{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.5px}
+  button{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;border:0;border-radius:13px;padding:14px 18px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--sombra)}
+  button:active{transform:scale(.98)}
+  button.sec{background:#e3edf7;color:var(--azul);box-shadow:none}
   .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .actions button{flex:1}
   .hist{font-size:14px}
-  .hist div{padding:8px 0;border-bottom:1px solid #e3ebf3}
-  @media(max-width:640px){.dates{grid-template-columns:1fr}.totals{grid-template-columns:1fr 1fr 1fr}th,td{font-size:12px;padding:6px 3px}.prod{font-size:13px}}
+  .hist div{padding:10px 2px;border-bottom:1px solid #e8f0f7}
+  .hist div:last-child{border-bottom:0}
+  h2{margin:2px 0 12px;font-size:17px}
+  footer{text-align:center;color:var(--suave);font-size:12px;padding:4px 0 10px}
+  @media(max-width:680px){
+    .produtos{grid-template-columns:1fr}
+    .dates{grid-template-columns:1fr 1fr}
+    header h1{font-size:20px}
+    .totals b{font-size:21px}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Controle de Produção</h1>
-  <p>Pão de alho e alho — pedido, produção do dia e caixas produzidas</p>
+  <div class="wrap">
+    <div class="logo">🧄</div>
+    <div>
+      <h1>Controle de Produção</h1>
+      <p>Pão de alho e alho · produção do dia</p>
+    </div>
+  </div>
 </header>
 <main>
   <section class="card dates">
@@ -49,20 +78,14 @@
       <input type="date" id="fab">
     </div>
     <div>
-      <label>Validade (fabricação + 70 dias)</label>
-      <div class="validity" id="val">—</div>
+      <label>Validade</label>
+      <div class="validity"><span id="val">—</span><small>fabricação + 70 dias</small></div>
     </div>
   </section>
 
   <section class="card">
-    <div style="overflow-x:auto">
-    <table>
-      <thead><tr>
-        <th>Produto</th><th>Pedido (qtd)</th><th>Produzido no dia</th><th>Caixas produzidas</th><th>Falta</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    </div>
+    <h2>Produtos</h2>
+    <div class="produtos" id="produtos"></div>
   </section>
 
   <section class="card totals">
@@ -72,14 +95,15 @@
   </section>
 
   <section class="card actions">
-    <button id="saveDay">Salvar dia no histórico</button>
+    <button id="saveDay">💾 Salvar dia no histórico</button>
     <button class="sec" id="clearDay">Limpar produção do dia</button>
   </section>
 
   <section class="card">
-    <h3 style="margin-top:0">Histórico</h3>
+    <h2>Histórico</h2>
     <div class="hist" id="hist"><div>Nenhum dia salvo ainda.</div></div>
   </section>
+  <footer>Refrigerado: 10 bandejas/caixa · Sem refrigeração: 20 pacotes/caixa</footer>
 </main>
 <script>
 // Refrigerado: 10 bandejas/caixa. Sem refrigeração: 20 pacotes/caixa.
@@ -96,17 +120,25 @@ const PRODUCTS=[
 ];
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("pt-BR");
-const rows=$("rows");
+const box=$("produtos");
 PRODUCTS.forEach((p,i)=>{
-  const tr=document.createElement("tr");
-  tr.innerHTML=`<td><div class="prod">${p.name}</div><div class="cat">${p.cat} · ${p.perBox} ${p.unit}/caixa</div></td>
-  <td><input type="number" min="0" inputmode="numeric" id="ped${i}" placeholder="0"></td>
-  <td><input type="number" min="0" inputmode="numeric" id="pro${i}" placeholder="0"></td>
-  <td class="boxes" id="box${i}">—</td>
-  <td class="missing" id="fal${i}">—</td>`;
-  rows.appendChild(tr);
+  const refri=p.cat==="Refrigerado";
+  const d=document.createElement("div");
+  d.className="produto";
+  d.innerHTML=`<h3>${p.name}</h3>
+    <span class="tag ${refri?"refri":"sem"}">${refri?"❄️ Refrigerado":"📦 Sem refrigeração"} · ${p.perBox} ${p.unit}/caixa</span>
+    <div class="campos">
+      <div><label>Pedido (qtd)</label><input type="number" min="0" inputmode="numeric" id="ped${i}" placeholder="0"></div>
+      <div><label>Produzido no dia</label><input type="number" min="0" inputmode="numeric" id="pro${i}" placeholder="0"></div>
+    </div>
+    <div class="resultado">
+      <div class="caixas" id="box${i}">Nenhuma caixa produzida ainda</div>
+      <div class="falta" id="fal${i}"></div>
+      <div class="barra"><i id="bar${i}"></i></div>
+    </div>`;
+  box.appendChild(d);
 });
-function todayISO(){const d=new Date();return d.toISOString().slice(0,10)}
+function todayISO(){return new Date().toISOString().slice(0,10)}
 function calc(){
   const fab=$("fab").value;
   if(fab){const d=new Date(fab+"T12:00:00");d.setDate(d.getDate()+70);
@@ -116,13 +148,13 @@ function calc(){
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     tp+=ped;tpr+=pro;
     if(pro>0){const full=Math.floor(pro/p.perBox), loose=pro%p.perBox;
-      $("box"+i).textContent=full+" caixa(s)"+(loose?` + ${loose} ${p.unit} soltos`:"");
-    }else $("box"+i).textContent="—";
-    const falta=ped-pro;
-    const el=$("fal"+i);
-    if(ped===0&&pro===0){el.textContent="—";el.className="missing"}
-    else if(falta>0){el.textContent=fmt(falta);el.className="missing falta"}
-    else{el.textContent="Completo ✓";el.className="missing ok"}
+      $("box"+i).textContent="📦 "+full+" caixa(s) produzida(s)"+(loose?` + ${loose} ${p.unit} soltos`:"");
+    }else $("box"+i).textContent="Nenhuma caixa produzida ainda";
+    const falta=ped-pro, el=$("fal"+i);
+    if(ped===0&&pro===0) el.textContent="";
+    else if(falta>0){el.textContent="Falta produzir: "+fmt(falta);el.className="falta pendente"}
+    else{el.textContent="Pedido completo ✓";el.className="falta ok"}
+    $("bar"+i).style.width=(ped>0?Math.min(pro/ped*100,100):0)+"%";
   });
   $("tPedido").textContent=fmt(tp);
   $("tProd").textContent=fmt(tpr);
@@ -130,8 +162,8 @@ function calc(){
   save();
 }
 function save(){
-  const data={fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value}))};
-  localStorage.setItem("controle-producao",JSON.stringify(data));
+  localStorage.setItem("controle-producao",JSON.stringify(
+    {fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value}))}));
 }
 function load(){
   try{const d=JSON.parse(localStorage.getItem("controle-producao")||"null");
@@ -142,7 +174,7 @@ function load(){
 }
 function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-  $("hist").innerHTML=h.length?h.map(x=>`<div><b>${x.fab}</b> · validade ${x.val} · pedido ${fmt(x.pedido)} · produzido ${fmt(x.produzido)} · falta ${fmt(x.falta)}</div>`).join(""):"<div>Nenhum dia salvo ainda.</div>";
+  $("hist").innerHTML=h.length?h.map(x=>`<div><b>${x.fab}</b> · validade ${x.val}<br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}</div>`).join(""):"<div>Nenhum dia salvo ainda.</div>";
 }
 document.addEventListener("input",calc);
 $("saveDay").onclick=()=>{
