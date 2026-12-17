@@ -141,7 +141,9 @@ PRODUCTS.forEach((p,i)=>{
     </div>`;
   box.appendChild(d);
 });
-function todayISO(){return new Date().toISOString().slice(0,10)}
+// Data local do celular (não UTC): depois das 21h no Brasil o UTC já virou
+// o dia seguinte e o app abriria na data errada.
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fabBR(){return $("fab").value?new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"):""}
 // Estoque = dias já salvos (menos o dia atual, para não contar duas vezes
 // depois de salvar) + o que está lançado hoje.
@@ -155,7 +157,8 @@ function acumuladoProduto(p,pro){
 // são 103 caixas, não 102 + 5. cx conta a caixa incompleta.
 function caixasESoltos(qtd,perBox){return{cx:qtd>0?Math.ceil(qtd/perBox):0,fechadas:Math.floor(qtd/perBox),sol:qtd%perBox}}
 function textoCaixas(qtd,p){const{cx,fechadas,sol}=caixasESoltos(qtd,p.perBox);
-  return cx+" caixa(s)"+(sol?` (${fechadas} fechadas + 1 com ${sol} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"})`:"")}
+  const soltas=`${sol} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"}`;
+  return cx+(cx===1?" caixa":" caixas")+(sol?(fechadas?` (${fechadas} fechada${fechadas===1?"":"s"} + 1 com ${soltas})`:` (${soltas})`):"")}
 function calc(){
   const fab=$("fab").value;
   if(fab){const d=new Date(fab+"T12:00:00");d.setDate(d.getDate()+70);
@@ -165,7 +168,8 @@ function calc(){
     const ped=+($("ped"+i).value||0), pro=+($("pro"+i).value||0);
     tp+=ped;tpr+=pro;
     if(pro>0){
-      $("box"+i).textContent="📦 "+textoCaixas(pro,p)+" produzida(s)";
+      const cxDia=caixasESoltos(pro,p.perBox).cx;
+      $("box"+i).textContent="📦 "+textoCaixas(pro,p)+(cxDia===1?" produzida":" produzidas");
     }else $("box"+i).textContent="Nenhuma caixa produzida ainda";
     const acumulado=acumuladoProduto(p,pro);
     const falta=Math.max(ped-acumulado,0); tf+=falta;
@@ -179,6 +183,8 @@ function calc(){
   $("tPedido").textContent=fmt(tp);
   $("tProd").textContent=fmt(tpr);
   $("tFalta").textContent=fmt(tf);
+  // Barra geral: quanto do pedido já está coberto pelo estoque acumulado.
+  $("barTotal").style.width=(tp>0?Math.min((tp-tf)/tp*100,100):0)+"%";
   save();
 }
 function save(){
@@ -211,6 +217,10 @@ function load(){
     if(d){$("fab").value=d.fab||todayISO();
       const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
       if(!dias[d.fab]){dias[d.fab]=d.items;localStorage.setItem("controle-producao-dias",JSON.stringify(dias));}
+      // Dia novo de produção abre na data de hoje, com os campos daquele dia
+      // (em branco se ainda não lançou nada); os dias anteriores continuam
+      // guardados e é só voltar a data para ver o que foi lançado neles.
+      if($("fab").value<todayISO())$("fab").value=todayISO();
       carregarDia($("fab").value);}
     else $("fab").value=todayISO();
   }catch(e){$("fab").value=todayISO()}
@@ -219,7 +229,7 @@ function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   $("hist").innerHTML=h.length?h.map(x=>{
     const det=(x.detalhes||[]).map(d=>{const p=PRODUCTS.find(q=>q.name===d.nome);
-      const caixas=p?textoCaixas(d.produzido,p):d.caixas+" caixa(s)";
+      const caixas=p?textoCaixas(d.produzido,p):d.caixas+(d.caixas===1?" caixa":" caixas");
       return `<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${caixas}</b></div>`}).join("");
     return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${h.indexOf(x)})">Apagar</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
@@ -246,8 +256,11 @@ $("saveDay").onclick=()=>{
   renderHist();alert("Dia salvo no histórico ✓");
 };
 $("clearDay").onclick=()=>{
+  // Limpa só a produção do dia que está na tela, sem trocar a data:
+  // trocar a data aqui apagava a produção de hoje ao limpar um dia antigo.
+  if(!confirm("Limpar a produção lançada neste dia? O pedido continua."))return;
   PRODUCTS.forEach((p,i)=>{$("pro"+i).value=""});
-  $("fab").value=todayISO();calc();
+  calc();
 };
 function somar(i,n){const el=$("pro"+i);el.value=Math.max((+el.value||0)+n,0);calc();}
 function apagarDia(i){
