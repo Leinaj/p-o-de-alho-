@@ -102,11 +102,6 @@
   </section>
 
   <section class="card">
-    <h2>Resumo da semana</h2>
-    <div class="hist" id="semana"><div>Salve dias no histórico para ver o resumo.</div></div>
-  </section>
-
-  <section class="card">
     <h2>Histórico</h2>
     <button class="sec" id="clearHist" style="margin-bottom:10px">🗑️ Apagar todo o histórico</button>
     <div class="hist" id="hist"><div>Nenhum dia salvo ainda.</div></div>
@@ -230,22 +225,7 @@ function load(){
     else $("fab").value=todayISO();
   }catch(e){$("fab").value=todayISO()}
 }
-function renderSemana(){
-  const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-  const hoje=new Date();hoje.setHours(23,59,59,999);
-  const seteDiasAtras=new Date(hoje);seteDiasAtras.setDate(seteDiasAtras.getDate()-6);seteDiasAtras.setHours(0,0,0,0);
-  const totais={};
-  h.forEach(x=>{
-    const partes=(x.fab||"").split("/");if(partes.length!==3)return;
-    const d=new Date(+partes[2],+partes[1]-1,+partes[0]);
-    if(d<seteDiasAtras||d>hoje)return;
-    (x.detalhes||[]).forEach(det=>{totais[det.nome]=(totais[det.nome]||0)+(det.produzido||0)});
-  });
-  const linhas=PRODUCTS.filter(p=>totais[p.name]>0).map(p=>`<div><b>${p.name}</b>: ${fmt(totais[p.name])} ${p.unit} · ${textoCaixas(totais[p.name],p)}</div>`);
-  $("semana").innerHTML=linhas.length?linhas.join(""):"<div>Nenhuma produção salva nos últimos 7 dias.</div>";
-}
 function renderHist(){
-  renderSemana();
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   $("hist").innerHTML=h.length?h.map(x=>{
     const det=(x.detalhes||[]).map(d=>{const p=PRODUCTS.find(q=>q.name===d.nome);
