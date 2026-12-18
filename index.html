@@ -230,12 +230,27 @@ function load(){
 }
 function renderHist(){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-  $("hist").innerHTML=h.length?h.map(x=>{
-    const det=(x.detalhes||[]).map(d=>{const p=PRODUCTS.find(q=>q.name===d.nome);
+  $("hist").innerHTML=h.length?h.map((x,xi)=>{
+    const det=(x.detalhes||[]).map((d,di)=>{const p=PRODUCTS.find(q=>q.name===d.nome);
       const caixas=p?textoCaixas(d.produzido,p):d.caixas+(d.caixas===1?" caixa":" caixas");
-      return `<div style="border:0;padding:3px 0 3px 10px">• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${caixas}</b></div>`}).join("");
-    return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${h.indexOf(x)})">Apagar</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
+      return `<div style="border:0;padding:6px 0 6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>• <b>${d.nome}</b> (${d.cat}): pedido ${fmt(d.pedido)} · produzido ${fmt(d.produzido)} ${d.unit} · <b>${caixas}</b></span><button class="sec" style="padding:6px 12px;font-size:13px;flex:none" onclick="apagarProduto(${xi},${di})">Apagar</button></div>`}).join("");
+    return `<div><b>${x.fab}</b> · validade ${x.val} <button class="sec" style="padding:4px 10px;font-size:12px;float:right" onclick="apagarDia(${xi})">Apagar dia</button><br>Pedido ${fmt(x.pedido)} · Produzido ${fmt(x.produzido)} · Falta ${fmt(x.falta)}${det}</div>`;
   }).join(""):"<div>Nenhum dia salvo ainda.</div>";
+}
+// Apaga um produto só do histórico (ex.: já foi entregue e saiu do estoque),
+// sem apagar o dia inteiro. O estoque acumulado recalcula na hora.
+function apagarProduto(xi,di){
+  const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  const dia=h[xi];if(!dia||!dia.detalhes||!dia.detalhes[di])return;
+  const d=dia.detalhes[di];
+  if(!confirm(`Apagar ${d.nome} do histórico de ${dia.fab}? Ele sai do estoque acumulado.`))return;
+  dia.detalhes.splice(di,1);
+  dia.pedido=dia.detalhes.reduce((a,x)=>a+(x.pedido||0),0);
+  dia.produzido=dia.detalhes.reduce((a,x)=>a+(x.produzido||0),0);
+  dia.falta=Math.max(dia.pedido-dia.produzido,0);
+  if(!dia.detalhes.length)h.splice(xi,1);
+  localStorage.setItem("controle-producao-hist",JSON.stringify(h));
+  renderHist();calc();
 }
 document.addEventListener("input",e=>{if(e.target.id!=="fab")calc()});
 $("fab").addEventListener("change",()=>{
@@ -269,11 +284,11 @@ function somar(i,n){const el=$("pro"+i);el.value=Math.max((+el.value||0)+n,0);ca
 function apagarDia(i){
   if(!confirm("Apagar este dia do histórico?"))return;
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
-  h.splice(i,1);localStorage.setItem("controle-producao-hist",JSON.stringify(h));renderHist();
+  h.splice(i,1);localStorage.setItem("controle-producao-hist",JSON.stringify(h));renderHist();calc();
 }
 $("clearHist").onclick=()=>{
   if(!confirm("Apagar todo o histórico? Isso não tem volta."))return;
-  localStorage.removeItem("controle-producao-hist");renderHist();
+  localStorage.removeItem("controle-producao-hist");renderHist();calc();
 };
 $("sendBoss").onclick=async()=>{
   const linhas=PRODUCTS.map((p,i)=>{
