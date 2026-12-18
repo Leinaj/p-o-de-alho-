@@ -183,9 +183,9 @@ function acumuladoProduto(p,pro){
 // Regra do Jani: as soltas vão numa caixa, então 1.025 bandejas (10/caixa)
 // são 103 caixas, não 102 + 5. cx conta a caixa incompleta.
 function caixasESoltos(qtd,perBox){return{cx:qtd>0?Math.ceil(qtd/perBox):0,fechadas:Math.floor(qtd/perBox),sol:qtd%perBox}}
-function textoCaixas(qtd,p){const{cx,fechadas,sol}=caixasESoltos(qtd,p.perBox);
+function textoCaixas(qtd,p){const{cx,sol}=caixasESoltos(qtd,p.perBox);
   const soltas=`${sol} ${p.unit} ${p.unit==="bandejas"?"soltas":"soltos"}`;
-  return cx+(cx===1?" caixa":" caixas")+(sol?(fechadas?` (${fechadas} fechada${fechadas===1?"":"s"} + 1 com ${soltas})`:` (${soltas})`):"")}
+  return cx+(cx===1?" caixa":" caixas")+(sol?` (${soltas})`:"")}
 function calc(){
   const fab=$("fab").value;
   if(fab){const d=new Date(fab+"T12:00:00");d.setDate(d.getDate()+70);
