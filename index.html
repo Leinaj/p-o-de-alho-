@@ -428,10 +428,6 @@ function apagarDia(i){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   h.splice(i,1);localStorage.setItem("controle-producao-hist",JSON.stringify(h));renderHist();calc();
 }
-$("clearHist").onclick=()=>{
-  if(!confirm("Apagar todo o histórico? Isso não tem volta."))return;registrarMudanca();
-  localStorage.removeItem("controle-producao-hist");renderHist();calc();
-};
 $("sendBoss").onclick=async()=>{
   const linhas=PRODUCTS.map((p,i)=>{
     const ped=+($("ped"+i).value||0),pro=+($("pro"+i).value||0);
