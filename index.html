@@ -137,7 +137,7 @@
 
   /* v66 barra de loading na abertura */
   #splash .loadbar{width:min(72vw,300px);height:16px;background:rgba(255,255,255,.18);border:2px solid #f59e0b;border-radius:999px;overflow:hidden}
-  #splash .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbbf24,#f59e0b,#ea580c);border-radius:999px;animation:encher 6s linear forwards}
+  #splash .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbbf24,#f59e0b,#ea580c);border-radius:999px;animation:encher 3s linear forwards}
   @keyframes encher{from{width:0}to{width:100%}}
 </style>
 </head>
@@ -431,7 +431,7 @@ $("sendBoss").onclick=async()=>{
   });
 };
 recuperarDoHistorico();load();calc();renderHist();
-setTimeout(()=>{const sp=$("splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),550)}},6000);
+setTimeout(()=>{const sp=$("splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),550)}},3000);
 
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
