@@ -179,7 +179,7 @@ PRODUCTS.forEach((p,i)=>{
     <div class="resultado">
       <div class="caixas" id="box${i}">Nenhuma caixa produzida ainda</div>
       <div class="falta" id="fal${i}"></div><div style="font-size:13px;color:#345" id="acu${i}"></div>
-      <div class="barra"><i id="bar${i}"></i></div>
+      <div class="barra"><i id="bar${i}"></i></div><div id="pct${i}" style="margin-top:6px;font-weight:800;color:#9a3412;font-size:15px"></div>
     </div>`;
   box.appendChild(d);
 });
@@ -221,6 +221,7 @@ function calc(){
     else{el.textContent="Pedido completo ✓";el.className="falta ok"}
     $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${textoCaixas(acumulado,p)})`:"";
     $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
+    $("pct"+i).textContent=ped>0?Math.round(acumulado/ped*100)+"% do pedido":"";
   });
   $("tPedido").textContent=fmt(tp);
   $("tProd").textContent=fmt(tpr);
