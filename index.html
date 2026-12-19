@@ -331,7 +331,7 @@ function apagarProduto(xi,di){
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   const dia=h[xi];if(!dia||!dia.detalhes||!dia.detalhes[di])return;
   const d=dia.detalhes[di];
-  if(!confirm(`Apagar ${d.nome} do histórico de ${dia.fab}? Ele sai do estoque acumulado.`))return;
+  if(!confirm(`Apagar ${d.nome} do histórico de ${dia.fab}? Ele sai do estoque acumulado.`))return;registrarMudanca();
   dia.detalhes.splice(di,1);
   dia.pedido=dia.detalhes.reduce((a,x)=>a+(x.pedido||0),0);
   dia.produzido=dia.detalhes.reduce((a,x)=>a+(x.produzido||0),0);
@@ -344,7 +344,7 @@ function apagarProduto(xi,di){
 // Desfazer/Refazer: guarda os valores dos campos antes de cada mudança,
 // para voltar atrás se apagar ou digitar errado sem lembrar o valor.
 let pilhaDesfazer=[],pilhaRefazer=[],ultimoEstado=null,estadoPendente=null,timerDesfazer=null,aplicandoDesfazer=false;
-function estadoAtual(){return JSON.stringify({fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value})),ajuste:localStorage.getItem("controle-producao-ajuste-estoque")||"{}"})}
+function estadoAtual(){return JSON.stringify({fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value})),ajuste:localStorage.getItem("controle-producao-ajuste-estoque")||"{}",hist:localStorage.getItem("controle-producao-hist")||"[]",dias:localStorage.getItem("controle-producao-dias")||"{}",atual:localStorage.getItem("controle-producao")||"null"})}
 function atualizarBotoesDesfazer(){
   $("btnDesfazer").style.opacity=(pilhaDesfazer.length||estadoPendente)?"1":".45";
   $("btnRefazer").style.opacity=pilhaRefazer.length?"1":".45";
@@ -365,7 +365,10 @@ function aplicarEstado(json){
   $("fab").value=e.fab;
   PRODUCTS.forEach((p,i)=>{$("ped"+i).value=e.items[i]?e.items[i].ped:"";$("pro"+i).value=e.items[i]?e.items[i].pro:""});
   localStorage.setItem("controle-producao-ajuste-estoque",e.ajuste||"{}");
-  calc();aplicandoDesfazer=false;ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
+  if(e.hist!==undefined)localStorage.setItem("controle-producao-hist",e.hist);
+  if(e.dias!==undefined)localStorage.setItem("controle-producao-dias",e.dias);
+  if(e.atual!==undefined)localStorage.setItem("controle-producao",e.atual);
+  renderHist();calc();aplicandoDesfazer=false;ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
 }
 $("btnDesfazer").onclick=()=>{
   clearTimeout(timerDesfazer);
@@ -391,7 +394,7 @@ PRODUCTS.forEach((p,i)=>{$("acuIn"+i).addEventListener("change",()=>{registrarMu
 $("fab").addEventListener("change",()=>{
   carregarDia($("fab").value);calc();pilhaDesfazer=[];pilhaRefazer=[];estadoPendente=null;ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
 });
-$("saveDay").onclick=()=>{
+$("saveDay").onclick=()=>{registrarMudanca();
   let h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   const dataBR=new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR");
   h=h.filter(x=>x.fab!==dataBR);
@@ -417,12 +420,12 @@ $("clearDay").onclick=()=>{
 };
 function somar(i,n){const el=$("pro"+i);el.value=Math.max((+el.value||0)+n,0);calc();}
 function apagarDia(i){
-  if(!confirm("Apagar este dia do histórico?"))return;
+  if(!confirm("Apagar este dia do histórico?"))return;registrarMudanca();
   const h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   h.splice(i,1);localStorage.setItem("controle-producao-hist",JSON.stringify(h));renderHist();calc();
 }
 $("clearHist").onclick=()=>{
-  if(!confirm("Apagar todo o histórico? Isso não tem volta."))return;
+  if(!confirm("Apagar todo o histórico? Isso não tem volta."))return;registrarMudanca();
   localStorage.removeItem("controle-producao-hist");renderHist();calc();
 };
 $("sendBoss").onclick=async()=>{
