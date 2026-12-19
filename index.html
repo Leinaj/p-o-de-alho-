@@ -121,7 +121,6 @@
 </style>
 </head>
 <body>
-<div id="splash"><img src="icon-512.png" alt=""><h1>Controle de Produção<br>de Pão de Alho</h1></div>
 <header>
   <div class="wrap">
     <div>
@@ -410,8 +409,7 @@ $("sendBoss").onclick=async()=>{
   });
 };
 recuperarDoHistorico();load();calc();renderHist();
-setTimeout(()=>{const sp=$("splash");sp.style.opacity="0";setTimeout(()=>sp.remove(),550)},1600);
-$("splash").addEventListener("click",()=>$("splash").remove());
+
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body>
