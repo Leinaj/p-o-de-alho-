@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a"><title>Controle de Produção de Pão de Alho</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a"><title>Controle de Produção de Pão de Alho</title><meta name="application-name" content="Controle de Produção de Pão de Alho"><meta name="apple-mobile-web-app-title" content="Controle de Produção de Pão de Alho"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -187,7 +187,7 @@ PRODUCTS.forEach((p,i)=>{
     </div>
     <div class="resultado">
       <div class="caixas" id="box${i}">Nenhuma caixa produzida ainda</div>
-      <div class="falta" id="fal${i}"></div><div style="font-size:13px;color:#345" id="acu${i}"></div>
+      <div class="falta" id="fal${i}"></div><label style="display:block;margin-top:8px">Estoque acumulado (editável)</label><input type="number" min="0" inputmode="numeric" id="acuIn${i}" placeholder="0" style="padding:10px"><div style="font-size:13px;color:#345;margin-top:4px" id="acu${i}"></div>
       <div class="barra"><i id="bar${i}"></i></div><div id="pct${i}" style="margin-top:6px;font-weight:800;color:#9a3412;font-size:15px"></div>
     </div>`;
   box.appendChild(d);
@@ -198,12 +198,18 @@ function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 function fabBR(){return $("fab").value?new Date($("fab").value+"T12:00:00").toLocaleDateString("pt-BR"):""}
 // Estoque = dias já salvos (menos o dia atual, para não contar duas vezes
 // depois de salvar) + o que está lançado hoje.
-function acumuladoProduto(p,pro){
+function baseEstoque(p,pro){
   const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
   let acu=pro;
   hist.forEach(h=>{if(h.fab!==fabBR())(h.detalhes||[]).forEach(d=>{if(d.nome===p.name)acu+=d.produzido})});
   return acu;
 }
+// Ajuste manual do estoque (v59): quando o Jani edita o estoque acumulado
+// (ex.: contou 3 pallets = 1.800 bandejas, e o resto ja saiu para entrega),
+// guardamos a diferenca para a soma automatica. A producao nova continua
+// somando por cima do valor que ele contou.
+function ajusteEstoque(p){const a=JSON.parse(localStorage.getItem("controle-producao-ajuste-estoque")||"{}");return +a[p.name]||0}
+function acumuladoProduto(p,pro){return Math.max(baseEstoque(p,pro)+ajusteEstoque(p),0)}
 // Regra do Jani: as soltas vão numa caixa, então 1.025 bandejas (10/caixa)
 // são 103 caixas, não 102 + 5. cx conta a caixa incompleta.
 function caixasESoltos(qtd,perBox){return{cx:qtd>0?Math.ceil(qtd/perBox):0,fechadas:Math.floor(qtd/perBox),sol:qtd%perBox}}
@@ -228,7 +234,8 @@ function calc(){
     if(ped===0) el.textContent="";
     else if(falta>0){el.textContent="Falta para completar o pedido: "+fmt(falta);el.className="falta pendente"}
     else{el.textContent="Pedido completo ✓";el.className="falta ok"}
-    $("acu"+i).textContent=(acumulado>0||ped>0)?`Estoque acumulado: ${fmt(acumulado)} ${p.unit} (${textoCaixas(acumulado,p)})`:"";
+    if(document.activeElement!==$("acuIn"+i))$("acuIn"+i).value=acumulado||"";
+    $("acu"+i).textContent=`${p.unit} (${textoCaixas(acumulado,p)})`;
     $("bar"+i).style.width=(ped>0?Math.min(acumulado/ped*100,100):0)+"%";
     $("pct"+i).textContent=ped>0?Math.round(acumulado/ped*100)+"% do pedido":"";
   });
@@ -301,7 +308,15 @@ function apagarProduto(xi,di){
   localStorage.setItem("controle-producao-hist",JSON.stringify(h));
   renderHist();calc();
 }
-document.addEventListener("input",e=>{if(e.target.id!=="fab")calc()});
+document.addEventListener("input",e=>{if(e.target.id!=="fab"&&!e.target.id.startsWith("acuIn"))calc()});
+PRODUCTS.forEach((p,i)=>{$("acuIn"+i).addEventListener("change",()=>{
+  const desejado=Math.max(+($("acuIn"+i).value||0),0);
+  const pro=+($("pro"+i).value||0);
+  const a=JSON.parse(localStorage.getItem("controle-producao-ajuste-estoque")||"{}");
+  a[p.name]=desejado-baseEstoque(p,pro);
+  localStorage.setItem("controle-producao-ajuste-estoque",JSON.stringify(a));
+  calc();
+})});
 $("fab").addEventListener("change",()=>{
   carregarDia($("fab").value);calc();
 });
