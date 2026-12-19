@@ -343,7 +343,7 @@ function apagarProduto(xi,di){
 
 // Desfazer/Refazer: guarda os valores dos campos antes de cada mudança,
 // para voltar atrás se apagar ou digitar errado sem lembrar o valor.
-let pilhaDesfazer=[],pilhaRefazer=[],ultimoEstado=null,estadoPendente=null,timerDesfazer=null,aplicandoDesfazer=false;
+let pilhaDesfazer=[],pilhaRefazer=[],ultimoEstado=null,estadoPendente=null,timerDesfazer=null,timerEsconder=null,aplicandoDesfazer=false;
 function estadoAtual(){return JSON.stringify({fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value})),ajuste:localStorage.getItem("controle-producao-ajuste-estoque")||"{}",hist:localStorage.getItem("controle-producao-hist")||"[]",dias:localStorage.getItem("controle-producao-dias")||"{}",atual:localStorage.getItem("controle-producao")||"null"})}
 function atualizarBotoesDesfazer(){
   const temDesfazer=pilhaDesfazer.length||estadoPendente;
@@ -351,6 +351,8 @@ function atualizarBotoesDesfazer(){
   $("undoBar").style.display=(temDesfazer||temRefazer)?"flex":"none";
   $("btnDesfazer").style.display=temDesfazer?"block":"none";
   $("btnRefazer").style.display=temRefazer?"block":"none";
+  clearTimeout(timerEsconder);
+  if(temDesfazer||temRefazer)timerEsconder=setTimeout(()=>{$("undoBar").style.display="none"},6000);
 }
 function registrarMudanca(){
   if(aplicandoDesfazer||ultimoEstado===null)return;
