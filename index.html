@@ -185,7 +185,11 @@
     <button class="sec" id="clearHist" style="margin-bottom:10px">🗑️ Apagar todo o histórico</button>
     <div class="hist" id="hist"><div>Nenhum dia salvo ainda.</div></div>
   </section>
-  <footer>Refrigerado: 10 bandejas/caixa · Sem refrigeração: 20 pacotes/caixa</footer>
+  <div id="undoBar" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;gap:10px;max-width:560px;margin:0 auto">
+    <button id="btnDesfazer" style="flex:1;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:17px;padding:14px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)">↩️ Desfazer</button>
+    <button id="btnRefazer" style="flex:1;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:17px;padding:14px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)">↪️ Refazer</button>
+  </div>
+  <footer style="padding-bottom:90px">Refrigerado: 10 bandejas/caixa · Sem refrigeração: 20 pacotes/caixa</footer>
 </main>
 <script>
 // Refrigerado: 10 bandejas/caixa. Sem refrigeração: 20 pacotes/caixa.
@@ -336,8 +340,47 @@ function apagarProduto(xi,di){
   localStorage.setItem("controle-producao-hist",JSON.stringify(h));
   renderHist();calc();
 }
-document.addEventListener("input",e=>{if(e.target.id!=="fab"&&!e.target.id.startsWith("acuIn"))calc()});
-PRODUCTS.forEach((p,i)=>{$("acuIn"+i).addEventListener("change",()=>{
+
+// Desfazer/Refazer: guarda os valores dos campos antes de cada mudança,
+// para voltar atrás se apagar ou digitar errado sem lembrar o valor.
+let pilhaDesfazer=[],pilhaRefazer=[],ultimoEstado=null,estadoPendente=null,timerDesfazer=null,aplicandoDesfazer=false;
+function estadoAtual(){return JSON.stringify({fab:$("fab").value,items:PRODUCTS.map((p,i)=>({ped:$("ped"+i).value,pro:$("pro"+i).value})),ajuste:localStorage.getItem("controle-producao-ajuste-estoque")||"{}"})}
+function atualizarBotoesDesfazer(){
+  $("btnDesfazer").style.opacity=(pilhaDesfazer.length||estadoPendente)?"1":".45";
+  $("btnRefazer").style.opacity=pilhaRefazer.length?"1":".45";
+}
+function registrarMudanca(){
+  if(aplicandoDesfazer||ultimoEstado===null)return;
+  if(!estadoPendente)estadoPendente=ultimoEstado;
+  clearTimeout(timerDesfazer);
+  timerDesfazer=setTimeout(()=>{
+    const atual=estadoAtual();
+    if(estadoPendente&&estadoPendente!==atual){pilhaDesfazer.push(estadoPendente);if(pilhaDesfazer.length>50)pilhaDesfazer.shift();pilhaRefazer=[];}
+    estadoPendente=null;ultimoEstado=atual;atualizarBotoesDesfazer();
+  },700);
+  atualizarBotoesDesfazer();
+}
+function aplicarEstado(json){
+  const e=JSON.parse(json);aplicandoDesfazer=true;
+  $("fab").value=e.fab;
+  PRODUCTS.forEach((p,i)=>{$("ped"+i).value=e.items[i]?e.items[i].ped:"";$("pro"+i).value=e.items[i]?e.items[i].pro:""});
+  localStorage.setItem("controle-producao-ajuste-estoque",e.ajuste||"{}");
+  calc();aplicandoDesfazer=false;ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
+}
+$("btnDesfazer").onclick=()=>{
+  clearTimeout(timerDesfazer);
+  if(estadoPendente){const atual=estadoAtual();if(estadoPendente!==atual){pilhaDesfazer.push(estadoPendente);pilhaRefazer=[];}estadoPendente=null;ultimoEstado=atual;}
+  if(!pilhaDesfazer.length){atualizarBotoesDesfazer();return;}
+  pilhaRefazer.push(estadoAtual());
+  aplicarEstado(pilhaDesfazer.pop());
+};
+$("btnRefazer").onclick=()=>{
+  if(!pilhaRefazer.length)return;
+  pilhaDesfazer.push(estadoAtual());
+  aplicarEstado(pilhaRefazer.pop());
+};
+document.addEventListener("input",e=>{if(e.target.id!=="fab"){registrarMudanca();if(!e.target.id.startsWith("acuIn"))calc()}});
+PRODUCTS.forEach((p,i)=>{$("acuIn"+i).addEventListener("change",()=>{registrarMudanca();
   const desejado=Math.max(+($("acuIn"+i).value||0),0);
   const pro=+($("pro"+i).value||0);
   const a=JSON.parse(localStorage.getItem("controle-producao-ajuste-estoque")||"{}");
@@ -346,7 +389,7 @@ PRODUCTS.forEach((p,i)=>{$("acuIn"+i).addEventListener("change",()=>{
   calc();
 })});
 $("fab").addEventListener("change",()=>{
-  carregarDia($("fab").value);calc();
+  carregarDia($("fab").value);calc();pilhaDesfazer=[];pilhaRefazer=[];estadoPendente=null;ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
 });
 $("saveDay").onclick=()=>{
   let h=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
@@ -368,7 +411,7 @@ $("saveDay").onclick=()=>{
 $("clearDay").onclick=()=>{
   // Limpa só a produção do dia que está na tela, sem trocar a data:
   // trocar a data aqui apagava a produção de hoje ao limpar um dia antigo.
-  if(!confirm("Limpar a produção lançada neste dia? O pedido continua."))return;
+  if(!confirm("Limpar a produção lançada neste dia? O pedido continua."))return;registrarMudanca();
   PRODUCTS.forEach((p,i)=>{$("pro"+i).value=""});
   calc();
 };
@@ -430,7 +473,7 @@ $("sendBoss").onclick=async()=>{
     alert("Imagem baixada. É só enviar para o patrão no WhatsApp.");
   });
 };
-recuperarDoHistorico();load();calc();renderHist();
+recuperarDoHistorico();load();calc();renderHist();ultimoEstado=estadoAtual();atualizarBotoesDesfazer();
 setTimeout(()=>{const sp=$("splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),550)}},3000);
 
 </script>
