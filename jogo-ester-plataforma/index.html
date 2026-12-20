@@ -549,24 +549,24 @@ function gerarFase(n){
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:ax+22+i*((aw-44)/Math.max(1,qtdEstrelas-1)),y:ay-34,pego:false,fase:r()*6});
     return plat;};
    if(acesso==='escadinha'){
-    [[bx2-220,-62,122],[bx2-128,-124,122],[bx2-36,-186,122]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'bloco'));
+    [[bx2-220,-96,122],[bx2-128,-154,122],[bx2-36,-212,122]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'bloco'));
    }else if(acesso==='zigzag'){ // escadinha limpa: 3 degraus centrados subindo para a nuvem (sem o vai-e-volta baguncado)
-    addAcesso(bx2-236,-56,122);addAcesso(bx2-136,-114,122);addAcesso(bx2-36,-172,122);
+    addAcesso(bx2-236,-96,122);addAcesso(bx2-136,-154,122);addAcesso(bx2-36,-212,122);
    }else if(acesso==='movel'){
-    addAcesso(bx2-248,-62,122,'bloco');
-    addAcesso(bx2-158,-128,142,'movel',{amp:52+r()*18,vel:0.014+dif*0.008,fase:r()*6.28});
-    addAcesso(bx2-38,-190,122,'bloco');
+    addAcesso(bx2-248,-96,122,'bloco');
+    addAcesso(bx2-158,-154,142,'movel',{amp:52+r()*18,vel:0.014+dif*0.008,fase:r()*6.28});
+    addAcesso(bx2-38,-212,122,'bloco');
    }else if(acesso==='elevador'){
-    addAcesso(bx2-248,-62,122,'bloco');
-    addAcesso(bx2-102,-150,148,'movelV',{ampY:54+r()*12,vel:0.015+dif*0.008,fase:r()*6.28});
+    addAcesso(bx2-248,-96,122,'bloco');
+    addAcesso(bx2-102,-164,148,'movelV',{ampY:54+r()*12,vel:0.015+dif*0.008,fase:r()*6.28});
    }else if(acesso==='cai'){
-    [[bx2-248,-62],[bx2-150,-124],[bx2-52,-186]].forEach(dg=>addAcesso(dg[0],dg[1],132,'cai',{estado:0,timer:0,vy:0}));
+    [[bx2-248,-96],[bx2-150,-154],[bx2-52,-212]].forEach(dg=>addAcesso(dg[0],dg[1],132,'cai',{estado:0,timer:0,vy:0}));
    }else if(acesso==='precisao'){
-    addAcesso(bx2-248,-58,122,'bloco');
-    addAcesso(bx2-158,-122,98,'precisao',{amp:38+r()*16,vel:0.016+dif*0.009,fase:r()*6.28});
-    addAcesso(bx2-58,-186,98,'precisao',{amp:32+r()*14,vel:0.018+dif*0.009,fase:r()*6.28});
+    addAcesso(bx2-248,-98,122,'bloco');
+    addAcesso(bx2-158,-156,98,'precisao',{amp:38+r()*16,vel:0.016+dif*0.009,fase:r()*6.28});
+    addAcesso(bx2-58,-214,98,'precisao',{amp:32+r()*14,vel:0.018+dif*0.009,fase:r()*6.28});
    }else{ // ponte suspensa em dois trechos largos
-    addAcesso(bx2-272,-82,232);addAcesso(bx2-88,-154,176);
+    addAcesso(bx2-272,-100,232);addAcesso(bx2-88,-164,176);
    }
    // arranjo das nuvens tambem varia; a primeira fica alcancavel pelo acesso sorteado
    const qtdNuvens=2+Math.floor(r()*3); // 2 a 4 nuvens
@@ -846,26 +846,12 @@ function gerarFase(n){
   for(let i=estrelas.length-1;i>=0;i--){const st=estrelas[i];
    if(platsRemovidas.some(pl=>st.x>=pl.x-6&&st.x<=pl.x+pl.w+6&&st.y>pl.y-54&&st.y<pl.y-16))estrelas.splice(i,1);}
   for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);}
- // CHAO SOLIDO EMBAIXO DE TODA PLATAFORMA/ESCADINHA, COM MARGEM: o
- // acesso ao bonus nas nuvens comeca a esquerda do trecho de chao (sobre
- // o buraco anterior), a plataforma flutuante simples tambem pode passar
- // da beirada do trecho, e apertar para frente e pular debaixo delas
- // jogava ela alem da borda do remendo, no precipicio sem fisica. Fecha
- // o chao embaixo de TODA plataforma da superficie, com margem de pulo
- // dos dois lados (220px + o balanco das moveis): cair debaixo de
- // plataforma e cair no chao, nunca no limbo.
- const chaoBase=plats.filter(pl=>pl.chao&&pl.y===0).map(pl=>[pl.x,pl.x+pl.w]).sort((a,b)=>a[0]-b[0]);
- const remendosChao=[];
- plats.filter(pl=>!pl.chao&&!pl.subsolo&&pl.y<0).forEach(pl=>{
-  const margem=220+(pl.amp||0);
-  let cursor=pl.x-margem;const fim=pl.x+pl.w+margem;
-  for(const iv of chaoBase){
-   if(iv[1]<=cursor)continue;
-   if(iv[0]>cursor)remendosChao.push({x:cursor,y:0,w:Math.min(iv[0],fim)-cursor,chao:true});
-   cursor=Math.max(cursor,iv[1]);
-   if(cursor>=fim)break;}
-  if(cursor<fim)remendosChao.push({x:cursor,y:0,w:fim-cursor,chao:true});});
- remendosChao.filter(pl=>pl.w>0.5).forEach(pl=>plats.push(pl));
+ // BURACOS NORMAIS FICAM: nada de fechar o chao embaixo das plataformas
+ // (isso tapava os buracos de verdade). Onde o chao e desenhado, a
+ // fisica pousa nela; onde ha buraco, cai no buraco. O conserto do
+ // "buraco imaginario" esta na fisica: cabecada so ao cruzar o fundo da
+ // plataforma (nunca empurra os pes para baixo do chao) e lateral
+ // solida em TODA plataforma, sem atravessar por dentro.
  // CAIXINHA ? SEMPRE ALCANCAVEL: validacao final, depois de todas as
  // plataformas/desafios (tijolos, escada, nuvem, cano...) ja gerados.
  // Precisa de chao firme embaixo para pular e coluna livre: nenhuma
@@ -2903,7 +2889,7 @@ function atualizar(){
  const apoioX=s2=>Math.min(px+11,s2.x2)-Math.max(px-11,s2.x1)>=Math.min(12,(s2.x2-s2.x1)*0.6);
  if(vy>=0){ // caindo: pousa na superficie mais alta que cruzou
   let melhor=null;
-  solidos.forEach(s2=>{if(apoioX(s2)&&peAntes<=s2.topo+10&&py>=s2.topo-2&&py<=s2.topo+42){
+  solidos.forEach(s2=>{if(apoioX(s2)&&peAntes<=s2.topo+24&&py>=s2.topo-2&&py<=s2.topo+56){
    if(!melhor||s2.topo<melhor.topo)melhor=s2;}});
   if(melhor&&giroT>0&&melhor.plat&&melhor.plat.tipo==='tijolo'&&!melhor.plat.quebrado){
    // pousar girando em cima do tijolo quebra o bloco e ela quica (Mario World)
@@ -2913,9 +2899,9 @@ function atualizar(){
  }else{ // subindo: cabecada por baixo
   let batido=null;
   solidos.forEach(s2=>{if(s2.plat&&(s2.plat.chao||s2.plat.tipo==='cano'||s2.plat.tipo==='subsolo'))return;
-   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-34&&py-48<=s2.fundo+4&&py-48>=s2.fundo-76){
+   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-6&&py-48<=s2.fundo+2){
     if(!batido||s2.fundo>batido.fundo)batido=s2;}});
-  if(batido){py=batido.fundo+48;vy=1.4;
+  if(batido){py=Math.min(batido.fundo+48,peAntes+6);vy=1.4; // nunca abaixo de onde ela pulou: chao desenhado continua solido
    if(py>248&&(fase.subsolos||[]).some(sb=>px>sb.x&&px<sb.x+sb.w))py=248; // no tunel, nunca abaixo do piso
    // CABECADA mata inimigo EM CIMA do bloco/plataforma (tipo Mario),
    // mesmo se a plataforma se mexeu um pouco ou ele esta na beirinha
@@ -2925,14 +2911,22 @@ function atualizar(){
      if(b.tipo==='chefe'||b.tipo==='golem')derrotar(b);else matarBicho(b);}});
    if(batido.caixa)baterCaixa(batido.caixa);}
  }
- // lateral solida: bloquinhos e blocos/tijolos nao atravessam de lado
- fase.plats.forEach(pl=>{if(Math.abs(pl.x-px)>420||pl.ativa===false||(pl.tipo!=='bloco'&&pl.tipo!=='tijolo'&&pl.tipo!=='cano'))return;
-  const fundoPlat=pl.tipo==='cano'?pl.y+96:pl.y+30; // cano e coluna solida ate o chao
-  if(px+11>pl.x&&px-11<pl.x+pl.w&&py>pl.y+16&&py-48<fundoPlat){
-   px=pxAntes<pl.x+pl.w/2?pl.x-11:pl.x+pl.w+11;vx=0;}});
+ // lateral solida de verdade: TODA plataforma (escadinha verde, nuvem,
+ // rota alta, movel, bloco, tijolo, cano) e a parede de terra do buraco
+ // nao atravessam de lado. No subterraneo o chao da superficie nao empurra
+ // (ela esta dentro do tunel); o piso do tunel tambem nao.
+ fase.plats.forEach(pl=>{if(pl.ativa===false||pl.quebrado||pl.tipo==='subsolo')return;
+  if(pl.x>px+460||pl.x+pl.w<px-460)return;
+  if(pl.chao&&py>70&&(fase.subsolos||[]).some(sb=>px>sb.x-70&&px<sb.x+sb.w+70))return; // dentro do tunel: parede do tunel cuida das pontas
+  const fundoPlat=pl.chao?500:(pl.tipo==='cano'?pl.y+96:pl.y+30); // cano e coluna solida ate o chao
+  if(px+11>pl.x&&px-11<pl.x+pl.w&&py>pl.y+14&&py-48<fundoPlat-2){
+   if(pxAntes+11<=pl.x+6)px=pl.x-11; // veio da esquerda
+   else if(pxAntes-11>=pl.x+pl.w-6)px=pl.x+pl.w+11; // veio da direita
+   else px=(px-pl.x<pl.x+pl.w-px)?pl.x-11:pl.x+pl.w+11; // ja estava dentro: sai pela beirada mais perto
+   vx=0;}});
  fase.caixas.forEach(ca=>{
   if(px+11>ca.x-22&&px-11<ca.x+22&&py>ca.y-14&&py-48<ca.y+14){
-   px=px<ca.x?ca.x-33:ca.x+33;}});
+   px=pxAntes<ca.x?ca.x-33:ca.x+33;}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  if(giroCD>0)giroCD-=(velPoder>0?2:1);
  if(giroT>0){giroT--;
