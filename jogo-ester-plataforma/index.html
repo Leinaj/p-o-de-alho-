@@ -338,7 +338,7 @@ function gerarFase(n){
  let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
  plats.push({x:0,y:0,w:520,chao:true});x=520;
  while(x<comprimento-700){seg++;
-  const vao=92+dif*22+r()*(30+dif*18);x+=vao; // buraco max ~162px nas fases finais: pulo normal alcanca ~200px, com margem
+  const vao=94+dif*26+r()*(28+dif*20); // buraco max ~168px: desafiador, mas o pulo normal alcancax+=vao; // buraco max ~162px nas fases finais: pulo normal alcanca ~200px, com margem
   for(let i=0;i<6;i++)estrelas.push({x:x-vao+8+i*(vao/5),y:-150-Math.sin(i/5*Math.PI)*70,pego:false,fase:r()*6});
   const larg=560+r()*480-dif*140;
   plats.push({x:x,y:0,w:larg,chao:true});
@@ -356,7 +356,7 @@ function gerarFase(n){
   for(let i=0;i<6;i++)estrelas.push({x:x+60+i*((larg-120)/5),y:-44,pego:false,fase:r()*6});
   // inimigos: TIPO NOVO A CADA FASE; os mais fracos vao saindo de cena,
   // entao a mistura muda de verdade e o desafio sobe ate a ultima fase.
-  const qtd=1+(larg>500?1:0)+(n>=3&&larg>650?1:0)+(n>=7?1:0)+(n>=11&&larg>620?1:0)+(n>=15?1:0);
+  const qtd=1+(larg>500?1:0)+(n>=3&&larg>620?1:0)+(n>=5?1:0)+(n>=9?1:0)+(n>=12&&larg>600?1:0)+(n>=16?1:0); // bem mais bichinhos conforme avanca
   const desbloqueados=[];
   DESBLOQUEIO_BICHOS.forEach((lista,i)=>{if(i<=n)desbloqueados.push(...lista);});
   const elenco=desbloqueados.slice(-6); // so os 6 tipos mais recentes: nada de repetir os fraquinhos
@@ -369,7 +369,7 @@ function gerarFase(n){
   const estreia=DESBLOQUEIO_BICHOS[n][DESBLOQUEIO_BICHOS[n].length-1]; // o tipo novo desta fase
   for(let bi=0;bi<qtd;bi++){
    const bx=x+170+bi*(larg-330)/Math.max(1,qtd-0.001)+(r()*56-28);
-   if(bx-ultimoBicho<340-dif*170)continue; // espacados, mas bem mais juntinhos no fim
+   if(bx-ultimoBicho<330-dif*160)continue; // espacados, mas bem mais juntinhos no fim
    // a estreia da fase aparece de verdade (1o bicho de varios trechos), o resto e sorteado do elenco atual
    let tipo=(n>0&&bi===0&&seg%4===1)?estreia:sortearTipo();
    const tetoPorTipo=Math.max(7,Math.ceil(comprimento/650*0.34)); // nenhum tipo domina a fase
@@ -377,9 +377,9 @@ function gerarFase(n){
    contagemTipos[tipo]=(contagemTipos[tipo]||0)+1;
    const vBase={tartaruga:.75,sapo:.8,passarinho:1,caranguejo:1.9,abelha:.85,ourico:.65,morcego:1.5,robo:.95,plantinha:0,pedra:.5,fantasma:.95,aranha:.7,dragao:1.05,slime:.7,cavaleiro:1.15,maguinho:.55,cogumelo:.9,escorpiao:1.65,esqueleto:.8,ninja:1.25,bruxa:1.0,golem:.42}[tipo];
    const hpBase={pedra:3,cavaleiro:2,maguinho:2,dragao:2,fantasma:2,robo:3,cogumelo:2,esqueleto:2,ninja:2,bruxa:3,golem:5}[tipo]||1;
-   const hpExtra=(n>=13&&tipo!=='golem'&&(TIER_BICHO[tipo]||1)>=4)?1:0; // fases finais: os fortes aguentam um golpe a mais
+   const hpExtra=(tipo!=='golem'&&((n>=11&&(TIER_BICHO[tipo]||1)>=5)||(n>=15&&(TIER_BICHO[tipo]||1)>=4)))?1:0; // fases finais: os fortes aguentam um golpe a mais
    bichos.push({x:bx,baseY:tipo==='fantasma'?-125-r()*45:((tipo==='passarinho'||tipo==='abelha'||tipo==='morcego'||tipo==='dragao'||tipo==='bruxa')?-150-r()*70:(tipo==='aranha'?-190:0)),tipo:tipo,dir:r()<0.5?-1:1,
-     min:bx-(150+dif*90),max:bx+(150+dif*90),v:(vBase+r()*0.4)*(1+dif*1.8),fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
+     min:bx-(150+dif*90),max:bx+(150+dif*90),v:(vBase+r()*0.4)*(1+dif*2.0),fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
      hp:hpBase+hpExtra,flash:0,vy:0,py:0,tiroCD:140+Math.floor(r()*130),espadaCD:0,espadaT:0,espadaFase:0,dashCD:60+Math.floor(r()*80)});
    ultimoBicho=bx;
   }
@@ -387,7 +387,7 @@ function gerarFase(n){
  }
  plats.push({x:x,y:0,w:comprimento-x+500,chao:true});
  if(n%5===4)bichos.push({x:comprimento-330,baseY:0,tipo:'chefe',dir:-1,min:comprimento-520,max:comprimento-170,
-  v:0.9+n*0.025,fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:7+Math.floor(n/5)*2,flash:0,vy:0,py:0,tiroCD:170,dashCD:0});
+  v:0.95+n*0.03,fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:8+Math.floor(n/5)*2,flash:0,vy:0,py:0,tiroCD:170,dashCD:0});
  for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
  return {plats,estrelas,bichos,caixas,comprimento,tema:TEMAS[n],itens:[],tiros:[]};
 }
@@ -1536,10 +1536,10 @@ function atualizar(){
    if(Math.abs(px-b.x)<360)b.dir=px>b.x?1:-1;
    b.x+=b.dir*b.v*arrancada*lento;if(b.x<b.min-60||b.x>b.max+60)b.dir*=-1;}
   else{b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;
-   if((b.tipo==='morcego'||b.tipo==='fantasma'||b.tipo==='bruxa')&&Math.abs(px-b.x)<390)b.x+=(px>b.x?1:-1)*0.5*lento; // voa na direcao dela
-   if(b.tipo==='cogumelo'&&Math.abs(px-b.x)<320)b.x+=(px>b.x?1:-1)*0.55*lento;} // cogumelo pula atras dela
+   if((b.tipo==='morcego'||b.tipo==='fantasma'||b.tipo==='bruxa')&&Math.abs(px-b.x)<430)b.x+=(px>b.x?1:-1)*0.58*lento; // voa na direcao dela
+   if(b.tipo==='cogumelo'&&Math.abs(px-b.x)<360)b.x+=(px>b.x?1:-1)*0.62*lento;} // cogumelo pula atras dela
   if(b.tipo==='aranha')b.baseY=-190+Math.abs(Math.sin(animT*0.016+b.fase))*128; // desce e sobe pendurada
-  if(b.tipo==='chefe'){if(b.py===0&&Math.random()<0.015)b.vy=-9.6;
+  if(b.tipo==='chefe'){if(b.py===0&&Math.random()<0.018)b.vy=-9.6;
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;explodir(b.x,CHAO(),'rgba(255,255,255,.7)',8);}}
   if(b.tipo==='cavaleiro'&&Math.abs(px-b.x)<260){b.dir=px>b.x?1:-1;if(Math.abs(px-b.x)>86)b.x+=b.dir*b.v*0.9*lento;}
   if((b.tipo==='sapo'||b.tipo==='slime'||b.tipo==='cogumelo')){if(b.py===0&&Math.random()<(b.tipo==='slime'?0.028:(b.tipo==='cogumelo'?0.034:0.018)))b.vy=b.tipo==='slime'?-10.4:(b.tipo==='cogumelo'?-11.2:-8.6);
@@ -1547,13 +1547,13 @@ function atualizar(){
   // inimigos que ATIRAM (plantinha e robo), com aviso antes (boca aberta / !)
   if(ATIRADORES.has(b.tipo)){
    const distT=Math.abs(px-b.x);
-   if(distT<650+faseAtual*8&&distT>80){b.tiroCD-=tempoPoder>0?0.45:1;
+   if(distT<680+faseAtual*10&&distT>80){b.tiroCD-=tempoPoder>0?0.45:1;
     if(b.tiroCD<=0){const dif=faseAtual/19;
      const ox=b.x+(px>b.x?26:-26),oy=b.tipo==='plantinha'?-56:(b.tipo==='maguinho'?-64:(b.tipo==='esqueleto'?-58:(b.tipo==='bruxa'?b.baseY-6:(b.tipo==='dragao'?b.baseY+2:(b.tipo==='chefe'?b.py-74:-36)))));
      const tx=px,ty=py-32,dd=Math.max(60,Math.hypot(tx-ox,ty-oy));
-     const velT=3.6+dif*2.6;
+     const velT=3.8+dif*2.8;
      fase.tiros.push({x:ox,y:oy,vx:(tx-ox)/dd*velT*(b.tipo==='maguinho'?0.82:1),vy:(ty-oy)/dd*velT*(b.tipo==='maguinho'?0.82:1),t:0,fogo:b.tipo==='maguinho'||b.tipo==='bruxa',cor:b.tipo==='plantinha'?'#7bf1a8':(b.tipo==='esqueleto'?'#f8fafc':(b.tipo==='dragao'||b.tipo==='chefe'||b.tipo==='maguinho'||b.tipo==='bruxa'?'#ff7b33':'#22d3ee'))});
-     sfx.tiro();b.tiroCD=Math.max(72,185-faseAtual*7)+Math.random()*50;}}
+     sfx.tiro();b.tiroCD=Math.max(64,178-faseAtual*7)+Math.random()*46;}}
    else if(b.tiroCD<42)b.tiroCD=42;
   }
   // ESPADADA do cavaleiro: levanta a espadinha (aviso) e balanca quando ela chega perto
