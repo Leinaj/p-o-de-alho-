@@ -434,7 +434,7 @@ function mostrarInicio(msg){
  +'<ellipse cx="12" cy="-95" rx="3.8" ry="4.8" fill="#fff"/><circle cx="13.2" cy="-95" r="2.3" fill="#2b1608"/><circle cx="14" cy="-96.6" r="0.9" fill="#fff"/>'
  +'<circle cx="12" cy="-84" r="4.6" fill="rgba(255,130,150,.65)"/><path d="M14 -83 Q18 -79 21 -84" fill="none" stroke="#7a2d1d" stroke-width="2"/></g>'
  +'<text x="430" y="146" font-size="34">🐢</text><text x="58" y="146" font-size="30">🌸</text></svg></div>';
- ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Toque em Iniciar: o jogo vira de lado sozinho! 📱↔️')+'<br>São <b>20 fases</b>, cada uma num lugar diferente, cada vez mais difíceis e com música própria!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: monstros novos a cada fase, alguns <b>atiram</b> e tem <b>👑 CHEFE</b> a cada 5 fases! Ao pegar um poder, o nome dele aparece bem grande na tela ✨<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>🏆 Derrotar bichinhos dá <b>pontos</b>: quanto mais difícil o bichinho, mais pontos ele vale!'+(recorde>0?'<br>🏅 Recorde: <b>'+recorde+' pontos</b>':'')+'<br>Caixinhas <b>?</b> têm poderes incríveis (um de cada vez: pegou outro, o anterior desliga): 🪽 asas · 🌟 invencível · 🧲 ímã · ☁️ nuvem voadora · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
+ ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Toque em Iniciar: o jogo vira de lado sozinho! 📱↔️')+'<br>São <b>20 fases</b>, cada uma num lugar diferente, cada vez mais difíceis e com música própria!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: monstros novos a cada fase, alguns <b>atiram</b> e tem <b>👑 CHEFE</b> a cada 5 fases! Ao pegar um poder, o nome dele aparece na tela com letra dourada e mágica ✨<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>🏆 Derrotar bichinhos dá <b>pontos</b>: quanto mais difícil o bichinho, mais pontos ele vale!'+(recorde>0?'<br>🏅 Recorde: <b>'+recorde+' pontos</b>':'')+'<br>Caixinhas <b>?</b> têm poderes incríveis (um de cada vez: pegou outro, o anterior desliga): 🪽 asas · 🌟 invencível · 🧲 ímã · ☁️ nuvem voadora · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});
 }
 async function telaCheia(){try{const el=document.documentElement;
@@ -1326,6 +1326,28 @@ function atualizar(){
  if(ambT%260===0){if(amb==='passaro')sfx.passarinho();else if(amb==='grilo')sfx.grilo();else sfx.onda();}
  if(px>=fase.comprimento-60)completarFase();
 }
+
+// Letra "de doce" original: gordinha, dourada, contorno escuro em camadas e brilho no topo
+// (inspirada no clima dos jogos de doces/galaxia, sem copiar fonte nem arte de ninguem)
+function fonteDoce(px){return '900 '+px+'px "Arial Rounded MT Bold","Baloo 2","Comic Sans MS",system-ui,sans-serif';}
+function desenharTextoDoce(c,txt,x,y,fs,cor){
+ c.save();c.translate(x,y);c.rotate(-0.022);
+ c.font=fonteDoce(fs);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineCap='round';
+ // sombra macia deslocada
+ c.fillStyle='rgba(62,10,74,.45)';c.fillText(txt,0,fs*0.16);
+ // contorno grosso em camadas: roxo escuro -> marrom -> laranja queimado
+ c.lineWidth=Math.max(5,fs*0.34);c.strokeStyle='#4a1060';c.strokeText(txt,0,0);
+ c.lineWidth=Math.max(3.5,fs*0.24);c.strokeStyle='#7a2e00';c.strokeText(txt,0,0);
+ c.lineWidth=Math.max(2,fs*0.13);c.strokeStyle='#c75b00';c.strokeText(txt,0,0);
+ // preenchimento dourado com um toque da cor do poder no meio
+ const g=c.createLinearGradient(0,-fs*0.62,0,fs*0.62);
+ g.addColorStop(0,'#fffbe6');g.addColorStop(0.28,'#ffe66d');g.addColorStop(0.52,cor||'#ffd93b');
+ g.addColorStop(0.78,'#ffb703');g.addColorStop(1,'#f97316');
+ c.fillStyle=g;c.fillText(txt,0,0);
+ // brilho gloss na metade de cima das letras
+ c.save();c.beginPath();c.rect(-c.measureText(txt).width/2-8,-fs*0.72,c.measureText(txt).width+16,fs*0.62);c.clip();
+ c.fillStyle='rgba(255,255,255,.5)';c.fillText(txt,0,-fs*0.07);c.restore();
+ c.restore();}
 function desenhar(){
  const c=ctx,tema=fase?fase.tema:TEMAS[0],chaoY=CHAO();
  desenharFundo(c,tema);
@@ -1393,38 +1415,31 @@ function desenhar(){
  flutuantes=flutuantes.filter(f=>f.t>0);
  flutuantes.forEach(f=>{f.t--;f.y-=1.15;
   c.save();c.globalAlpha=Math.min(1,f.t/26);
-  c.font='900 23px system-ui,sans-serif';c.textAlign='center';
-  c.lineWidth=5;c.lineJoin='round';c.strokeStyle='rgba(74,14,92,.9)';
-  const fx=Math.round(f.x-cam),fy=Math.round(f.y);
-  c.strokeText(f.txt,fx,fy);c.fillStyle='#ffd93b';c.fillText(f.txt,fx,fy);c.restore();});
- // nome do poder: textinho pequeno e magico, estilo galaxia (faixinha com brilho)
+  desenharTextoDoce(c,f.txt,Math.round(f.x-cam),Math.round(f.y),21,'#ffd93b');
+  c.restore();});
+ // nome do poder / avisos: letra de doce dourada e magica, tamanho moderado
  avisos=avisos.filter(a=>a.t>0);
- avisos.forEach((a,i)=>{a.t--;const esc=a.t>140?1+(a.t-140)*0.012:1; // pulinho suave ao aparecer
-  c.save();c.translate(W/2,H*0.24+i*46);c.scale(esc,esc);
+ avisos.forEach((a,i)=>{a.t--;
+  // entrada com pulinho elastico suave, sem crescer demais
+  const idade=150-a.t,esc=idade<14?0.82+0.18*(1-Math.pow(1-idade/14,3))+Math.sin(idade/14*Math.PI)*0.05:1;
+  c.save();c.translate(W/2,H*0.24+i*52);c.scale(esc,esc);
   c.globalAlpha=Math.min(1,a.t/30);
-  let fs=Math.max(15,Math.min(23,W*0.026)); // fonte bem menor que antes
-  const fonte=px=>'900 '+px+'px "Arial Rounded MT Bold","Baloo 2",system-ui,sans-serif';
-  c.font=fonte(fs);c.textAlign='center';c.textBaseline='middle';
+  let fs=Math.max(16,Math.min(26,W*0.03)); // moderado: nunca pega a tela toda
+  c.font=fonteDoce(fs);
   let tw=c.measureText(a.txt).width;
-  if(tw>W*0.82){fs=Math.max(12.5,fs*(W*0.82)/tw);c.font=fonte(fs);tw=c.measureText(a.txt).width;} // nunca ocupa a tela
-  // faixinha arredondada roxa translucida com borda dourada
-  const bw=tw+52,bh=fs+24;
-  const bg=c.createLinearGradient(-bw/2,0,bw/2,0);
-  bg.addColorStop(0,'rgba(43,16,84,.62)');bg.addColorStop(0.5,'rgba(90,30,140,.62)');bg.addColorStop(1,'rgba(43,16,84,.62)');
-  c.fillStyle=bg;c.beginPath();c.roundRect(-bw/2,-bh/2,bw,bh,bh/2);c.fill();
-  const bd=c.createLinearGradient(-bw/2,0,bw/2,0);
-  bd.addColorStop(0,'#ffd93b');bd.addColorStop(0.5,'#fff3b0');bd.addColorStop(1,'#ff8fab');
-  c.strokeStyle=bd;c.lineWidth=2;c.stroke();
-  // estrelinhas magicas nas pontas da faixinha
-  c.font='900 '+(fs*0.85)+'px system-ui';c.fillStyle='#ffe66d';
-  c.fillText('✦',-bw/2+15,1);c.fillText('✦',bw/2-15,1);
-  // texto com degrade branco -> cor do poder -> dourado
-  c.font=fonte(fs);
-  c.lineWidth=4.5;c.lineJoin='round';c.strokeStyle='rgba(58,16,92,.9)';c.strokeText(a.txt,0,1);
-  const lg=c.createLinearGradient(0,-fs*0.7,0,fs*0.7);
-  lg.addColorStop(0,'#ffffff');lg.addColorStop(0.5,a.cor);lg.addColorStop(1,'#ffd93b');
-  c.fillStyle=lg;c.fillText(a.txt,0,1);
-  c.textBaseline='alphabetic';c.restore();});
+  if(tw>W*0.84){fs=Math.max(13,fs*(W*0.84)/tw);c.font=fonteDoce(fs);tw=c.measureText(a.txt).width;}
+  // halo magico suave atras do texto (sem faixinha pesada)
+  const halo=c.createRadialGradient(0,0,4,0,0,tw*0.58);
+  halo.addColorStop(0,'rgba(255,214,64,.34)');halo.addColorStop(0.6,'rgba(255,143,171,.16)');halo.addColorStop(1,'rgba(255,143,171,0)');
+  c.save();c.scale(1,0.42);c.fillStyle=halo;c.beginPath();c.arc(0,0,tw*0.58,0,6.29);c.fill();c.restore();
+  desenharTextoDoce(c,a.txt,0,0,fs,a.cor);
+  // brilhinhos magicos cintilando nas pontas
+  const cint=0.65+Math.sin(animT*0.22+i*2)*0.35;
+  c.globalAlpha*=cint;c.fillStyle='#fff3b0';c.font='900 '+(fs*0.9)+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+  c.fillText('✦',-tw/2-20,-fs*0.28);c.fillText('✦',tw/2+20,fs*0.3);
+  c.fillStyle='#ffd93b';c.font='900 '+(fs*0.6)+'px system-ui';
+  c.fillText('✦',-tw/2-8,fs*0.42);c.fillText('✦',tw/2+9,-fs*0.48);
+  c.restore();});
 }
 let ultimoT=0,acum=0;
 function loop(t){requestAnimationFrame(loop);
