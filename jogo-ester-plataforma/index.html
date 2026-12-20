@@ -152,6 +152,15 @@ const sfx={
  onda(){if(!AC||!somLigado)return;const t=AC.currentTime;ruido(t,1.6,0.05,420,'lowpass');},
  tiro(){if(!AC)return;const t=AC.currentTime;nota(96,t,0.18,'square',0.10,sfxG,64,true);ruido(t,0.12,0.10,1800,'bandpass');},
  raio(){if(!AC)return;const t=AC.currentTime;ruido(t,0.4,0.30,3200,'highpass');[104,98,91,84].forEach((n,i)=>nota(n,t+i*0.05,0.22,'sawtooth',0.10,sfxG,n-18,true));},
+ trombeta(){if(!AC||!somLigado)return;const t=AC.currentTime; // fanfarra de trompete apressando
+  [72,72,76,79].forEach((n,i)=>{const tt=t+i*0.17;
+   const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+   o.type='sawtooth';o.frequency.value=mf(n);
+   f.type='lowpass';f.frequency.setValueAtTime(900,tt);f.frequency.exponentialRampToValueAtTime(2900,tt+0.09);
+   g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(0.20,tt+0.025);
+   g.gain.setValueAtTime(0.17,tt+0.12);g.gain.exponentialRampToValueAtTime(0.0008,tt+(i===3?0.42:0.17));
+   o.connect(f);f.connect(g);g.connect(sfxG);if(delaySend)g.connect(delaySend);
+   o.start(tt);o.stop(tt+0.5);});},
  bolha(){if(!AC)return;const t=AC.currentTime;nota(79,t,0.3,'sine',0.18,sfxG,96,true);nota(88,t+0.12,0.3,'sine',0.14,sfxG,103,true);}
 };
 /* ============ MÚSICA ORQUESTRAL MÁGICA POR AMBIENTE, MAS LEVE (tudo original) ============
@@ -183,12 +192,55 @@ function chocalho(t,vol){ // percussao levissima: 1 fonte de ruido curtinha, sem
  const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=6500;
  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0006,t+0.055);
  src.connect(f);f.connect(g);g.connect(musG);src.start(t);src.stop(t+0.08);}
-function cordas(m,t,dur,vol){tomMus(m,t,dur,vol,'triangle',0.09,true,true);} // cordas suaves com vibrato
-function flauta(m,t,dur,vol){tomMus(m,t,dur,vol,'sine',0.04,true,true);}    // flauta limpa com vibrato
-function harpa(m,t,vol){tomMus(m,t,0.8,vol,'triangle',0.008,true);}         // harpa dedilhada com eco
-function celesta(m,t,vol){tomMus(m,t,1.0,vol,'sine',0.006,true);}          // celesta brilhante com eco
-function metais(m,t,dur,vol){tomMus(m,t,dur,vol,'triangle',0.07,true,true);} // metais macios com vibrato
-function pizz(m,t,vol){tomMus(m,t,0.38,vol,'sine',0.01);}             // baixo pizzicato
+/* Instrumentos sintetizados com harmônicos e filtros, para soarem como
+   instrumentos de verdade (piano, cordas, flauta, metais, baixo), mas
+   ainda leves: no máximo 3 osciladores por nota e sem reverb pesado. */
+function vozInst(m,t,dur,vol,tipo,ataque,eco,vibrato,filtroHz,deslizaFiltro){
+ const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.value=mf(m);
+ let destino=g;
+ if(filtroHz){const f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=0.7;
+  f.frequency.setValueAtTime(filtroHz,t);
+  if(deslizaFiltro)f.frequency.exponentialRampToValueAtTime(deslizaFiltro,t+Math.min(dur,0.28));
+  o.connect(f);f.connect(g);}
+ else o.connect(g);
+ const at=ataque==null?0.02:ataque;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);
+ g.gain.setValueAtTime(vol*0.82,t+Math.max(at,dur*0.55));
+ g.gain.exponentialRampToValueAtTime(0.0006,t+dur+0.08);
+ g.connect(musG);if(eco&&delaySend)g.connect(delaySend);
+ if(vibrato&&dur>0.3){const l=AC.createOscillator(),lg=AC.createGain();
+  l.frequency.value=5.3;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(5,t+0.26);
+  l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+0.1);}
+ o.start(t);o.stop(t+dur+0.12);}
+function piano(m,t,dur,vol){ // piano: fundamental + harmônicos que apagam rápido
+ vozInst(m,t,Math.max(dur,0.55),vol,'triangle',0.004,true,false,5200);
+ vozInst(m+12,t,Math.min(dur,0.42),vol*0.34,'sine',0.003,true,false);
+ vozInst(m+19,t,Math.min(dur,0.24),vol*0.12,'sine',0.003,false,false);}
+function cordas(m,t,dur,vol){ // cordas: dois arcos levemente desafinados atrás de filtro
+ vozInst(m,t,dur,vol*0.72,'sawtooth',0.10,true,true,1900);
+ if(vol<0.04)return; // colchao bem baixinho: 1 arco so, para nao pesar
+ const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+ o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=7;
+ f.type='lowpass';f.frequency.value=1700;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*0.55,t+0.11);
+ g.gain.setValueAtTime(vol*0.46,t+Math.max(0.11,dur-0.1));
+ g.gain.exponentialRampToValueAtTime(0.0006,t+dur+0.08);
+ o.connect(f);f.connect(g);g.connect(musG);if(delaySend)g.connect(delaySend);
+ o.start(t);o.stop(t+dur+0.12);}
+function flauta(m,t,dur,vol){ // flauta: fundamental limpa + oitava suave + vibrato
+ vozInst(m,t,dur,vol,'sine',0.045,true,true);
+ if(dur>0.25)vozInst(m+12,t,dur,vol*0.16,'triangle',0.05,true,true);}
+function harpa(m,t,vol){ // harpa dedilhada (2 osciladores, leve)
+ vozInst(m,t,0.85,vol*0.82,'triangle',0.005,true,false,5200);
+ vozInst(m+12,t,0.4,vol*0.26,'sine',0.004,true,false);}
+function celesta(m,t,vol){vozInst(m,t,1.0,vol,'sine',0.005,true,false);
+ vozInst(m+24,t,0.5,vol*0.22,'sine',0.004,true,false);}   // celesta brilhante
+function metais(m,t,dur,vol){ // metais/trompete: serra com filtro que abre no ataque
+ vozInst(m,t,dur,vol,'sawtooth',0.035,true,true,850,2600);
+ vozInst(m-12,t,dur,vol*0.30,'square',0.04,true,false,900);}
+function pizz(m,t,vol){ // baixo acústico pizzicato
+ vozInst(m,t,0.42,vol,'sine',0.008,false,false);
+ vozInst(m+12,t,0.26,vol*0.30,'triangle',0.006,false,false,1600);}
 function timpano(m,t,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
  o.frequency.setValueAtTime(mf(m),t);o.frequency.exponentialRampToValueAtTime(mf(m-7),t+0.45);
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+0.65);
@@ -250,7 +302,7 @@ TRILHAS.forEach(tr=>{ // monta o tema completo: apresenta, sequencia, responde, 
  const fimR=tr.ppb===6?[3,2,2,2,3]:[4,3,3,2,4];
  por(6,[tr.motivo[0]+4,5,4,2,0],fimR);});                                      // descida e resolução na tônica
 function agendarMusica(){if(!AC)return;const tr=TRILHAS[faseAtual%20];
- const spb=30/tr.bpm; // passo = colcheia
+ const spb=(30/tr.bpm)*(typeof tempoRestante!=='undefined'&&tempoRestante<=30*60?0.76:1); // passo = colcheia; acelera no fim do tempo
  while(proxNota<AC.currentTime+0.4){const t=proxNota,p=notaIdx%tr.total;
   if(somLigado&&estado==='jogando'){
    const comp=Math.floor(p/tr.ppb),passo=p%tr.ppb,seis=tr.ppb===6;
@@ -291,10 +343,10 @@ function agendarMusica(){if(!AC)return;const tr=TRILHAS[faseAtual%20];
    // BAIXO e ACORDES conforme o compasso: valsa tum-pá-pá / 6-8 balanço / 4-4 marcha
    if(seis){if(passo===0)pizz(raiz-12,t,0.2*inten);
     if(tr.balanco&&passo===3)pizz(raiz-5,t,0.13*inten);
-    if(passo===2||passo===4)cordas(passo===2?tons[1]:tons[2],t,spb*0.9,0.04*inten);
+    if(passo===2||passo===4){piano(tons[1]+12,t,spb*1.1,0.055*inten);piano(tons[2]+12,t,spb*1.1,0.045*inten);}
     if(passo===5&&comp>=2)chocalho(t,0.009*inten);}
    else{if(passo===0||passo===4)pizz(passo===0?raiz-12:raiz-5,t,(passo===0?0.2:0.14)*inten);
-    if(passo===2||passo===6)cordas(passo===2?tons[1]:tons[2],t,spb*0.9,0.042*inten);
+    if(passo===2||passo===6){piano(tons[1]+12,t,spb*1.1,0.055*inten);piano(tons[2]+12,t,spb*1.1,0.045*inten);}
     if((passo===3||passo===7)&&comp>=2)chocalho(t,0.009*inten);}
    // BATERIA animada que da vontade de jogar: bumbo, caixa e chocalho marcando o ritmo
    if(seis){if(passo===0||passo===4)bumbo(t,0.30*inten);
@@ -357,7 +409,7 @@ const VOADORES=new Set(['passarinho','abelha','morcego','fantasma','dragao','ara
 const ATIRADORES=new Set(['plantinha','robo','dragao','chefe','maguinho','esqueleto','bruxa','golem','ninja']); // foguinho, laser, ossinho e shuriken
 function gerarFase(n){
  const r=rng(n+3),dif=n/19,comprimento=Math.round(16800+n*1260); // um pouco mais curtas (estavam longas demais)
- const plats=[],estrelas=[],bichos=[],caixas=[],desafios=[],contagemTipos={},itensBonus=[];
+ const plats=[],estrelas=[],bichos=[],caixas=[],desafios=[],contagemTipos={},itensBonus=[],subsolos=[];
  let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
  plats.push({x:0,y:0,w:520,chao:true});x=520;
  while(x<comprimento-700){seg++;
@@ -374,12 +426,12 @@ function gerarFase(n){
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
-   if(!bloqueada){const deEstrelas=r()<0.4;caixas.push({x:cx,y:-132,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}}
+   if(!bloqueada){const deEstrelas=r()<0.4;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}}
   // estrelas no chão
   for(let i=0;i<6;i++)estrelas.push({x:x+60+i*((larg-120)/5),y:-44,pego:false,fase:r()*6});
   // DESAFIOS diferentes alem de plataforma, destravando e apertando a cada fase
   if(n>=1&&seg%2===0){
-   const tiposDesafio=['mola','escada'];
+   const tiposDesafio=['escada'];
    if(n>=2)tiposDesafio.push('movel');
    if(n>=4)tiposDesafio.push('movelV');
    if(n>=6)tiposDesafio.push('tijolos');
@@ -410,20 +462,41 @@ function gerarFase(n){
     plats.push({x:dx-38,y:-96,w:76,chao:false,tipo:'cano',baseX:dx-38,baseY:-96,dx:0,dy:0});
     desafios.push({tipo:'cano',x:dx,y:0,w:76,fase:r()*6.28});
    }else{
-    desafios.push({tipo:td,x:dx,y:0,w:td==='mola'?64:(td==='laser'?34:110+dif*55),fase:r()*6.28,dir:1});
+    desafios.push({tipo:td,x:dx,y:0,w:td==='laser'?34:110+dif*55,fase:r()*6.28,dir:1});
    }
   }
-  // BONUS NAS NUVENS (tipo Mario): mola posicionada embaixo, nuvens altas
-  // com muitas estrelas e um premio esperando la em cima
+  // BONUS NAS NUVENS (tipo Mario): escadinha de plataformas para subir
+  // ate as nuvens altas, com muitas estrelas e um premio la em cima
   if(seg%3===1){
    const bx2=x+larg*0.34;
-   desafios.push({tipo:'mola',x:bx2,y:0,w:64,fase:r()*6.28,dir:1}); // mola bem embaixo das nuvens (arrastavel)
-   const nuvens=[[bx2-40,-238,300],[bx2+300,-264,280],[bx2+620,-238,300]];
+   // caminho de subida: degraus alcancaveis um a um ate a primeira nuvem
+   [[bx2-210,-62,120],[bx2-120,-124,120],[bx2-30,-186,120]].forEach(dg=>{
+    plats.push({x:dg[0],y:dg[1],w:dg[2],chao:false,tipo:'bloco',baseX:dg[0],baseY:dg[1],dx:0,dy:0});
+    for(let i=0;i<3;i++)estrelas.push({x:dg[0]+24+i*38,y:dg[1]-34,pego:false,fase:r()*6});});
+   const nuvens=[[bx2+70,-238,300],[bx2+410,-264,280],[bx2+730,-238,300]];
    nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0});
     for(let i=0;i<7;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/6),y:nv[1]-36,pego:false,fase:r()*6});});
-   // premio flutuando na nuvem do meio (so pega subindo pela mola)
-   itensBonus.push({x:bx2+440,y:-312,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
-   for(let i=0;i<5;i++)estrelas.push({x:bx2-10+i*38,y:-150-i*22,pego:false,fase:r()*6}); // trilha de estrelas guiando o pulo da mola
+   // premio flutuando na nuvem do meio
+   itensBonus.push({x:bx2+550,y:-312,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+  }
+  // BONUS SUBTERRANEO: cano que desce para uma salinha embaixo da terra
+  // com estrelas, premio e cano de saida no fim (a partir da fase 2)
+  if(n>=1&&seg%4===2){
+   const ex=x+larg*0.80;
+   plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',baseX:ex-38,baseY:-96,dx:0,dy:0});
+   desafios.push({tipo:'canoBonus',x:ex,y:0,w:76,fase:r()*6.28,saidaX:ex+760});
+   subsolos.push({x:ex-120,w:1020});
+   plats.push({x:ex-120,y:248,w:1020,chao:false,tipo:'subsolo',baseX:ex-120,baseY:248,dx:0,dy:0});
+   plats.push({x:ex+150,y:176,w:170,chao:false,tipo:'bloco',baseX:ex+150,baseY:176,dx:0,dy:0});
+   plats.push({x:ex+430,y:150,w:170,chao:false,tipo:'bloco',baseX:ex+430,baseY:150,dx:0,dy:0});
+   for(let i=0;i<12;i++)estrelas.push({x:ex-40+i*72,y:202,pego:false,fase:r()*6});
+   for(let i=0;i<4;i++)estrelas.push({x:ex+176+i*40,y:140,pego:false,fase:r()*6});
+   itensBonus.push({x:ex+515,y:104,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+   // cano de saida no fim da salinha
+   plats.push({x:ex+722,y:152,w:76,chao:false,tipo:'cano',baseX:ex+722,baseY:152,dx:0,dy:0});
+   desafios.push({tipo:'canoSaida',x:ex+760,y:248,w:76,fase:r()*6.28,voltaX:ex+760});
+   if(n>=5)bichos.push({x:ex+330,baseY:0,tipo:'plantinha',dir:-1,min:ex+330,max:ex+330,v:0,fase:r()*6,
+    morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:2,flash:0,vy:0,py:248,tiroCD:150,espadaCD:0,espadaT:0,espadaFase:0,dashCD:0});
   }
   // inimigos: TIPO NOVO A CADA FASE; os mais fracos vao saindo de cena,
   // entao a mistura muda de verdade e o desafio sobe ate a ultima fase.
@@ -460,11 +533,23 @@ function gerarFase(n){
  if(n%5===4)bichos.push({x:comprimento-330,baseY:0,tipo:'chefe',dir:-1,min:comprimento-520,max:comprimento-170,
   v:0.95+n*0.03,fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:8+Math.floor(n/5)*2,flash:0,vy:0,py:0,tiroCD:170,dashCD:0});
  for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
- return {plats,estrelas,bichos,caixas,desafios,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[]};
+ // nenhuma caixinha fica com plataforma por cima bloqueando a cabecada
+ for(let i=caixas.length-1;i>=0;i--){const ca=caixas[i];
+  if(plats.some(pl=>!pl.chao&&ca.x>pl.x-30&&ca.x<pl.x+pl.w+30&&pl.y<ca.y-24&&pl.y+30>ca.y-175))caixas.splice(i,1);}
+ // alguns bichinhos de chao ficam EM CIMA de plataformas (da para matar
+ // com cabecada batendo no bloco/plataforma por baixo, tipo Mario)
+ bichos.forEach(b=>{if(VOADORES.has(b.tipo)||['sapo','slime','cogumelo','chefe','golem'].includes(b.tipo)||b.py>0)return;
+  if(r()>0.30)return;
+  const cand=plats.filter(pl=>!pl.chao&&pl.w>=120&&pl.y<=-90&&pl.y>=-270&&Math.abs((pl.x+pl.w/2)-b.x)<420);
+  if(!cand.length)return;const pl=cand[Math.floor(r()*cand.length)];
+  b.py=pl.y;b.x=Math.max(pl.x+30,Math.min(pl.x+pl.w-30,b.x));
+  b.min=pl.x+26;b.max=pl.x+pl.w-26;});
+ return {plats,estrelas,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[]};
 }
 /* ============ ESTADO ============ */
 let estado='menu',faseAtual=0,fase=null;
-let px=60,py=0,vx=0,vy=0,noChao=false,olhando=1,animT=0,cam=0,pulos=0;
+let px=60,py=0,vx=0,vy=0,noChao=false,olhando=1,animT=0,cam=0,camY=0,camYF=0,pulos=0;
+let tempoRestante=0,tempoLimite=0,avisoTempo30=false,avisoTempo10=false,teleporteCD=0;
 let estrelasTotal=0,vidas=3,invencivel=0,teclas={};
 let pontos=0,recorde=0,recordeBatido=false,flutuantes=[];
 try{recorde=parseInt(localStorage.getItem('aventura-ester-recorde'))||0;}catch(e){}
@@ -572,7 +657,10 @@ function atualizarBotaoPoder(){const b=$('btnPoder');if(!b)return;
  if(mostrar)b.textContent=(poderGuardado==='raio'?'⚡ USAR RAIO ':'🪄 USAR VARINHA ')+Math.ceil(poderTempo/60)+'s';}
 function atualizarHUD(){
  $('hudL').textContent='🌟 Fase '+(faseAtual+1)+' — '+(fase?fase.tema.nome:'');
- $('hudR').textContent='🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
+ const segT=Math.max(0,Math.ceil(tempoRestante/60));
+ const relogio='⏱️ '+Math.floor(segT/60)+':'+String(segT%60).padStart(2,'0');
+ $('hudR').textContent=relogio+'  🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
+ $('hudR').style.color=segT<=30?'#ff6b6b':'#fff';
  const p=[];
  if(poderForte)p.push('🌸 Forte');
  if(puloAlto>0)p.push('👟 Pulo alto '+Math.ceil(puloAlto/60)+'s');
@@ -670,7 +758,8 @@ function mostrarInicio(msg){
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
-function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;particulas=[];avisos=[];
+function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;camY=camYF=0;teleporteCD=0;
+ tempoLimite=Math.round(fase.comprimento/150)*60;tempoRestante=tempoLimite;avisoTempo30=avisoTempo10=false; // limite proporcional ao tamanho da faseparticulas=[];avisos=[];
  invencivel=90;initTrancas();camF=0;golpeT=golpeCD=dashT=dashCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();if(AC)iniciarMusica();}
 function novoJogo(){estrelasTotal=0;vidas=3;pontos=0;recordeBatido=false;flutuantes=[];limparPoderes();comecarFase(0);}
 function aviso(txt,cor){avisos.push({txt,cor:cor||'#fff',t:150});}
@@ -719,6 +808,13 @@ function aplicarPremio(tipo){
  if(tipo==='varinha'){poderGuardado='varinha';poderTempo=14*60;poderCD=0;aviso('🪄 Varinha mágica','#f0abfc');} // 14s usando varias vezes
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-32,'#ff8fab',30);atualizarHUD();}
+function baterCaixa(ca){ // cabecada no bloquinho ?
+ if(ca.usada)return;ca.bump=12;sfx.caixa();
+ if(ca.premio==='estrelas'){ // tipo moeda do Mario: bater varias vezes, 1 estrela por vez, ate 10
+  ca.restantes--;ganharEstrela(ca.x,CHAO()+ca.y-42);
+  flutuantes.push({x:ca.x,y:CHAO()+ca.y-66,txt:'+10 ⭐',t:52});
+  if(ca.restantes<=0)ca.usada=true;
+ }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}
 function perderVida(motivo){if(invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-34,'#b8f1ff',30);explodir(px,py-34,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo){escudo=false;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
@@ -726,6 +822,10 @@ function perderVida(motivo){if(invencivel>0||invPoder>0)return;
  vidas--;sfx.machucar();explodir(px,py-32,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{px=Math.max(60,cam+80);py=-120;vy=0;invencivel=130;}}
+function tempoEsgotado(){ // acabou o tempo: perde vida de verdade e reinicia a fase
+ vidas--;sfx.machucar();sfx.trombeta();atualizarHUD();
+ if(vidas<=0){mostrarFimJogo('⏰ O tempo acabou!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
+ else{const f=faseAtual;comecarFase(f);aviso('⏰ O tempo acabou! De novo!','#ff6b6b');}}
 function completarFase(){sfx.fase();explodir(px,py-46,'#ffd93b',46);explodir(px+40,py-70,'#ff8fab',36);
  if(faseAtual>=19){sfx.vitoria();
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
@@ -739,22 +839,7 @@ $('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=t
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
 $('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();dash();});
 $('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado();});
-/* MOLA ARRASTAVEL: segurar e arrastar (dedo ou mouse) para posicionar onde quiser */
-let molaArrastando=null,molaOffX=0,molaOffY=0;
-cv.addEventListener('pointerdown',e=>{if(estado!=='jogando'||!fase)return;
- const mx=e.clientX,my=e.clientY;
- for(const d of (fase.desafios||[])){if(d.tipo!=='mola')continue;
-  const sx=d.x-cam,sy=CHAO()+(d.y||0)-36;
-  if(Math.abs(mx-sx)<62&&Math.abs(my-sy)<62){molaArrastando=d;d.arrastando=true;
-   molaOffX=(mx+cam)-d.x;molaOffY=my-(CHAO()+(d.y||0));
-   try{cv.setPointerCapture(e.pointerId);}catch(err){}
-   initAudio();sfx.caixa();e.preventDefault();break;}}});
-cv.addEventListener('pointermove',e=>{if(!molaArrastando)return;
- molaArrastando.x=Math.max(50,Math.min(fase.comprimento-40,e.clientX+cam-molaOffX));
- molaArrastando.y=Math.max(-300,Math.min(0,e.clientY-molaOffY-CHAO()));
- e.preventDefault();});
-['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{
- if(molaArrastando){molaArrastando.arrastando=false;molaArrastando=null;sfx.pulo2();}}));
+
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='ArrowRight')teclas.r=true;
  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();teclas.pulo=true;if(!e.repeat)pular();}
  if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();
@@ -1328,18 +1413,8 @@ function desenharBicho(c,b,sx,tema){
 }
 function desenharDesafios(c,chaoY){
  (fase.desafios||[]).forEach(d=>{const sx=Math.round(d.x-cam);if(sx<-260||sx>W+260)return;
-  c.save();c.translate(sx,chaoY+(d.tipo==='mola'?(d.y||0):0));
-  if(d.tipo==='mola'){const comp=1+Math.sin(animT*0.22+d.fase)*0.08;c.scale(1,comp);
-   c.fillStyle='#7c3aed';c.beginPath();c.roundRect(-34,-18,68,18,7);c.fill();
-   c.strokeStyle='#c4b5fd';c.lineWidth=6;c.beginPath();c.moveTo(-22,-18);c.lineTo(22,-30);c.lineTo(-22,-42);c.lineTo(22,-54);c.stroke();
-   c.fillStyle='#ff5d8f';c.beginPath();c.roundRect(-38,-66,76,15,8);c.fill();c.fillStyle='#fff';c.font='900 17px system-ui';c.textAlign='center';c.fillText('↑',0,-54);
-   // dica: da para segurar e arrastar a mola para onde quiser
-   const pulsa=1+Math.sin(animT*0.16+d.fase)*0.06;c.scale(1/comp,1/comp);
-   c.strokeStyle=d.arrastando?'#ffd93b':'rgba(255,255,255,.75)';c.lineWidth=d.arrastando?4:2.6;c.setLineDash([7,7]);
-   c.beginPath();c.roundRect(-46*pulsa,-86*pulsa,92*pulsa,92*pulsa,16);c.stroke();c.setLineDash([]);
-   c.fillStyle='rgba(20,10,40,.72)';c.beginPath();c.roundRect(-62,-116,124,24,12);c.fill();
-   c.fillStyle='#fff';c.font='900 14px system-ui';c.fillText('✋ arraste a mola',0,-99);}
-  else if(d.tipo==='espinhos'){c.fillStyle='#475569';for(let i=0;i<7;i++){const x=-d.w/2+i*(d.w/6);
+  c.save();c.translate(sx,chaoY);
+  if(d.tipo==='espinhos'){c.fillStyle='#475569';for(let i=0;i<7;i++){const x=-d.w/2+i*(d.w/6);
     c.beginPath();c.moveTo(x-11,0);c.lineTo(x,-42);c.lineTo(x+11,0);c.closePath();c.fill();
     c.fillStyle='#cbd5e1';c.beginPath();c.moveTo(x-4,-22);c.lineTo(x,-42);c.lineTo(x+4,-22);c.closePath();c.fill();c.fillStyle='#475569';}}
   else if(d.tipo==='lava'||d.tipo==='agua'){const lava=d.tipo==='lava';
@@ -1354,7 +1429,7 @@ function desenharDesafios(c,chaoY){
    c.translate(mx,-44);c.rotate(animT*0.32);
    c.fillStyle='#cbd5e1';c.beginPath();for(let i=0;i<16;i++){const a=i/16*6.29,r=i%2?25:36;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fill();
    c.fillStyle='#64748b';c.beginPath();c.arc(0,0,13,0,6.29);c.fill();c.fillStyle='#e2e8f0';c.beginPath();c.arc(0,0,5,0,6.29);c.fill();}
-  else if(d.tipo==='cano'){c.fillStyle='#15803d';c.beginPath();c.roundRect(-38,-96,76,96,8);c.fill();
+  else if(d.tipo==='cano'||d.tipo==='canoBonus'||d.tipo==='canoSaida'){const baseY=d.tipo==='canoSaida'?248:0;c.translate(0,baseY);c.fillStyle='#15803d';c.beginPath();c.roundRect(-38,-96,76,96,8);c.fill();
    c.fillStyle='#22c55e';c.beginPath();c.roundRect(-46,-112,92,28,10);c.fill();
    c.fillStyle='rgba(255,255,255,.28)';c.fillRect(-28,-108,14,104);c.fillStyle='#14532d';c.beginPath();c.ellipse(0,-112,34,8,0,0,6.29);c.fill();}
   else if(d.tipo==='laser'){const ciclo=(animT+Math.floor(d.fase*60))%190,avisando=ciclo>70&&ciclo<=110,ativo=ciclo>110;
@@ -1641,44 +1716,57 @@ function atualizar(){
    else if(p.estado===3){if(--p.timer<=0){p.x=p.baseX;p.y=p.baseY;p.vy=0;p.estado=0;}}}});
  if(plataformaAtual&&(plataformaAtual.tipo==='movel'||plataformaAtual.tipo==='movelV'||plataformaAtual.tipo==='precisao'||plataformaAtual.tipo==='cai')){
   px+=plataformaAtual.dx||0;py+=plataformaAtual.dy||0;}
- const peAntes=chaoY+py;
+ const peAntes=py,cabecaAntes=py-70;
  px+=vx;py+=vy;
  px=Math.max(24,px);
  const antes=noChao;noChao=false;plataformaAtual=null;
- fase.plats.forEach(p=>{
-  const topo=chaoY+p.y;
-  if(px+18>p.x&&px-18<p.x+p.w){
-   const peY=chaoY+py;
-   if(vy>=0&&peAntes<=topo+8&&peY>=topo-4&&peY<=topo+30){py=p.y;vy=0;noChao=true;pulos=0;plataformaAtual=p;
-     if(p.tipo==='cai'&&p.estado===0){p.estado=1;p.timer=Math.max(34,58-faseAtual);}}
-   else if(vy<0&&!p.chao&&peY-70<topo+22&&peY-70>topo-8){vy=1;}
-  }});
- // caixinhas ? com fisica: da para FICAR EM CIMA (bater por baixo continua funcionando)
- fase.caixas.forEach(ca=>{const topo=chaoY+ca.y-24;
-  if(px+18>ca.x-24&&px-18<ca.x+24){const peY=chaoY+py;
-   if(vy>=0&&peAntes<=topo+8&&peY>=topo-4&&peY<=topo+30){py=ca.y-24;vy=0;noChao=true;pulos=0;plataformaAtual=null;}}});
+ /* FISICA SOLIDA de verdade (plataformas E bloquinhos ?, antes e depois
+    de bater): pousa em cima, bate a cabeca por baixo e nao atravessa. */
+ const solidos=[];
+ fase.plats.forEach(p=>solidos.push({x1:p.x,x2:p.x+p.w,topo:p.y,fundo:p.y+(p.chao?500:30),plat:p}));
+ fase.caixas.forEach(ca=>solidos.push({x1:ca.x-24,x2:ca.x+24,topo:ca.y-24,fundo:ca.y+24,caixa:ca}));
+ const sobrepoeX=s2=>px+18>s2.x1&&px-18<s2.x2;
+ if(vy>=0){ // caindo: pousa na superficie mais alta que cruzou
+  let melhor=null;
+  solidos.forEach(s2=>{if(sobrepoeX(s2)&&peAntes<=s2.topo+10&&py>=s2.topo-2&&py<=s2.topo+42){
+   if(!melhor||s2.topo<melhor.topo)melhor=s2;}});
+  if(melhor){py=melhor.topo;vy=0;noChao=true;pulos=0;plataformaAtual=melhor.plat||null;
+   if(melhor.plat&&melhor.plat.tipo==='cai'&&melhor.plat.estado===0){melhor.plat.estado=1;melhor.plat.timer=Math.max(34,58-faseAtual);}}
+ }else{ // subindo: cabecada por baixo
+  let batido=null;
+  solidos.forEach(s2=>{if(s2.plat&&s2.plat.chao)return;
+   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-12&&py-70<=s2.fundo+2&&py-70>=s2.fundo-46){
+    if(!batido||s2.fundo>batido.fundo)batido=s2;}});
+  if(batido){py=batido.fundo+70;vy=1.2;
+   // inimigo EM CIMA do bloco/plataforma morre com a cabecada (tipo Mario)
+   fase.bichos.forEach(b=>{if(b.morto||VOADORES.has(b.tipo))return;
+    if(b.x>batido.x1-14&&b.x<batido.x2+14&&b.py<=batido.topo+6&&b.py>=batido.topo-72){
+     sfx.pisar();b.py=batido.topo-6;matarBicho(b);}});
+   if(batido.caixa)baterCaixa(batido.caixa);}
+ }
+ // lateral dos bloquinhos: nao atravessa de lado
+ fase.caixas.forEach(ca=>{
+  if(px+18>ca.x-24&&px-18<ca.x+24&&py>ca.y-14&&py-70<ca.y+14){
+   px=px<ca.x?ca.x-42:ca.x+42;}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  atualizarTrancas(chaoY);
  if(noChao&&Math.abs(vx)>0.4&&animT%7===0)particulas.push({x:px-olhando*12,y:chaoY+py-2,vx:-olhando*(0.8+Math.random()),vy:-0.5-Math.random()*0.7,t:20,cor:'rgba(255,248,230,.75)',rr:2.6+Math.random()*2});
- if(py>190){perderVida('queda');if(estado==='jogando'){px=Math.max(60,cam+90);py=-140;vy=0;}}
- // caixas ?
- fase.caixas.forEach(ca=>{if(ca.bump>0)ca.bump--;
-  if(!ca.usada&&Math.abs(px-ca.x)<40&&vy<0&&Math.abs((chaoY+py-70)-(chaoY+ca.y+24))<34){
-   ca.bump=12;sfx.caixa();vy=1.2;
-   if(ca.premio==='estrelas'){ // tipo moeda do Mario: bater varias vezes, 1 estrela por vez, ate 10
-    ca.restantes--;ganharEstrela(ca.x,chaoY+ca.y-42);
-    flutuantes.push({x:ca.x,y:chaoY+ca.y-66,txt:'+10 ⭐',t:52});
-    if(ca.restantes<=0)ca.usada=true;
-   }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}});
- // desafios: mola, espinhos, lava/agua, serra, cano e laser
+ if(py>430){perderVida('queda');if(estado==='jogando'){px=Math.max(60,cam+90);py=-140;vy=0;}}
+ fase.caixas.forEach(ca=>{if(ca.bump>0)ca.bump--;});
+ // desafios: espinhos, lava/agua, serra, cano, laser e canos do bonus
+ if(teleporteCD>0)teleporteCD--;
  (fase.desafios||[]).forEach(d=>{
-  if(d.tipo==='mola'&&!d.arrastando&&Math.abs(px-d.x)<46&&py>=(d.y||0)-30&&py<=(d.y||0)+20&&vy>=-2){vy=-19.5;noChao=false;pulos=1;sfx.pulo2();explodir(px,chaoY+(d.y||0)-58,'#ff8fab',16);}
-  else if((d.tipo==='espinhos'||d.tipo==='lava'||d.tipo==='agua')&&Math.abs(px-d.x)<d.w/2-6&&py>-34&&dashT<=0)perderVida();
+  if(d.tipo==='canoBonus'&&teleporteCD<=0&&noChao&&py<-80&&Math.abs(px-d.x)<40){
+   teleporteCD=90;px=d.x-40;py=248;vy=0;vx=0;sfx.pulo2();explodir(px,chaoY+220,'#7bf1a8',20);
+   aviso('🕳️ Bônus subterrâneo!','#7bf1a8');}
+  else if(d.tipo==='canoSaida'&&teleporteCD<=0&&noChao&&py>120&&py<190&&Math.abs(px-d.x)<44){
+   teleporteCD=90;px=d.voltaX;py=-150;vy=0;vx=0;sfx.pulo2();explodir(px,chaoY-120,'#7bf1a8',20);}
+  else if((d.tipo==='espinhos'||d.tipo==='lava'||d.tipo==='agua')&&py<80&&Math.abs(px-d.x)<d.w/2-6&&py>-34&&dashT<=0)perderVida();
   else if(d.tipo==='serra'){const mx=d.x+Math.sin(animT*0.018+d.fase)*(70+faseAtual*3);
    if(Math.hypot(px-mx,(py-32)+44)<48&&dashT<=0)perderVida();}
-  else if(d.tipo==='cano'&&Math.abs(px-d.x)<56&&py>-88){px=d.x+(px<d.x?-56:56);}
+  else if(d.tipo==='cano'&&py<80&&Math.abs(px-d.x)<56&&py>-88){px=d.x+(px<d.x?-56:56);}
   else if(d.tipo==='laser'){const ciclo=(animT+Math.floor(d.fase*60))%190;
-   if(ciclo>110&&px>d.x+10&&px<d.x+242&&Math.abs((py-32)+46)<30&&dashT<=0)perderVida();}
+   if(ciclo>110&&py<80&&px>d.x+10&&px<d.x+242&&Math.abs((py-32)+46)<30&&dashT<=0)perderVida();}
  });
  fase.itens=fase.itens.filter(it=>{it.t++;it.x+=it.vx;
   if(it.t>26)it.y+=Math.sin(it.t*0.08)*0.6;
@@ -1722,7 +1810,7 @@ function atualizar(){
    const distT=Math.abs(px-b.x);
    if(distT<760+faseAtual*12&&distT>70){b.tiroCD-=tempoPoder>0?0.45:1;
     if(b.tiroCD<=0){const dif=faseAtual/19;
-     const ox=b.x+(px>b.x?26:-26),oy=b.tipo==='plantinha'?-56:(b.tipo==='maguinho'?-64:(b.tipo==='esqueleto'?-58:(b.tipo==='bruxa'?b.baseY-6:(b.tipo==='dragao'?b.baseY+2:(b.tipo==='chefe'?b.py-74:(b.tipo==='golem'?-78:(b.tipo==='ninja'?-48:-36)))))));
+     const ox=b.x+(px>b.x?26:-26),oy=b.tipo==='plantinha'?b.py-56:(b.tipo==='maguinho'?-64:(b.tipo==='esqueleto'?-58:(b.tipo==='bruxa'?b.baseY-6:(b.tipo==='dragao'?b.baseY+2:(b.tipo==='chefe'?b.py-74:(b.tipo==='golem'?-78:(b.tipo==='ninja'?-48:-36)))))));
      const tx=px,ty=py-32,dd=Math.max(60,Math.hypot(tx-ox,ty-oy));
      const velT=(4.6+dif*3.6)*(b.tipo==='robo'?1.65:(b.tipo==='ninja'?1.35:1)); // robo joga LASER rapido
      fase.tiros.push({x:ox,y:oy,vx:(tx-ox)/dd*velT*(b.tipo==='maguinho'?0.82:1),vy:(ty-oy)/dd*velT*(b.tipo==='maguinho'?0.82:1),t:0,laser:b.tipo==='robo',fogo:b.tipo==='maguinho'||b.tipo==='bruxa'||b.tipo==='dragao'||b.tipo==='golem'||b.tipo==='chefe',cor:b.tipo==='plantinha'?'#7bf1a8':(b.tipo==='esqueleto'?'#f8fafc':(b.tipo==='ninja'?'#e2e8f0':(b.tipo==='robo'?'#22d3ee':'#ff7b33')))});
@@ -1763,6 +1851,18 @@ function atualizar(){
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
  camF+=(camAlvo-camF)*(dashando?0.30:0.16);if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
+ // CAMERA VERTICAL: acompanha ela subindo (nuvens) e descendo (subsolo)
+ const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
+ if(pesTela<H*0.36)camYAlvo=camYF+(H*0.36-pesTela);
+ else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
+ camYAlvo=Math.max(-380,Math.min(400,camYAlvo));
+ camYF+=(camYAlvo-camYF)*0.14;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);
+ // TEMPO da fase: contagem regressiva, trombeta de aviso e morte no limite
+ if(tempoRestante>0){tempoRestante--;
+  if(tempoRestante===30*60&&!avisoTempo30){avisoTempo30=true;sfx.trombeta();aviso('⏰ 30 segundos! Corre!','#ff6b6b');}
+  if(tempoRestante===10*60&&!avisoTempo10){avisoTempo10=true;sfx.trombeta();aviso('⏰ 10 segundos!','#ff6b6b');}
+  if(tempoRestante%60===0)atualizarHUD();
+  if(tempoRestante<=0){tempoEsgotado();return;}}
  // ambiente
  ambT++;const amb=fase.tema.amb;
  if(ambT%260===0){if(amb==='passaro')sfx.passarinho();else if(amb==='grilo')sfx.grilo();else sfx.onda();}
@@ -1798,6 +1898,20 @@ function desenhar(){
  const c=ctx,tema=fase?fase.tema:TEMAS[0],chaoY=CHAO();
  desenharFundo(c,tema);
  if(!fase)return;
+ c.save();c.translate(0,camY); // camera vertical acompanha ela
+ // salinhas do bonus subterraneo (paredes de terra com tijolos e tochas)
+ (fase.subsolos||[]).forEach(sb=>{const sx=Math.round(sb.x-cam);if(sx+sb.w<-60||sx>W+60)return;
+  const y0=chaoY+64,y1=chaoY+282;
+  const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#4a2c1a');g.addColorStop(1,'#241207');
+  c.fillStyle=g;c.fillRect(sx,y0,sb.w,y1-y0);
+  c.strokeStyle='rgba(255,190,120,.20)';c.lineWidth=2.4;
+  for(let wy=y0+26;wy<y1;wy+=34){c.beginPath();c.moveTo(sx,wy);c.lineTo(sx+sb.w,wy);c.stroke();
+   for(let wx=sx+((wy/34)%2)*36;wx<sx+sb.w;wx+=72){c.beginPath();c.moveTo(wx,wy-34);c.lineTo(wx,wy);c.stroke();}}
+  c.fillStyle='#3b1d0d';c.fillRect(sx,y0,sb.w,16);c.fillRect(sx,y0,16,y1-y0);c.fillRect(sx+sb.w-16,y0,16,y1-y0);
+  for(let tx=sx+110;tx<sx+sb.w-60;tx+=230){ // tochas
+   c.fillStyle='#8a5a2b';c.fillRect(tx-3,y0+44,6,26);
+   c.fillStyle='#ff7b33';c.beginPath();c.arc(tx,y0+36,10+Math.sin(animT*0.4+tx)*2,0,6.29);c.fill();
+   c.fillStyle='#ffd93b';c.beginPath();c.arc(tx,y0+38,5.4,0,6.29);c.fill();}});
  // plataformas com textura, grama e flores
  fase.plats.forEach(p=>{const sx=Math.round(p.x-cam);if(sx+p.w<-60||sx>W+60)return;
   const topo=chaoY+p.y,alt=p.chao?H-topo+10:30;
@@ -1809,12 +1923,15 @@ function desenhar(){
   const gg=c.createLinearGradient(0,topo,0,topo+18);
   gg.addColorStop(0,tema.grama);gg.addColorStop(1,'rgba(0,0,0,.18)');
   c.fillStyle=gg;c.beginPath();c.roundRect(sx-2,topo-3,p.w+4,19,9);c.fill();
+  if(p.tipo==='subsolo'){c.fillStyle='#5d3a1f';c.beginPath();c.roundRect(sx,topo,p.w,34,8);c.fill();
+   c.fillStyle='#8a5a2b';c.beginPath();c.roundRect(sx,topo,p.w,13,6);c.fill();
+   c.fillStyle='rgba(255,210,150,.5)';for(let wx=p.x+30;wx<p.x+p.w-16;wx+=110){c.beginPath();c.arc(Math.round(wx-cam),topo+22,4,0,6.29);c.fill();}}
   if(p.tipo==='nuvemBonus'){ // nuvem fofa da area de bonus
    c.fillStyle='rgba(255,255,255,.96)';
    for(let cx2=sx+24;cx2<sx+p.w-10;cx2+=44){c.beginPath();c.arc(cx2,topo+8,26,0,6.29);c.fill();}
    c.beginPath();c.roundRect(sx,topo-2,p.w,26,13);c.fill();
    c.fillStyle='rgba(186,230,253,.9)';c.beginPath();c.roundRect(sx+6,topo+16,p.w-12,10,5);c.fill();
-   c.fillStyle='#f59e0b';c.font='900 16px system-ui';c.textAlign='center';c.fillText('☁️ BÔNUS ☁️',sx+p.w/2,topo+13);}
+   }
   if(p.tipo==='bloco'||p.tipo==='tijolo'){ // bloco/ tijolo estilo Mario (original)
    c.fillStyle=p.tipo==='tijolo'?'#c2571f':'#e8a13a';c.beginPath();c.roundRect(sx,topo,p.w,30,6);c.fill();
    c.strokeStyle='rgba(90,40,10,.65)';c.lineWidth=2.4;
@@ -1886,6 +2003,7 @@ function desenhar(){
   c.save();c.globalAlpha=Math.min(1,f.t/26);
   desenharTextoDoce(c,f.txt,Math.round(f.x-cam),Math.round(f.y),25,'#ffd93b');
   c.restore();});
+ c.restore(); // fim da camera vertical: avisos ficam fixos na tela
  // nome do poder / avisos: fonte de jogo profissional, reta e alinhada, tamanho moderado
  avisos=avisos.filter(a=>a.t>0);
  avisos.forEach((a,i)=>{a.t--;
