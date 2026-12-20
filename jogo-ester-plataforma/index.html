@@ -19,7 +19,7 @@ canvas{display:block;width:100vw;height:100dvh}
 #btnPulo{width:118px;font-size:19px;background:rgba(219,39,119,.22)}
 #btnGolpe{width:84px;font-size:18px;background:rgba(124,58,237,.22)}
 #btnGiro{width:96px;font-size:18px;background:rgba(234,88,12,.22)}
-#btnPoder,#btnPoder2{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:1.5px solid rgba(255,255,255,.48);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:rgba(255,255,255,.96);background:linear-gradient(135deg,rgba(245,158,11,.34),rgba(219,39,119,.34));box-shadow:0 6px 18px rgba(219,39,119,.20);opacity:.68;text-shadow:0 1px 6px rgba(0,0,0,.65);animation:pulsaBtn 1.2s ease-in-out infinite}
+#btnPoder{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:1.5px solid rgba(255,255,255,.48);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:rgba(255,255,255,.96);background:linear-gradient(135deg,rgba(245,158,11,.34),rgba(219,39,119,.34));box-shadow:0 6px 18px rgba(219,39,119,.20);opacity:.68;text-shadow:0 1px 6px rgba(0,0,0,.65);animation:pulsaBtn 1.2s ease-in-out infinite}
 .ctl button:active{transform:scale(.94);filter:brightness(1.5);opacity:.95}
 #overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(90,40,140,.55),rgba(219,39,119,.38),rgba(8,8,32,.85));background-size:220% 220%;animation:fundoInicio 9s ease-in-out infinite}
 @keyframes fundoInicio{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
@@ -87,7 +87,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
 <button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
 <div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
-<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR RAIO</button><button id="btnPoder2" style="bottom:178px">🪄 USAR VARINHA</button>
+<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR RAIO</button>
 <div id="overlay"></div>
 <div id="aviso"><div><span class="fone">📱</span>Vira o celular de lado<br>para jogar em tela cheia! 😊</div></div>
 </div>
@@ -414,7 +414,7 @@ const TEMAS=[
  {nome:'Céu de Nuvens',decor:'nuvens',ceu:['#4aa8f0','#aee3ff','#ffffff'],sol:'#fff7b0',longe:'#c9ecff',meio:'#9ad4f7',chao:'#e8f7ff',grama:'#ffffff',bicho:'#38bdf8',amb:'passaro'},
  {nome:'Reino das Estrelas',decor:'estrelas',ceu:['#1a0b3d','#4a1e8f','#ff8fab'],sol:'#ffe66d',longe:'#38156e',meio:'#2a0f54',chao:'#4a2b7a',grama:'#c39bff',bicho:'#f43f5e',amb:'grilo'}
 ];
-const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','fada','bolha','raio','capa','triplo','varinha','lua'];
+const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','bolha','raio','capa','triplo','lua']; // sem varinha/fadinha: so o raio de especial
 function rng(seed){let s=seed*7919+13;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
 /* Um tipo NOVO de inimigo estreia em cada fase (indice = fase-1).
    O elenco de cada fase usa so os 6 tipos mais recentes, entao os
@@ -954,22 +954,22 @@ function gerarFase(n){
   else{b.py=248;const sb=subsolos.find(q=>b.x>q.x&&b.x<q.x+q.w);
    if(sb){b.min=Math.max(b.min,sb.x+52);b.max=Math.min(b.max,sb.x+sb.w-52);
     if(b.max<b.min){b.min=b.max=b.x;}b.x=Math.max(b.min,Math.min(b.max,b.x));}}});
- // VARINHA, RAIO E FADINHA APARECENDO DE VERDADE: so no sorteio eles
- // quase nao vinham (poder em caixinha e raro e a fila de premios
- // passava longe deles). Cada um dos tres aparece PELO MENOS 2 VEZES
- // em cada fase, espalhado pelo caminho. Primeiro reaproveita premio
+ // RAIO APARECENDO DE VERDADE: so no sorteio ele quase nao vinha
+ // (poder em caixinha e raro e a fila de premios passava longe dele).
+ // O raio aparece PELO MENOS 2 VEZES em cada fase, espalhado pelo
+ // caminho. Primeiro reaproveita premio
  // comum ja sorteado (nao aumenta a quantidade de poder); faltando,
  // converte caixinha de estrelas da superficie bem posicionada.
- const ESPECIAIS=['varinha','raio','fada'];
+ const ESPECIAIS=['raio']; // so o raio: varinha e fadinha sairam do jogo
  const contarEspecial=t=>caixas.filter(ca=>ca.premio===t).length+itensBonus.filter(it=>it.tipo===t).length;
  const usadosEspecial=new Set();
  let slotEspecial=0;
- // intercalado (varinha, raio, fada, varinha, raio, fada) para espalhar
- // os tres pelo caminho inteiro, nao juntar tudo no comeco ou no fim
+ // os dois raios espalhados pelo caminho inteiro (1/3 e 2/3 da fase),
+ // nao juntar tudo no comeco ou no fim
  [...ESPECIAIS,...ESPECIAIS].forEach(tipoEspecial=>{
   if(contarEspecial(tipoEspecial)>=2)return;
    slotEspecial++;
-   const alvoX=comprimento*(slotEspecial/7); // espalha os 6 pelo caminho da fase
+   const alvoX=comprimento*(slotEspecial/3); // espalha os 2 raios pelo caminho da fase
    // preserva pelo menos 2 poderes comuns na fase: reaproveitar premio
    // comum so enquanto sobrar comum; senao converte caixinha de estrelas
    const outrosPoderes=caixas.filter(ca=>ca.premio!=='estrelas'&&!ESPECIAIS.includes(ca.premio)).length+
@@ -1021,7 +1021,7 @@ function htmlRanking(destaqueId,limite){
   '<li'+(item.id===destaqueId?' class="destaque"':'')+'>'+(medalhas[i]?medalhas[i]+' ':'')+
   escaparHTML(item.nome||'Ester')+' — <b>'+item.pontos+' pontos</b></li>').join('')+'</ol></div>';}
 function mostrarFimJogo(titulo,textoBase){
- estado='menu';raioTempo=varinhaTempo=fada=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
+ estado='menu';raioTempo=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('aventura-ester-nome')||'';}catch(e){}
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+textoBase+'</p>'+
@@ -1051,7 +1051,7 @@ function mostrarFimJogo(titulo,textoBase){
  salvar.addEventListener('click',gravar);
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
 let poderForte=0,puloAlto=0,invPoder=0,ima=0,escudo=0,asas=0,velPoder=0,tempoPoder=0; // poderes comuns: todos com tempo proprio, um por vez
-let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,varinhaTempo=0,varinhaCD=0; // raio/fada SOMAM e nao tem limite de tempo (ate perder vida); varinha soma com tempo proprio
+let bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0; // raio SOMA com o poder comum e nao tem limite de tempo (ate perder vida)
 let plataformaAtual=null;
 let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
@@ -1130,13 +1130,10 @@ function desenharTrancas(c){
   c.fillStyle='#1d1007';c.beginPath();c.arc(ponta.x,ponta.y+1.2,1.7,0,6.29);c.fill();});
  c.restore();}
 const $=id=>document.getElementById(id);
-function atualizarBotaoPoder(){const b=$('btnPoder'),b2=$('btnPoder2');if(!b||!b2)return;
+function atualizarBotaoPoder(){const b=$('btnPoder');if(!b)return;
  const mostrarRaio=estado==='jogando'&&raioTempo>0;
  b.style.display=mostrarRaio?'block':'none';
- if(mostrarRaio)b.textContent='⚡ USAR RAIO'; // raio sem limite de tempo: fica ate perder uma vida
- const mostrarVarinha=estado==='jogando'&&varinhaTempo>0;
- b2.style.display=mostrarVarinha?'block':'none';
- if(mostrarVarinha)b2.textContent='🪄 USAR VARINHA '+Math.ceil(varinhaTempo/60)+'s';}
+ if(mostrarRaio)b.textContent='⚡ USAR RAIO';} // raio sem limite de tempo: fica ate perder uma vida
 function atualizarHUD(){
  $('hudL').textContent='🌟 Fase '+(faseAtual+1)+' — '+(fase?fase.tema.nome:'');
  $('hudR').textContent='🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
@@ -1150,13 +1147,11 @@ function atualizarHUD(){
  if(asas>0)p.push('🪽 Asas '+Math.ceil(asas/60)+'s');
  if(velPoder>0)p.push('💨 Rapidinha '+Math.ceil(velPoder/60)+'s');
  if(tempoPoder>0)p.push('⏳ Bichos lentos '+Math.ceil(tempoPoder/60)+'s');
- if(fada>0)p.push('🧚 Fada ajudante'); // sem tempo: ate perder uma vida
  if(bolha>0)p.push('🫧 Bolha '+Math.ceil(bolha/60)+'s');
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
  if(raioTempo>0)p.push('⚡ Raio'); // sem tempo: ate perder uma vida
- if(varinhaTempo>0)p.push('🪄 Varinha '+Math.ceil(varinhaTempo/60)+'s');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
  atualizarBotaoPoder();
 }
@@ -1166,7 +1161,7 @@ function mostrarOverlay(titulo,texto,botao,acao){
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
 }
 function mostrarInicio(msg){
- estado='menu';raioTempo=varinhaTempo=fada=0;atualizarBotaoPoder();
+ estado='menu';raioTempo=0;atualizarBotaoPoder();
  $('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';ov.classList.add('semCard');
  // Abertura em tela cheia (vertical): so desenho, titulo e botao de iniciar.
@@ -1252,30 +1247,35 @@ function ganharEstrela(sx,sy){estrelasTotal++;pontos+=PONTOS_ESTRELA;sfx.estrela
  atualizarHUD();}
 const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencível!',coracao:'Vida extra!',
  ima:'Ímã de estrelas!',escudo:'Escudo!',asas:'Asas!',velocidade:'Rapidinha!',tempo:'Tempo lento!',
- fada:'Fada ajudante',bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',lua:'Gravidade da lua'};
+ bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',lua:'Gravidade da lua'};
 function limparPoderComum(){ // poderes comuns: so UM ativo por vez
  poderForte=puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
  bolha=capa=triplo=lua=escudo=0;}
 function limparPoderes(){ // limpa tudo, inclusive os que somam (jogo novo e troca de fase)
- limparPoderComum();fada=fadaCD=0;raioTempo=raioCD=varinhaTempo=varinhaCD=0;atualizarBotaoPoder();}
-function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate acabar o tempo do poder
- if(estado!=='jogando')return;
- if(tipo==='raio'){if(raioTempo<=0||raioCD>0)return;raioCD=42;}
- else{if(varinhaTempo<=0||varinhaCD>0)return;varinhaCD=42;}
- atualizarBotaoPoder();
- if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
-  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
-   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
-   raios.push({x1:px,y1:py-39,x2:b.x,y2:by,t:20});derrotar(b);});
-  explodir(px,py-62,'#ffe66d',26);}
- if(tipo==='varinha'){aviso('🪄 Varinha mágica','#f0abfc');
-  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>350)return;
-   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
-   explodir(b.x,CHAO()+by,'#f0abfc',16);explodir(b.x,CHAO()+by-12,'#ffd93b',10);
-   if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
+ limparPoderComum();raioTempo=raioCD=0;atualizarBotaoPoder();}
+function ativarPoderGuardado(){ // botao USAR RAIO: varias vezes, sem limite de tempo (ate perder vida)
+ if(estado!=='jogando'||raioTempo<=0||raioCD>0)return;
+ raioCD=42;atualizarBotaoPoder();
+ sfx.raio();aviso('⚡ Raio','#ffe66d');
+ // NAO e teleguiado: o raio sai reto para a FRENTE, na direcao que ela
+ // esta olhando, e so acerta o primeiro inimigo que estiver de frente
+ // com ela (mesma altura, na linha do raio). Atras ou fora da linha, nao pega.
+ const dir=olhando,alcance=440,origemX=px+dir*16,origemY=py-36;
+ let alvo=null,distAlvo=alcance;
+ fase.bichos.forEach(b=>{if(b.morto)return;
+  const dist=(b.x-px)*dir; // positivo = na frente dela
+  if(dist<24||dist>alcance)return;
+  const by=VOADORES.has(b.tipo)?b.baseY:b.py-16;
+  if(Math.abs(by-origemY)>64)return; // fora da linha: nao esta de frente
+  if(dist<distAlvo){distAlvo=dist;alvo=b;}});
+ const fimX=alvo?alvo.x:origemX+dir*alcance;
+ const fimY=alvo?(VOADORES.has(alvo.tipo)?alvo.baseY:alvo.py-16):origemY;
+ raios.push({x1:origemX,y1:origemY,x2:fimX,y2:fimY,dir:dir,acertou:!!alvo,t:22,tMax:22});
+ explodir(origemX,CHAO()+origemY,'#ffe66d',14);
+ if(alvo){explodir(alvo.x,CHAO()+fimY,'#ffe66d',18);explodir(alvo.x,CHAO()+fimY,'#ffffff',10);derrotar(alvo);}
  atualizarHUD();}
 function aplicarPremio(tipo){
- if(tipo!=='fada'&&tipo!=='raio'&&tipo!=='varinha'&&tipo!=='coracao')limparPoderComum(); // comum novo desliga o comum anterior; fada/raio/varinha somam com tempo proprio; coracao e vida instantanea e nao desliga poder
+ if(tipo!=='raio'&&tipo!=='coracao')limparPoderComum(); // comum novo desliga o comum anterior; raio soma sem desligar; coracao e vida instantanea e nao desliga poder
  if(tipo==='flor'){poderForte=20*60;aviso('🌸 Flor da força','#ff8fab');}
  if(tipo==='sapato'){puloAlto=20*60;aviso('👟 Pulo alto','#7bf1a8');}
  if(tipo==='estrela'){invPoder=8*60;aviso('🌟 Invencível','#ffe66d');}
@@ -1285,12 +1285,10 @@ function aplicarPremio(tipo){
  if(tipo==='asas'){asas=25*60;aviso('🪽 Asas','#e3c8ff');}
  if(tipo==='velocidade'){velPoder=20*60;aviso('💨 Rapidinha','#a7f3d0');}
  if(tipo==='tempo'){tempoPoder=15*60;aviso('⏳ Tempo lento','#fde68a');}
- if(tipo==='fada'){fada=1;fadaCD=20;aviso('🧚 Fada ajudante','#f0abfc');} // fadinha sem limite de tempo: fica direto ate perder uma vida
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
  if(tipo==='raio'){raioTempo=1;raioCD=0;aviso('⚡ Raio','#ffe66d');} // raio sem limite de tempo: botao USAR varias vezes, somando, ate perder uma vida
- if(tipo==='varinha'){varinhaTempo=14*60;varinhaCD=0;aviso('🪄 Varinha mágica','#f0abfc');} // 14s usando varias vezes, somando com os outros
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-60,'#ff8fab',30);atualizarHUD();}
 function baterCaixa(ca){ // cabecada no bloquinho ?
@@ -1304,7 +1302,7 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-62,'#b8f1ff',30);explodir(px,py-62,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo>0){escudo=0;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte>0){poderForte=0;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
- vidas--;fada=fadaCD=0;raioTempo=raioCD=0;atualizarBotaoPoder(); // perdeu uma vida: perde raio e fadinha (varinha continua com o tempo dela)
+ vidas--;raioTempo=raioCD=0;atualizarBotaoPoder(); // perdeu uma vida: perde o raio
  sfx.machucar();explodir(px,py-60,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){sfx.gameOver();mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
@@ -1325,16 +1323,14 @@ $('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=t
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
 $('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();dash();});
 $('btnGiro').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();puloGirando();});
-$('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado('raio');});
-$('btnPoder2').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado('varinha');});
+$('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado();});
 
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='ArrowRight')teclas.r=true;
  if(e.key==='ArrowDown')e.preventDefault();
  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();teclas.pulo=true;if(!e.repeat)pular();}
  if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();
  if(e.key==='z'||e.key==='Z'||e.key==='k'||e.key==='K')puloGirando();
- if(e.key==='e'||e.key==='E')ativarPoderGuardado('raio');
- if(e.key==='c'||e.key==='C')ativarPoderGuardado('varinha');});
+ if(e.key==='e'||e.key==='E')ativarPoderGuardado();});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
 function pular(){initAudio();if(estado!=='jogando'||animCano)return;
  if(noChao){vy=puloAlto>0?-18.6:-14.7;noChao=false;pulos=1;sfx.pulo();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
@@ -1458,21 +1454,6 @@ function desenharEster(c,sx,sy){
   c.quadraticCurveTo(-20,-80,-6,-108);c.fill();
   c.fillStyle='rgba(196,181,253,.75)';c.beginPath();
   c.moveTo(-9,-104);c.quadraticCurveTo(-44,-92+ond,-56,-52+ond);c.quadraticCurveTo(-30,-64,-16,-52);c.fill();}
- if(fada>0){ // fadinha ajudante voando do ladinho dela
-  const fx=-62+Math.sin(animT*0.09)*9,fy=-146+Math.sin(animT*0.16)*8,bate=Math.sin(animT*0.9)*0.7;
-  c.save();c.translate(fx,fy);
-  c.fillStyle='rgba(186,230,253,.9)';
-  c.save();c.rotate(-0.7-bate);c.beginPath();c.ellipse(-14,-5,17,7,-0.5,0,6.29);c.fill();c.restore();
-  c.save();c.rotate(0.7+bate);c.beginPath();c.ellipse(14,-5,17,7,0.5,0,6.29);c.fill();c.restore();
-  c.fillStyle='#f0abfc';c.beginPath();c.moveTo(-9,2);c.quadraticCurveTo(0,24,9,2);c.quadraticCurveTo(0,-4,-9,2);c.fill();
-  c.fillStyle=pele;c.beginPath();c.arc(0,-12,9.6,0,6.29);c.fill();
-  c.fillStyle='#241207';c.beginPath();c.arc(0,-17,9.8,Math.PI,6.29);c.fill();c.beginPath();c.arc(0,-26,4.6,0,6.29);c.fill();
-  c.fillStyle='#123';c.beginPath();c.arc(-3.4,-12,1.5,0,6.29);c.arc(3.4,-12,1.5,0,6.29);c.fill();
-  c.strokeStyle='#7a2d1d';c.lineWidth=1.8;c.beginPath();c.arc(0,-8.4,3.6,0.3,2.8);c.stroke();
-  c.strokeStyle='#d97706';c.lineWidth=2.8;c.lineCap='round';c.beginPath();c.moveTo(8,2);c.lineTo(20,-11);c.stroke();
-  c.fillStyle='#ffd93b';c.font='900 17px system-ui';c.textAlign='center';c.fillText('✦',23,-14);
-  c.restore();
-  if(animT%6===0)particulas.push({x:px+fx+(Math.random()*26-13),y:CHAO()+py+fy+10,vx:-olhando*0.5,vy:0.8,t:24,cor:'#f0abfc',rr:2.8});}
  // PERNAS longas de adolescente, com joelho, meinha e tenis bem desenhado
  const perna=(fase,cor,lado)=>{
   let peX,peY,joelhoX,joelhoY;
@@ -1510,10 +1491,10 @@ function desenharEster(c,sx,sy){
   bracoTras(3+swB*22,-64-Math.abs(Math.cos(ciclo))*5,-6+swB*10,-80,peleSombra);}
  else if(!noChao)bracoTras(-24,-84,-16,-92,peleSombra);
  else bracoTras(-16,-62,-13,-80,peleSombra);
- // VESTIDINHO rodado (branco; VERMELHO com raio/fadinha ativos), volume, dobras, renda e faixa
+ // VESTIDINHO rodado (branco; VERMELHO com o raio ativo), volume, dobras, renda e faixa
  const hem=andando?Math.sin(ciclo*2)*4.6:(dashT>0?-12:Math.sin(animT*0.11)*2.8);
  const onda=i=>Math.sin(animT*0.22+i*1.7)*2.6;
- const vestidoVermelho=raioTempo>0||fada>0; // pegou raio/fadinha: vestido fica vermelho
+ const vestidoVermelho=raioTempo>0; // pegou o raio: vestido fica vermelho
  const vg=c.createLinearGradient(-30,-108,34,-34);
  if(vestidoVermelho){vg.addColorStop(0,'#f87171');vg.addColorStop(0.5,'#dc2626');vg.addColorStop(1,'#991b1b');}
  else{vg.addColorStop(0,'#ffffff');vg.addColorStop(0.5,'#f2f6fd');vg.addColorStop(1,'#cfdef2');}
@@ -2512,7 +2493,7 @@ function desenharCaixa(c,ca,sx){
  [[-18,-18],[18,-18],[-18,18],[18,18]].forEach(p=>{c.fillStyle='#92400e';c.beginPath();c.arc(p[0],p[1],2.6,0,6.29);c.fill();});
  c.restore();
 }
-const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳',fada:'🧚',bolha:'🫧',raio:'⚡',capa:'🪂',triplo:'🦘',varinha:'🪄',lua:'🌙',estrelas:'⭐'};
+const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳',bolha:'🫧',raio:'⚡',capa:'🪂',triplo:'🦘',lua:'🌙',estrelas:'⭐'};
 function desenharItem(c,it,sx){
  const sy=CHAO()+it.y+Math.sin(animT*0.12+it.x)*5;
  c.save();c.translate(sx,sy);
@@ -3192,17 +3173,8 @@ function atualizar(){
    perderVida();return false;}
   return true;});
  if(poderForte>0)poderForte--;if(escudo>0)escudo--;if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
- if(fada>0){ // FADA AJUDANTE sem limite de tempo (so sai ao perder vida): atira brilho no bichinho mais perto, sozinha
-  if(fadaCD>0)fadaCD--;
-  else{let alvo=null,distAlvo=360;
-   fase.bichos.forEach(b=>{if(b.morto||b.flash>0||(py>90)!==(((VOADORES.has(b.tipo)?b.baseY:b.py))>90))return;
-    const dist=Math.abs(b.x-px);if(dist<distAlvo){distAlvo=dist;alvo=b;}});
-   if(alvo){fadaCD=68;const by=VOADORES.has(alvo.tipo)?alvo.baseY:alvo.py-16;
-    raios.push({x1:px-31,y1:py-71,x2:alvo.x,y2:by,t:16});
-    explodir(alvo.x,CHAO()+by,'#f0abfc',14);sfx.estrela();derrotar(alvo);}}}if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
- if(raioCD>0)raioCD--;if(varinhaCD>0)varinhaCD--; // raio e varinha: tempos independentes, somando com os outros poderes
- // raio sem limite de tempo: nao conta regressivo, so sai ao perder vida
- if(varinhaTempo>0){varinhaTempo--;if(varinhaTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
+ if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
+ if(raioCD>0)raioCD--; // raio sem limite de tempo: nao conta regressivo, so sai ao perder vida
  if(invencivel>0)invencivel--;
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
@@ -3359,12 +3331,41 @@ function desenhar(){
   c.strokeStyle=t.cor;c.lineWidth=4;c.lineCap='round';c.beginPath();
   c.moveTo(sx-t.vx*4,sy-t.vy*4);c.lineTo(sx,sy);c.stroke();});
  raios=raios.filter(r=>r.t>0);
- raios.forEach(r=>{r.t--;c.strokeStyle='#ffe66d';c.lineWidth=5;c.lineJoin='round';c.beginPath();
-  const x1=Math.round(r.x1-cam),y1=chaoY+r.y1,x2=Math.round(r.x2-cam),y2=chaoY+r.y2;
-  c.moveTo(x1,y1);
-  for(let i=1;i<5;i++){const f=i/5;c.lineTo(Math.round(x1+(x2-x1)*f+(i%2?16:-16)),Math.round(y1+(y2-y1)*f));}
-  c.lineTo(x2,y2);c.stroke();
-  c.strokeStyle='#fff';c.lineWidth=2;c.stroke();});
+ raios.forEach(r=>{r.t--;
+  // feixe eletrico: nasce na maozinha dela, estica rapido para a frente
+  // tremulando (pontos novos a cada quadro), com brilho, raminhos e
+  // explosao de faiscas onde acerta; some desvanecendo
+  const idade=r.tMax-r.t,esticou=Math.min(1,idade/4);
+  const x1=Math.round(r.x1-cam),y1=chaoY+r.y1;
+  const x2=Math.round(r.x1+(r.x2-r.x1)*esticou-cam),y2=chaoY+r.y1+(r.y2-r.y1)*esticou;
+  const alfa=Math.min(1,r.t/9);
+  const pontos=[];const segs=9;
+  for(let i=0;i<=segs;i++){const f=i/segs;
+   const tremor=(i===0||i===segs)?0:(Math.random()*26-13)*(1-Math.abs(f-0.5));
+   pontos.push([x1+(x2-x1)*f,y1+(y2-y1)*f+tremor]);}
+  c.save();c.globalAlpha=alfa;c.lineJoin='round';c.lineCap='round';
+  const tracar=(largura,cor,brilho)=>{c.strokeStyle=cor;c.lineWidth=largura;
+   c.shadowColor=brilho||'transparent';c.shadowBlur=brilho?16:0;
+   c.beginPath();pontos.forEach((pt,i)=>i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]));c.stroke();};
+  tracar(11,'rgba(56,189,248,.45)','#38bdf8'); // halo azul eletrico
+  tracar(6.5,'#ffe66d','#ffd93b'); // nucleo amarelo
+  tracar(2.6,'#ffffff'); // fio branco no meio
+  c.shadowBlur=0;
+  // raminhos saindo do feixe
+  c.strokeStyle='rgba(255,230,109,.85)';c.lineWidth=2.2;
+  for(let i=2;i<segs;i+=2){const pt=pontos[i],lado=i%4===0?1:-1;
+   c.beginPath();c.moveTo(pt[0],pt[1]);
+   c.lineTo(pt[0]+r.dir*(14+Math.random()*16),pt[1]+lado*(16+Math.random()*18));
+   c.lineTo(pt[0]+r.dir*(26+Math.random()*18),pt[1]+lado*(24+Math.random()*20));c.stroke();}
+  // faisca na origem (maozinha) e estrela de impacto na ponta
+  const faisca=(fx,fy,raio,cor)=>{c.strokeStyle=cor;c.lineWidth=2.6;c.beginPath();
+   for(let i=0;i<8;i++){const a=i/8*6.29+idade*0.35;
+    c.moveTo(fx+Math.cos(a)*raio*0.35,fy+Math.sin(a)*raio*0.35);
+    c.lineTo(fx+Math.cos(a)*raio,fy+Math.sin(a)*raio);}c.stroke();};
+  faisca(x1,y1,15,'rgba(255,255,255,.9)');
+  if(r.acertou&&esticou>=1){faisca(x2,y2,30,'#ffe66d');faisca(x2,y2,19,'#ffffff');
+   c.fillStyle='rgba(255,243,176,.95)';c.beginPath();c.arc(x2,y2,7,0,6.29);c.fill();}
+  c.restore();});
  desenharDashEfeitos(c,chaoY);
  if(animCano&&animCano.clip!=null){ // some/aparece pela boca do cano
   c.save();c.beginPath();c.rect(-60,-1200,W+120,chaoY+animCano.clip+1200);c.clip();
