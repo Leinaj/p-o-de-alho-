@@ -846,15 +846,19 @@ function gerarFase(n){
   for(let i=estrelas.length-1;i>=0;i--){const st=estrelas[i];
    if(platsRemovidas.some(pl=>st.x>=pl.x-6&&st.x<=pl.x+pl.w+6&&st.y>pl.y-54&&st.y<pl.y-16))estrelas.splice(i,1);}
   for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);}
- // CHAO SOLIDO EMBAIXO DA ESCADINHA/ACESSO: o acesso ao bonus nas nuvens
- // comeca a esquerda do trecho de chao (sobre o buraco anterior) e a
- // escadinha de tijolos podia ficar sobre precipicio sem fisica: cair
- // debaixo da primeira plataforma era cair no limbo. Fecha o chao em
- // toda a largura dessas plataformas (acesso a nuvem e degraus bloco).
+ // CHAO SOLIDO EMBAIXO DE TODA PLATAFORMA/ESCADINHA, COM MARGEM: o
+ // acesso ao bonus nas nuvens comeca a esquerda do trecho de chao (sobre
+ // o buraco anterior), a plataforma flutuante simples tambem pode passar
+ // da beirada do trecho, e apertar para frente e pular debaixo delas
+ // jogava ela alem da borda do remendo, no precipicio sem fisica. Fecha
+ // o chao embaixo de TODA plataforma da superficie, com margem de pulo
+ // dos dois lados (220px + o balanco das moveis): cair debaixo de
+ // plataforma e cair no chao, nunca no limbo.
  const chaoBase=plats.filter(pl=>pl.chao&&pl.y===0).map(pl=>[pl.x,pl.x+pl.w]).sort((a,b)=>a[0]-b[0]);
  const remendosChao=[];
- plats.filter(pl=>!pl.chao&&!pl.subsolo&&pl.y<0&&(pl.acessoNuvem||pl.tipo==='bloco')).forEach(pl=>{
-  let cursor=pl.x;const fim=pl.x+pl.w;
+ plats.filter(pl=>!pl.chao&&!pl.subsolo&&pl.y<0).forEach(pl=>{
+  const margem=220+(pl.amp||0);
+  let cursor=pl.x-margem;const fim=pl.x+pl.w+margem;
   for(const iv of chaoBase){
    if(iv[1]<=cursor)continue;
    if(iv[0]>cursor)remendosChao.push({x:cursor,y:0,w:Math.min(iv[0],fim)-cursor,chao:true});
@@ -964,6 +968,41 @@ function gerarFase(n){
   else{b.py=248;const sb=subsolos.find(q=>b.x>q.x&&b.x<q.x+q.w);
    if(sb){b.min=Math.max(b.min,sb.x+52);b.max=Math.min(b.max,sb.x+sb.w-52);
     if(b.max<b.min){b.min=b.max=b.x;}b.x=Math.max(b.min,Math.min(b.max,b.x));}}});
+ // VARINHA, RAIO E FADINHA APARECENDO DE VERDADE: so no sorteio eles
+ // quase nao vinham (poder em caixinha e raro e a fila de premios
+ // passava longe deles). Cada um dos tres aparece PELO MENOS 2 VEZES
+ // em cada fase, espalhado pelo caminho. Primeiro reaproveita premio
+ // comum ja sorteado (nao aumenta a quantidade de poder); faltando,
+ // converte caixinha de estrelas da superficie bem posicionada.
+ const ESPECIAIS=['varinha','raio','fada'];
+ const contarEspecial=t=>caixas.filter(ca=>ca.premio===t).length+itensBonus.filter(it=>it.tipo===t).length;
+ const usadosEspecial=new Set();
+ let slotEspecial=0;
+ // intercalado (varinha, raio, fada, varinha, raio, fada) para espalhar
+ // os tres pelo caminho inteiro, nao juntar tudo no comeco ou no fim
+ [...ESPECIAIS,...ESPECIAIS].forEach(tipoEspecial=>{
+  if(contarEspecial(tipoEspecial)>=2)return;
+   slotEspecial++;
+   const alvoX=comprimento*(slotEspecial/7); // espalha os 6 pelo caminho da fase
+   // preserva pelo menos 2 poderes comuns na fase: reaproveitar premio
+   // comum so enquanto sobrar comum; senao converte caixinha de estrelas
+   const outrosPoderes=caixas.filter(ca=>ca.premio!=='estrelas'&&!ESPECIAIS.includes(ca.premio)).length+
+    itensBonus.filter(it=>!ESPECIAIS.includes(it.tipo)).length;
+   const prefereComum=outrosPoderes>2;
+   const candidatos=[];
+   caixas.forEach(ca=>{if(!usadosEspecial.has(ca)&&!ESPECIAIS.includes(ca.premio))
+    candidatos.push({obj:ca,x:ca.x,comum:ca.premio!=='estrelas',bonus:ca.subsolo||ca.nuvemBonus});});
+   itensBonus.forEach(it=>{if(!usadosEspecial.has(it)&&!ESPECIAIS.includes(it.tipo))
+    candidatos.push({obj:it,x:it.x,comum:true,bonus:false});});
+   if(!candidatos.length)return;
+   candidatos.sort((a,b)=>{
+    const pa=((a.comum===prefereComum)?0:2)+(a.bonus?1:0),pb=((b.comum===prefereComum)?0:2)+(b.bonus?1:0);
+    if(pa!==pb)return pa-pb;
+    return Math.abs(a.x-alvoX)-Math.abs(b.x-alvoX);});
+   const escolhido=candidatos[0];usadosEspecial.add(escolhido.obj);
+   if('premio' in escolhido.obj){escolhido.obj.premio=tipoEspecial;escolhido.obj.restantes=0;}
+   else escolhido.obj.tipo=tipoEspecial;
+  });
  return {plats,estrelas:estrelasVisiveis,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[],pocas:[]};
 }
 /* ============ ESTADO ============ */
