@@ -22,6 +22,10 @@ canvas{display:block;width:100vw;height:100dvh}
 .card h1{margin:0 0 6px;font-size:clamp(26px,5vw,42px)}
 .card p{font-size:clamp(14px,2.4vw,18px);line-height:1.45;margin:6px 0}
 .card button{background:linear-gradient(135deg,#f59e0b,#db2777);color:#fff;border:0;border-radius:18px;padding:16px 42px;font-size:24px;font-weight:900;margin-top:10px}
+.card{max-height:94dvh;overflow:auto;touch-action:pan-y;padding:14px 24px}
+.arte{border-radius:20px;overflow:hidden;border:3px solid #fff;margin:0 auto 8px;max-width:440px}
+.arte svg{display:block;width:100%;height:auto}
+#ovBtn{font-size:27px;padding:18px 48px}
 #aviso{position:absolute;inset:0;z-index:9;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(8,8,32,.92);color:#fff;text-align:center;font-size:26px;font-weight:900;padding:24px}
 #aviso .fone{display:block;font-size:64px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -102,7 +106,11 @@ const sfx={
  passarinho(){if(!AC||!somLigado)return;const t=AC.currentTime;const b=88+Math.floor(Math.random()*7);
    for(let i=0;i<3;i++)nota(b+((i%2)?4:0),t+i*0.11,0.09,'sine',0.035,sfxG,b+7,true);},
  grilo(){if(!AC||!somLigado)return;const t=AC.currentTime;for(let i=0;i<5;i++)nota(96,t+i*0.08,0.045,'sine',0.016);},
- onda(){if(!AC||!somLigado)return;const t=AC.currentTime;ruido(t,1.6,0.05,420,'lowpass');}
+ onda(){if(!AC||!somLigado)return;const t=AC.currentTime;ruido(t,1.6,0.05,420,'lowpass');},
+ tiro(){if(!AC)return;const t=AC.currentTime;nota(96,t,0.18,'square',0.10,sfxG,64,true);ruido(t,0.12,0.10,1800,'bandpass');},
+ raio(){if(!AC)return;const t=AC.currentTime;ruido(t,0.4,0.30,3200,'highpass');[104,98,91,84].forEach((n,i)=>nota(n,t+i*0.05,0.22,'sawtooth',0.10,sfxG,n-18,true));},
+ congelar(){if(!AC)return;const t=AC.currentTime;[100,103,108,112].forEach((n,i)=>nota(n,t+i*0.08,0.35,'sine',0.16,sfxG,null,true));},
+ bolha(){if(!AC)return;const t=AC.currentTime;nota(79,t,0.3,'sine',0.18,sfxG,96,true);nota(88,t+0.12,0.3,'sine',0.14,sfxG,103,true);}
 };
 /* Trilhas originais por fase: melodia, harmonia, arpejo, baixo, bateria */
 const TRILHAS=[];
@@ -138,8 +146,10 @@ function agendarMusica(){if(!AC)return;const tr=TRILHAS[faseAtual%20],spb=60/tr.
   }
   notaIdx++;proxNota+=spb;}}
 function iniciarMusica(){notaIdx=0;proxNota=AC.currentTime+0.08;clearInterval(musTimer);musTimer=setInterval(agendarMusica,90);}
-document.getElementById('sairBtn').addEventListener('click',()=>{teclas={};
- mostrarOverlay('🌟 Aventura da Ester 🌟','Você saiu do jogo. Quer jogar de novo?','Jogar ▶️',novoJogo);});
+document.getElementById('sairBtn').addEventListener('click',async()=>{teclas={};estado='menu';
+ try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+ try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
+ mostrarInicio('Você saiu do jogo. Quando quiser, é só iniciar de novo! 😊');});
 document.getElementById('somBtn').addEventListener('click',function(){somLigado=!somLigado;this.textContent=somLigado?'🔊':'🔇';
  if(master)master.gain.value=somLigado?0.9:0;});
 /* ============ FASES (longas, inimigos espaçados) ============ */
@@ -162,20 +172,20 @@ for(let i=5;i<20;i++){const b=TEMAS[i%5],aj=AJUSTES[Math.floor(i/5)%5];
  TEMAS.push({nome:NOMES_FASES[i],ceu:b.ceu.map(muda),sol:b.sol,longe:muda(b.longe),meio:muda(b.meio),
   chao:muda(b.chao),grama:muda(b.grama),bicho:muda(b.bicho),amb:b.amb});}
 TEMAS.forEach((t,i)=>t.nome=NOMES_FASES[i]);
-const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo'];
+const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','arcoiris','bolha','raio','gelo','capa','triplo'];
 function rng(seed){let s=seed*7919+13;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
 function gerarFase(n){
  const r=rng(n+3),dif=n/19,comprimento=Math.round(5600+n*420); // 20 fases, cada vez mais longas/dificeis
  const plats=[],estrelas=[],bichos=[],caixas=[];
- let x=0,ultimoBicho=-900,premioIdx=n;
+ let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
  plats.push({x:0,y:0,w:520,chao:true});x=520;
- while(x<comprimento-700){
-  const vao=88+r()*(34+dif*26);x+=vao; // buraco max 148px: pulo normal alcanca ~200px, com margem
+ while(x<comprimento-700){seg++;
+  const vao=92+dif*22+r()*(30+dif*18);x+=vao; // buraco max ~162px nas fases finais: pulo normal alcanca ~200px, com margem
   for(let i=0;i<6;i++)estrelas.push({x:x-vao+8+i*(vao/5),y:-150-Math.sin(i/5*Math.PI)*70,pego:false,fase:r()*6});
-  const larg=560+r()*480-dif*90;
+  const larg=560+r()*480-dif*140;
   plats.push({x:x,y:0,w:larg,chao:true});
   // plataforma flutuante alta com fileira de estrelas
-  const px=x+80+r()*(larg-320),py=-96-r()*26; // max 122px acima do chao: pulo sobe ~150px
+  const px=x+80+r()*(larg-320),py=-100-r()*(18+dif*8); // max 126px acima do chao: pulo sobe ~150px
   plats.push({x:px,y:py,w:190,chao:false});
   for(let i=0;i<6;i++)estrelas.push({x:px+16+i*32,y:py-34,pego:false,fase:r()*6});
   if(r()<0.75){const px2=Math.max(x+30,Math.min(px+150,x+larg-190));plats.push({x:px2,y:py-96-r()*22,w:150,chao:false}); // degrau alcancavel a partir da plataforma de baixo
@@ -187,8 +197,9 @@ function gerarFase(n){
   // estrelas no chão
   for(let i=0;i<6;i++)estrelas.push({x:x+60+i*((larg-120)/5),y:-44,pego:false,fase:r()*6});
   // inimigos ORGANIZADOS: no máximo 2 por trecho, bem espaçados (>=420px entre si)
-  const qtd=larg>760?2:1;
-  const tiposDisp=['tartaruga','sapo','passarinho'];
+  const qtd=(n>=12&&larg>880)?3:(larg>700?2:1);
+  const tiposDisp=['tartaruga','sapo','passarinho','tartaruga','sapo'];
+  if(n>=2)tiposDisp.push('plantinha'); // atira bolinhas a partir da fase 3
   if(n>=3)tiposDisp.push('caranguejo');
   if(n>=6)tiposDisp.push('abelha');
   if(n>=9)tiposDisp.push('ourico');
@@ -197,24 +208,25 @@ function gerarFase(n){
   for(let bi=0;bi<qtd;bi++){
    const bx=x+180+bi*(larg-360)/Math.max(1,qtd-0.001)+(r()*60-30);
    if(bx-ultimoBicho<430-dif*130)continue;
-   const tipo=tiposDisp[Math.floor(r()*tiposDisp.length)];
-   const vBase={tartaruga:.75,sapo:.8,passarinho:1,caranguejo:1.9,abelha:.85,ourico:.65,morcego:1.5,robo:.95}[tipo];
+   const tipo=(n>=2&&bi===0&&seg%3===1)?'plantinha':tiposDisp[Math.floor(r()*tiposDisp.length)]; // garante atiradores regulares
+   const vBase={tartaruga:.75,sapo:.8,passarinho:1,caranguejo:1.9,abelha:.85,ourico:.65,morcego:1.5,robo:.95,plantinha:0}[tipo];
    bichos.push({x:bx,baseY:(tipo==='passarinho'||tipo==='abelha'||tipo==='morcego')?-150-r()*70:0,tipo:tipo,dir:r()<0.5?-1:1,
      min:bx-120,max:bx+120,v:(vBase+r()*0.4)*(1+dif*0.55),fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
-     hp:tipo==='robo'?2:1,flash:0,vy:0,py:0});
+     hp:tipo==='robo'?2:1,flash:0,vy:0,py:0,tiroCD:150+Math.floor(r()*140)});
    ultimoBicho=bx;
   }
   x+=larg;
  }
  plats.push({x:x,y:0,w:comprimento-x+500,chao:true});
  for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
- return {plats,estrelas,bichos,caixas,comprimento,tema:TEMAS[n],itens:[]};
+ return {plats,estrelas,bichos,caixas,comprimento,tema:TEMAS[n],itens:[],tiros:[]};
 }
 /* ============ ESTADO ============ */
 let estado='menu',faseAtual=0,fase=null;
 let px=60,py=0,vx=0,vy=0,noChao=false,olhando=1,animT=0,cam=0,pulos=0;
 let estrelasTotal=0,vidas=3,invencivel=0,teclas={};
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
+let arcoIris=0,bolha=0,gelo=0,capa=0,triplo=0,raios=[];
 let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1,giroT=0;
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
@@ -230,19 +242,45 @@ function atualizarHUD(){
  if(asas>0)p.push('🪽 Asas '+Math.ceil(asas/60)+'s');
  if(velPoder>0)p.push('💨 Rapidinha '+Math.ceil(velPoder/60)+'s');
  if(tempoPoder>0)p.push('⏳ Bichos lentos '+Math.ceil(tempoPoder/60)+'s');
+ if(arcoIris>0)p.push('🌈 Ponte arco-íris '+Math.ceil(arcoIris/60)+'s');
+ if(bolha>0)p.push('🫧 Bolha '+Math.ceil(bolha/60)+'s');
+ if(gelo>0)p.push('❄️ Bichos congelados '+Math.ceil(gelo/60)+'s');
+ if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
+ if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
 }
 function mostrarOverlay(titulo,texto,botao,acao){
- estado='menu';const ov=$('overlay');ov.style.display='flex';
+ estado='menu';$('sairBtn').style.display='none';const ov=$('overlay');ov.style.display='flex';
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+texto+'</p><button id="ovBtn">'+botao+'</button></div>';
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
+}
+function mostrarInicio(msg){
+ estado='menu';$('sairBtn').style.display='none';const ov=$('overlay');ov.style.display='flex';
+ const arte='<div class="arte"><svg viewBox="0 0 520 190" role="img" aria-label="Desenho da Ester correndo pelo campo">'
+ +'<defs><linearGradient id="ceuI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57b6ff"/><stop offset="1" stop-color="#dff6ff"/></linearGradient></defs>'
+ +'<rect width="520" height="190" fill="url(#ceuI)"/><circle cx="452" cy="38" r="25" fill="#ffe66d"/>'
+ +'<path d="M40 132 A150 150 0 0 1 340 132" fill="none" stroke="#ff5d5d" stroke-width="13"/><path d="M58 132 A132 132 0 0 1 322 132" fill="none" stroke="#ffb84d" stroke-width="12"/><path d="M76 132 A114 114 0 0 1 304 132" fill="none" stroke="#7bf1a8" stroke-width="12"/><path d="M94 132 A96 96 0 0 1 286 132" fill="none" stroke="#6bcbff" stroke-width="12"/>'
+ +'<ellipse cx="92" cy="150" rx="150" ry="48" fill="#4caf7d"/><ellipse cx="430" cy="154" rx="170" ry="52" fill="#35c759"/><rect y="158" width="520" height="32" fill="#8b5a2b"/><rect y="150" width="520" height="14" fill="#35c759"/>'
+ +'<text x="34" y="52" font-size="30">⭐</text><text x="392" y="92" font-size="26">⭐</text><text x="120" y="42" font-size="24">☁️</text>'
+ // Ester de perfil: pernas, vestido, braco, cabeca morena, cabelo black, olho pequeno
+ +'<g transform="translate(238,158)"><path d="M0 -34 L-17 -2 M0 -34 L18 -6" stroke="#9c5a33" stroke-width="9" stroke-linecap="round"/><ellipse cx="-12" cy="-1" rx="10" ry="5" fill="#e63946"/><ellipse cx="23" cy="-5" rx="10" ry="5" fill="#e63946"/>'
+ +'<path d="M-10 -76 Q-26 -38 -22 -28 Q0 -21 23 -28 Q25 -40 11 -76 Q0 -81 -10 -76" fill="#e84393"/><circle cx="-6" cy="-44" r="3.4" fill="#fff"/><circle cx="9" cy="-54" r="3.4" fill="#fff"/>'
+ +'<path d="M5 -68 Q24 -62 34 -50" fill="none" stroke="#b06c3e" stroke-width="8" stroke-linecap="round"/><circle cx="35" cy="-49" r="5.5" fill="#b06c3e"/>'
+ +'<circle cx="4" cy="-92" r="17" fill="#b06c3e"/><circle cx="19" cy="-90" r="4.6" fill="#b06c3e"/>'
+ +'<g fill="#241207"><circle cx="-13" cy="-100" r="13"/><circle cx="-18" cy="-87" r="12"/><circle cx="-4" cy="-110" r="14"/><circle cx="8" cy="-111" r="13"/><circle cx="16" cy="-104" r="10"/><circle cx="-8" cy="-97" r="15"/><circle cx="3" cy="-101" r="15"/></g>'
+ +'<ellipse cx="10" cy="-112" rx="8" ry="5" fill="#ffd93b" transform="rotate(-24 10 -112)"/><ellipse cx="24" cy="-112" rx="8" ry="5" fill="#ffd93b" transform="rotate(24 24 -112)"/>'
+ +'<ellipse cx="12" cy="-95" rx="3.8" ry="4.8" fill="#fff"/><circle cx="13.2" cy="-95" r="2.3" fill="#2b1608"/><circle cx="14" cy="-96.6" r="0.9" fill="#fff"/>'
+ +'<circle cx="12" cy="-84" r="4.6" fill="rgba(255,130,150,.65)"/><path d="M14 -83 Q18 -79 21 -84" fill="none" stroke="#7a2d1d" stroke-width="2"/></g>'
+ +'<text x="430" y="146" font-size="34">🐢</text><text x="58" y="146" font-size="30">🌸</text></svg></div>';
+ ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Vire o celular de lado 📱 e inicie a aventura!')+'<br>São <b>20 fases</b>, cada vez mais difíceis, com música diferente em cada uma!<br>Ande com as setinhas, pule girando em parafuso 🌀 e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: alguns <b>atiram bolinhas</b>! 🎯<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>Caixinhas <b>?</b> têm poderes incríveis: 🪽 asas · 🌟 invencível · 🧲 ímã · 🌈 ponte arco-íris · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
+ $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});
 }
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
 function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;particulas=[];avisos=[];
- invencivel=90;camF=0;golpeT=golpeCD=dashT=dashCD=giroT=0;estado='jogando';atualizarHUD();if(AC)iniciarMusica();}
-function novoJogo(){estrelasTotal=0;vidas=3;poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;escudo=false;comecarFase(0);}
+ invencivel=90;camF=0;golpeT=golpeCD=dashT=dashCD=giroT=0;raios=[];estado='jogando';$('sairBtn').style.display='';atualizarHUD();if(AC)iniciarMusica();}
+function novoJogo(){estrelasTotal=0;vidas=3;poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;arcoIris=bolha=gelo=capa=triplo=0;escudo=false;comecarFase(0);}
 function aviso(txt,cor){avisos.push({txt,cor:cor||'#fff',t:150});}
 function explodir(x,y,cor,qtd){qtd=Math.min(qtd||10,18);if(particulas.length>110)return;for(let i=0;i<qtd;i++){const a=Math.random()*6.28,v=1+Math.random()*3.4;
  particulas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.4,t:34+Math.random()*22,cor,rr:2+Math.random()*3.4});}}
@@ -260,14 +298,24 @@ function aplicarPremio(tipo){
  if(tipo==='asas'){asas=25*60;aviso('🪽 ASAS! Pule duas vezes por 25 segundos!','#e3c8ff');}
  if(tipo==='velocidade'){velPoder=20*60;aviso('💨 RAPIDINHA! Corre mais rápido por 20 segundos!','#a7f3d0');}
  if(tipo==='tempo'){tempoPoder=15*60;aviso('⏳ TEMPO LENTO! Bichinhos devagar por 15 segundos!','#fde68a');}
- sfx.poder();explodir(px,py-40,'#ff8fab',30);atualizarHUD();}
+ if(tipo==='arcoiris'){arcoIris=18*60;aviso('🌈 PONTE ARCO-ÍRIS! Atravesse os buracos por 18 segundos!','#ff8fab');}
+ if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 BOLHA FLUTUANTE! Aperte PULAR no ar para subir!','#8ecbff');}
+ if(tipo==='gelo'){gelo=8*60;sfx.congelar();aviso('❄️ GELO! Bichinhos congelados por 8 segundos!','#b8f1ff');}
+ if(tipo==='capa'){capa=25*60;aviso('🪂 CAPA PLANADORA! Segure PULAR caindo para planar!','#c39bff');}
+ if(tipo==='triplo'){triplo=25*60;aviso('🦘 PULO TRIPLO por 25 segundos!','#7bf1a8');}
+ if(tipo==='raio'){sfx.raio();aviso('⚡ RAIO! Bichinhos por perto derrotados!','#ffe66d');
+  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
+   const by=(b.tipo==='passarinho'||b.tipo==='abelha'||b.tipo==='morcego')?b.baseY:b.py-16;
+   raios.push({x1:px,y1:py-46,x2:b.x,y2:by,t:20});derrotar(b);});
+  explodir(px,py-34,'#ffe66d',26);}
+ sfx.poder();explodir(px,py-32,'#ff8fab',30);atualizarHUD();}
 function perderVida(){if(invencivel>0||invPoder>0)return;
  if(escudo){escudo=false;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte){poderForte=false;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
- vidas--;sfx.machucar();explodir(px,py-40,'#ff5d5d',22);atualizarHUD();
+ vidas--;sfx.machucar();explodir(px,py-32,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){mostrarOverlay('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas. Não desiste!','Jogar de novo ▶️',novoJogo);}
  else{px=Math.max(60,cam+80);py=-120;vy=0;invencivel=130;}}
-function completarFase(){sfx.fase();explodir(px,py-60,'#ffd93b',46);explodir(px+40,py-90,'#ff8fab',36);
+function completarFase(){sfx.fase();explodir(px,py-46,'#ffd93b',46);explodir(px+40,py-70,'#ff8fab',36);
  if(faseAtual>=19){sfx.vitoria();
   mostrarOverlay('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉','Jogar de novo ▶️',novoJogo);}
  else mostrarOverlay('🎉 Fase '+(faseAtual+1)+' completa!','Muito bem! Agora vem a fase '+(faseAtual+2)+': '+TEMAS[faseAtual+1].nome,'Continuar ➡️',()=>comecarFase(faseAtual+1));}
@@ -276,14 +324,17 @@ function segurar(id,k){const b=$(id);
  b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();teclas[k]=true;});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>teclas[k]=false));}
 segurar('btnEsq','l');segurar('btnDir','r');
-$('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();pular();});
+$('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=true;pular();});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
 $('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();dash();});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='ArrowRight')teclas.r=true;
- if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();pular();}
+ if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();teclas.pulo=true;if(!e.repeat)pular();}
  if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();});
-addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
 function pular(){initAudio();if(estado!=='jogando')return;
  if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;giroT=34;sfx.pulo();sfx.giro();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
+ else if(bolha>0){vy=-7.2;giroT=Math.max(giroT,18);sfx.bolha();explodir(px,CHAO()+py-24,'#b8f1ff',10);}
+ else if(triplo>0&&pulos<3){vy=-12.2;pulos++;giroT=34;sfx.pulo2();sfx.giro();explodir(px,CHAO()+py,'#7bf1a8',14);}
  else if(asas>0&&pulos<2){vy=-12.4;pulos=2;giroT=34;sfx.pulo2();sfx.giro();explodir(px,CHAO()+py,'#e3c8ff',14);}}
 function matarBicho(b){if(b.morto)return;b.morto=true;b.morteT=58;b.morteY=0;b.rot=0;b.esmagado=58;
  sfx.morte();const by=b.tipo==='passarinho'||b.tipo==='abelha'||b.tipo==='morcego'?b.baseY:b.py-16;
@@ -291,7 +342,7 @@ function matarBicho(b){if(b.morto)return;b.morto=true;b.morteT=58;b.morteY=0;b.r
  ganharEstrela(b.x,CHAO()+by-24);}
 function dash(){initAudio();if(estado!=='jogando'||dashCD>0)return;
  dashT=15;dashCD=42;dashDir=olhando;giroT=Math.max(giroT,15);sfx.dash();
- explodir(px,CHAO()+py-42,'#a5f3fc',14);}
+ explodir(px,CHAO()+py-32,'#a5f3fc',14);}
 function derrotar(b){if(b.hp>1){if(b.flash>0)return;b.hp--;b.flash=36;sfx.caixa();aviso('🤖 O robôzinho aguentou! De novo!','#cbd5e1');}
  else matarBicho(b);}
 /* ============ DESENHO: PERSONAGEM DE PERFIL DETALHADA ============ */
@@ -304,7 +355,7 @@ function desenharEster(c,sx,sy){
   for(let i=1;i<=3;i++){c.beginPath();c.ellipse(-dashDir*i*22,-44,17,34,0,0,6.29);c.fill();}
   c.globalAlpha=1;}
  if(giroT>0&&!noChao){c.translate(0,-44);c.rotate((34-giroT)/34*Math.PI*4*olhando);c.translate(0,44);}
- c.scale(olhando,1); // so vira de lado, nunca cresce
+ c.scale(olhando*0.72,0.72); // personagem menor; tamanho sempre o mesmo, nunca cresce
  if(invencivel>0&&Math.floor(animT/4)%2===0)c.globalAlpha=0.35;
  if(poderForte){c.strokeStyle='rgba(255,120,170,.9)';c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.2)*2,0,6.29);c.stroke();}
  if(invPoder>0){const cores=['#ff5d5d','#ffb84d','#ffe66d','#7bf1a8','#6bcbff','#c39bff'];
@@ -313,6 +364,10 @@ function desenharEster(c,sx,sy){
   c.fillStyle='rgba(140,220,255,.14)';c.fill();}
  if(asas>0){const bate=Math.sin(animT*0.5)*0.5;c.fillStyle='rgba(255,255,255,.92)';
   c.save();c.translate(-12,-58);c.rotate(-0.5-bate);c.beginPath();c.ellipse(-16,0,20,8,-0.4,0,6.29);c.fill();c.restore();}
+ if(capa>0){const ond=Math.sin(animT*0.24)*5;c.fillStyle='#7c3aed';c.beginPath();
+  c.moveTo(-4,-70);c.quadraticCurveTo(-38,-62+ond,-46,-28+ond);c.quadraticCurveTo(-24,-38,-10,-30);
+  c.quadraticCurveTo(-14,-52,-4,-70);c.fill();c.fillStyle='#a78bfa';c.beginPath();
+  c.moveTo(-6,-68);c.quadraticCurveTo(-30,-60+ond,-38,-34+ond);c.quadraticCurveTo(-20,-42,-11,-34);c.fill();}
  const pele='#9c5a33',peleLuz='#b06c3e';
  // pernas (atrás e frente) com sapatinhos
  const perna=(desl,cor)=>{c.strokeStyle=cor;c.lineWidth=9;c.lineCap='round';c.beginPath();
@@ -369,15 +424,17 @@ function desenharEster(c,sx,sy){
  c.beginPath();c.ellipse(-8,0,8,5,-0.5,0,6.29);c.fill();
  c.beginPath();c.ellipse(8,0,8,5,0.5,0,6.29);c.fill();
  c.fillStyle='#f59e0b';c.beginPath();c.arc(0,0,4,0,6.29);c.fill();c.restore();
- // OLHO grande e bem visivel, desenhado por cima do cabelo
- c.fillStyle='#fff';c.beginPath();c.ellipse(11,hy-3,5.6,6.8,0,0,6.29);c.fill();
- c.fillStyle='#3b1d0d';c.beginPath();c.arc(12.6,hy-3,3.6,0,6.29);c.fill();
- c.fillStyle='#120a05';c.beginPath();c.arc(13.2,hy-3,1.9,0,6.29);c.fill();
- c.fillStyle='#fff';c.beginPath();c.arc(14.2,hy-5,1.5,0,6.29);c.fill();
- c.beginPath();c.arc(11.4,hy-0.6,0.9,0,6.29);c.fill();
- c.strokeStyle='#1d1007';c.lineWidth=2;c.lineCap='round';
- c.beginPath();c.arc(11,hy-3.6,6.2,Math.PI*1.08,Math.PI*1.92);c.stroke();
- [[16.4,-5.6],[14.8,-7.4]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+3);c.lineTo(p[0]+2.6,hy+p[1]);c.stroke();}); // cilios
+ // olho proporcional (menor), visivel por cima do cabelo
+ c.fillStyle='#fff';c.beginPath();c.ellipse(11,hy-3,4.1,5.0,0,0,6.29);c.fill();
+ c.fillStyle='#3b1d0d';c.beginPath();c.arc(12.2,hy-3,2.6,0,6.29);c.fill();
+ c.fillStyle='#120a05';c.beginPath();c.arc(12.7,hy-3,1.4,0,6.29);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(13.5,hy-4.5,1.1,0,6.29);c.fill();
+ c.strokeStyle='#1d1007';c.lineWidth=1.7;c.lineCap='round';
+ c.beginPath();c.arc(11,hy-3.4,4.6,Math.PI*1.08,Math.PI*1.92);c.stroke();
+ [[15.2,-5.2],[13.8,-6.8]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+2.4);c.lineTo(p[0]+2.2,hy+p[1]);c.stroke();}); // cilios
+ if(bolha>0){c.strokeStyle='rgba(150,225,255,.95)';c.lineWidth=3.4;c.beginPath();c.arc(2,-56,58+Math.sin(animT*0.16)*2.4,0,6.29);c.stroke();
+  c.fillStyle='rgba(150,225,255,.13)';c.fill();
+  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.beginPath();c.arc(-16,-78,22,Math.PI*1.05,Math.PI*1.45);c.stroke();}
  c.restore();
 }
 /* ============ BICHINHOS DETALHADOS ============ */
@@ -480,6 +537,22 @@ function desenharBicho(c,b,sx,tema){
   c.strokeStyle='#475569';c.lineWidth=3;c.beginPath();c.moveTo(0,-50);c.lineTo(0,-62);c.stroke();
   c.fillStyle='#ff5d5d';c.beginPath();c.arc(0,-65,4.6,0,6.29);c.fill();
   c.fillStyle='#ffd93b';c.beginPath();c.arc(0,-20,5.4,0,6.29);c.fill();
+ }else if(b.tipo==='plantinha'){
+  // vasinho
+  c.fillStyle='#c05621';c.beginPath();c.moveTo(-17,-16);c.lineTo(17,-16);c.lineTo(12,0);c.lineTo(-12,0);c.closePath();c.fill();
+  c.fillStyle='#dd6b20';c.fillRect(-19,-21,38,7);
+  c.strokeStyle='#2f9e5f';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(0,-18);c.quadraticCurveTo(-3,-34,0,-46);c.stroke();
+  c.fillStyle='#35c759';c.beginPath();c.ellipse(-13,-30,13,6,-0.6,0,6.29);c.fill();
+  c.beginPath();c.ellipse(13,-34,13,6,0.6,0,6.29);c.fill();
+  const mirando=b.tiroCD<30&&gelo<=0;
+  c.fillStyle='#57cc5e';c.beginPath();c.arc(2,-58,19,0,6.29);c.fill();
+  c.fillStyle='#e84393';[[-8,-68],[8,-72],[13,-56]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],3.6,0,6.29);c.fill();});
+  // boquinha/tubo que cospe bolinha, abre quando vai atirar (aviso)
+  c.fillStyle='#1f6b2a';c.beginPath();c.ellipse(19,-56,mirando?9:6,mirando?8:4.6,0,0,6.29);c.fill();
+  c.fillStyle='#7bf1a8';c.beginPath();c.ellipse(20,-56,mirando?5.4:3.4,mirando?4.8:2.6,0,0,6.29);c.fill();
+  c.fillStyle='#123';c.beginPath();c.arc(7,-64,2.8,0,6.29);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(8,-65.2,1.1,0,6.29);c.fill();
+  if(mirando){c.fillStyle='#dc2626';c.font='900 26px system-ui';c.textAlign='center';c.fillText('!',2,-86);}
  }else{ // passarinho
   const asa=Math.sin(animT*0.55+b.fase)*0.85;
   c.fillStyle='#6bcbff';c.beginPath();c.ellipse(0,-16,22,15,0,0,6.29);c.fill();
@@ -492,6 +565,10 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#fff';c.beginPath();c.arc(13,-22.2,1.1,0,6.29);c.fill();
   c.fillStyle='rgba(255,130,150,.55)';c.beginPath();c.arc(10,-13,4.4,0,6.29);c.fill();
  }
+ if(gelo>0){c.fillStyle='rgba(150,225,255,.38)';c.beginPath();c.roundRect(-30,-82,62,84,16);c.fill();
+  c.strokeStyle='rgba(220,250,255,.95)';c.lineWidth=3;c.stroke();
+  c.fillStyle='#fff';c.font='22px system-ui';c.textAlign='center';c.fillText('❄️',0,-58);}
+ if((b.tipo==='robo')&&b.tiroCD<30&&gelo<=0){c.fillStyle='#dc2626';c.font='900 26px system-ui';c.textAlign='center';c.fillText('!',0,-84);}
  c.restore();
 }
 function desenharCaixa(c,ca,sx){
@@ -510,7 +587,7 @@ function desenharCaixa(c,ca,sx){
  [[-18,-18],[18,-18],[-18,18],[18,18]].forEach(p=>{c.fillStyle='#92400e';c.beginPath();c.arc(p[0],p[1],2.6,0,6.29);c.fill();});
  c.restore();
 }
-const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳'};
+const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳',arcoiris:'🌈',bolha:'🫧',raio:'⚡',gelo:'❄️',capa:'🪂',triplo:'🦘'};
 function desenharItem(c,it,sx){
  const sy=CHAO()+it.y+Math.sin(animT*0.12+it.x)*5;
  c.save();c.translate(sx,sy);
@@ -605,9 +682,11 @@ function atualizar(){
  const chaoY=CHAO();
  const vel=velPoder>0?6.4:4.6;vx=teclas.l?-vel:teclas.r?vel:0;
  if(dashCD>0)dashCD--;if(giroT>0)giroT--;
- if(dashT>0){dashT--;vx=dashDir*13.5;vy=0;explodir(px,CHAO()+py-42,'#a5f3fc',2);}
+ if(dashT>0){dashT--;vx=dashDir*13.5;vy=0;explodir(px,CHAO()+py-32,'#a5f3fc',2);}
  if(vx)olhando=vx>0?1:-1;
- vy=Math.min(vy+0.62,16);px+=vx;py+=vy;
+ vy=Math.min(vy+(bolha>0?0.30:0.62),bolha>0?3.2:16);
+ if(capa>0&&!noChao&&teclas.pulo&&vy>2.8){vy=2.8;vx+=olhando*1.1;}
+ px+=vx;py+=vy;
  px=Math.max(24,px);
  const antes=noChao;noChao=false;
  fase.plats.forEach(p=>{
@@ -615,22 +694,23 @@ function atualizar(){
   if(px+18>p.x&&px-18<p.x+p.w){
    const peY=chaoY+py;
    if(vy>=0&&peY>=topo-4&&peY<=topo+26){py=p.y;vy=0;noChao=true;pulos=0;}
-   else if(vy<0&&!p.chao&&peY-96<topo+22&&peY-96>topo-8){vy=1;}
+   else if(vy<0&&!p.chao&&peY-70<topo+22&&peY-70>topo-8){vy=1;}
   }});
+ if(arcoIris>0&&vy>=0&&py>=-8&&py<70){py=0;vy=0;noChao=true;pulos=0;} // ponte arco-iris sobre buracos
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  if(py>190){perderVida();if(estado==='jogando'){px=Math.max(60,cam+90);py=-140;vy=0;}}
  // caixas ?
  fase.caixas.forEach(ca=>{if(ca.bump>0)ca.bump--;
-  if(!ca.usada&&Math.abs(px-ca.x)<40&&vy<0&&Math.abs((chaoY+py-96)-(chaoY+ca.y+24))<30){
+  if(!ca.usada&&Math.abs(px-ca.x)<40&&vy<0&&Math.abs((chaoY+py-70)-(chaoY+ca.y+24))<34){
    ca.usada=true;ca.bump=12;sfx.caixa();
    fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}});
  fase.itens=fase.itens.filter(it=>{it.t++;it.x+=it.vx;
   if(it.t>26)it.y+=Math.sin(it.t*0.08)*0.6;
-  if(Math.abs(px-it.x)<44&&Math.abs((py-44)-it.y)<58){aplicarPremio(it.tipo);return false;}
+  if(Math.abs(px-it.x)<44&&Math.abs((py-34)-it.y)<54){aplicarPremio(it.tipo);return false;}
   return it.t<60*22;});
  // estrelas (+ímã)
  fase.estrelas.forEach(s=>{if(s.pego)return;
-  const dx=px-s.x,dy=(py-44)-s.y,dist=Math.hypot(dx,dy);
+  const dx=px-s.x,dy=(py-34)-s.y,dist=Math.hypot(dx,dy);
   if(ima>0&&dist<230&&dist>4){s.x+=dx/dist*6.4;s.y+=dy/dist*6.4;}
   if(dist<46){s.pego=true;ganharEstrela(s.x,chaoY+s.y);}});
  // bichinhos
@@ -639,16 +719,30 @@ function atualizar(){
   if(Math.abs(b.x-px)>900)return;
   if(b.flash>0)b.flash--;
   const lento=tempoPoder>0?0.42:1;
-  if(b.tipo==='abelha'&&Math.abs(px-b.x)<330){ // persegue devagar
+  if(gelo>0){/* congelado: nao anda nem atira */}
+  else if(b.tipo==='plantinha'){b.dir=px>b.x?1:-1;}
+  else if(b.tipo==='abelha'&&Math.abs(px-b.x)<330){ // persegue devagar
    b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
-   b.baseY+=(((py-70)-b.baseY)*0.012)*lento;b.baseY=Math.max(-280,Math.min(-46,b.baseY));}
+   b.baseY+=(((py-54)-b.baseY)*0.012)*lento;b.baseY=Math.max(-280,Math.min(-46,b.baseY));}
   else{b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;}
-  if(b.tipo==='sapo'){if(b.py===0&&Math.random()<0.012)b.vy=-8.6;
+  if(b.tipo==='sapo'&&gelo<=0){if(b.py===0&&Math.random()<0.012)b.vy=-8.6;
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;}}
+  // inimigos que ATIRAM (plantinha e robo), com aviso antes (boca aberta / !)
+  if((b.tipo==='plantinha'||b.tipo==='robo')&&gelo<=0){
+   const distT=Math.abs(px-b.x);
+   if(distT<580&&distT>80){b.tiroCD-=tempoPoder>0?0.45:1;
+    if(b.tiroCD<=0){const dif=faseAtual/19;
+     const ox=b.x+(px>b.x?24:-24),oy=b.tipo==='plantinha'?-56:-36;
+     const tx=px,ty=py-32,dd=Math.max(60,Math.hypot(tx-ox,ty-oy));
+     const velT=3.1+dif*1.9;
+     fase.tiros.push({x:ox,y:oy,vx:(tx-ox)/dd*velT,vy:(ty-oy)/dd*velT,t:0,cor:b.tipo==='plantinha'?'#7bf1a8':'#22d3ee'});
+     sfx.tiro();b.tiroCD=Math.max(105,215-faseAtual*6)+Math.random()*70;}}
+   else if(b.tiroCD<42)b.tiroCD=42;
+  }
   const voador=b.tipo==='passarinho'||b.tipo==='abelha'||b.tipo==='morcego';
   const by=voador?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
-  if(Math.abs(px-b.x)<44&&Math.abs((py-36)-by)<56){
-   const pisando=vy>1.2&&py-44<by+10;
+  if(Math.abs(px-b.x)<44&&Math.abs((py-28)-by)<50){
+   const pisando=vy>1.2&&py-34<by+10;
    if(dashT>0||(giroT>0&&!noChao)){derrotar(b);} // dash e parafuso derrotam ao encostar
    else if(invPoder>0){matarBicho(b);}
    else if(pisando&&b.tipo==='ourico'){perderVida();vy=-9;aviso('🦔 Ouriço tem espinhos! Use o DASH 💨','#fca5a5');}
@@ -656,9 +750,17 @@ function atualizar(){
     else{vy=-10.4;noChao=false;sfx.pisar();matarBicho(b);}}
    else perderVida();
   }});
+ fase.tiros=fase.tiros.filter(t=>{t.t++;t.x+=t.vx;t.y+=t.vy;
+  if(t.t>60*4||t.y>80)return false;
+  if(Math.abs(px-t.x)<26&&Math.abs((py-32)-t.y)<40){
+   explodir(t.x,CHAO()+t.y,t.cor,12);
+   if(dashT>0||invPoder>0||invencivel>0)return false;
+   perderVida();return false;}
+  return true;});
  if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
+ if(arcoIris>0)arcoIris--;if(bolha>0)bolha--;if(gelo>0)gelo--;if(capa>0)capa--;if(triplo>0)triplo--;
  if(invencivel>0)invencivel--;
- if((puloAlto===0||invPoder===0||ima===0||asas===0)&&animT%30===0)atualizarHUD();
+ if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
  camF+=(camAlvo-camF)*0.16;if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
  // ambiente
@@ -705,6 +807,23 @@ function desenhar(){
   if(sx>-50&&sx<W+50)desenharEstrela(c,sx,Math.round(chaoY+s.y+Math.sin(animT*0.09+s.fase)*4.4),1);});
  fase.itens.forEach(it=>{const sx=Math.round(it.x-cam);if(sx>-70&&sx<W+70)desenharItem(c,it,sx);});
  fase.bichos.forEach(b=>{const sx=Math.round(b.x-cam);if(sx>-80&&sx<W+80)desenharBicho(c,b,sx,tema);});
+ if(arcoIris>0&&estado==='jogando'){const ex=Math.round(px-cam),ey=chaoY+4;
+  ['#ff5d5d','#ffb84d','#ffe66d','#7bf1a8','#6bcbff','#c39bff'].forEach((cor,i)=>{
+   c.strokeStyle=cor;c.lineWidth=6;c.lineCap='round';c.beginPath();
+   c.moveTo(ex-210,ey-i*6);c.quadraticCurveTo(ex,ey-34-i*6,ex+210,ey-i*6);c.stroke();});}
+ fase.tiros.forEach(t=>{const sx=Math.round(t.x-cam);if(sx<-40||sx>W+40)return;
+  const sy=Math.round(chaoY+t.y);
+  c.fillStyle=t.cor;c.beginPath();c.arc(sx,sy,10,0,6.29);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(sx-3,sy-3,3.6,0,6.29);c.fill();
+  c.strokeStyle=t.cor;c.lineWidth=4;c.lineCap='round';c.beginPath();
+  c.moveTo(sx-t.vx*4,sy-t.vy*4);c.lineTo(sx,sy);c.stroke();});
+ raios=raios.filter(r=>r.t>0);
+ raios.forEach(r=>{r.t--;c.strokeStyle='#ffe66d';c.lineWidth=5;c.lineJoin='round';c.beginPath();
+  const x1=Math.round(r.x1-cam),y1=chaoY+r.y1,x2=Math.round(r.x2-cam),y2=chaoY+r.y2;
+  c.moveTo(x1,y1);
+  for(let i=1;i<5;i++){const f=i/5;c.lineTo(Math.round(x1+(x2-x1)*f+(i%2?16:-16)),Math.round(y1+(y2-y1)*f));}
+  c.lineTo(x2,y2);c.stroke();
+  c.strokeStyle='#fff';c.lineWidth=2;c.stroke();});
  desenharEster(c,Math.round(px-cam),Math.round(chaoY+py));
  // partículas
  particulas=particulas.filter(p=>p.t>0);
@@ -729,8 +848,6 @@ function loop(t){requestAnimationFrame(loop);
  if(passos===4)acum=0;
  desenhar();}
 fase=gerarFase(0);atualizarHUD();
-mostrarOverlay('🌟 Aventura da Ester 🌟',
- 'Vire o celular de lado 📱 e toque em Jogar! São <b>20 fases</b>, cada vez mais difíceis!<br>Ande com as setinhas, pule, use o botão <b>💨 DASH</b> para atravessar os bichinhos (o ouriço 🦔 só com dash ou parafuso!) e pule girando em parafuso 🌀 para derrotar quem encostar!, pegue as estrelas ⭐ e chegue na bandeira 🚩<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>Caixinhas <b>?</b> têm poderes: 🌸 força · 👟 pulo alto · 🌟 invencível · 🧲 ímã · 🛡️ escudo · 🪽 asas · 💨 rapidinha · ⏳ tempo lento · ❤️ vida',
- 'Jogar ▶️',novoJogo);
+mostrarInicio();
 requestAnimationFrame(loop);
 </script></body></html>
