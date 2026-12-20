@@ -450,18 +450,18 @@ function gerarFase(n){
   const larg=(560+r()*480-dif*140)+(respiro?150:0);
   plats.push({x:x,y:0,w:larg,chao:true});
   // plataforma flutuante alta com fileira de estrelas
-  const px=x+80+r()*(larg-320),py=-132-r()*(16+dif*8); // plataforma flutuante alta: personagem maior nao bate a cabeca andando embaixo; pulo sobe ~170px
+  const px=x+80+r()*(larg-320),py=-104-r()*(14+dif*8); // plataforma flutuante: personagem menor nao bate a cabeca andando embaixo; pulo alcanca
   if(r()<0.58){ // plataforma flutuante so as vezes: cenario limpo, sem empilhar
    plats.push({x:px,y:py,w:190,chao:false});
    for(let i=0;i<3;i++)estrelas.push({x:px+34+i*61,y:py-34,pego:false,fase:r()*6}); // 3 em cima da plataforma flutuante
    if(r()<0.30){ // segundo degrau raro e DESLOCADO de lado, nunca em cima da outra
     const px2=Math.max(x+30,Math.min(px+(r()<0.5?-205:225),x+larg-180));
-    plats.push({x:px2,y:py-88-r()*18,w:150,chao:false});
-    for(let i=0;i<2;i++)estrelas.push({x:px2+36+i*72,y:py-140,pego:false,fase:r()*6});}}
+    plats.push({x:px2,y:py-62-r()*14,w:150,chao:false});
+    for(let i=0;i<2;i++)estrelas.push({x:px2+36+i*72,y:py-96,pego:false,fase:r()*6});}}
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
-   if(!bloqueada){const deEstrelas=r()<0.85;caixas.push({x:cx,y:-146,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}} // maioria so estrelas (ate 10); poder bem raro, para nao ficar facil
+   if(!bloqueada){const deEstrelas=r()<0.85;caixas.push({x:cx,y:-98,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}} // maioria so estrelas (ate 10); poder bem raro, para nao ficar facil
   // estrelas no chão (poucas: era exagerado; so em trechos alternados)
   if(seg%3===0)for(let i=0;i<2;i++)estrelas.push({x:x+larg*0.35+i*larg*0.3,y:-44,pego:false,fase:r()*6}); // bem poucas no chao: estrela boa fica em cima de plataforma
   if(respiro){ // RESPIRO: area calma com estrelas apos trecho dificil, sem inimigo
@@ -473,10 +473,10 @@ function gerarFase(n){
    ultimaRotaAlta=seg;
    const rx=x+larg*0.18;
    desafios.push({tipo:'rotaAlta',x:rx-46,y:0,w:60,fase:r()*6.28});
-   [[0,-152,122],[152,-214,106],[298,-276,94]].forEach(dg=>{
+   [[0,-104,122],[152,-166,106],[298,-228,94]].forEach(dg=>{
     plats.push({x:rx+dg[0],y:dg[1],w:dg[2],chao:false,tipo:'rotaAlta',baseX:rx+dg[0],baseY:dg[1],dx:0,dy:0});
     for(let i=0;i<2;i++)estrelas.push({x:rx+dg[0]+30+i*(dg[2]-60),y:dg[1]-34,pego:false,fase:r()*6});});
-   itensBonus.push({x:rx+345,y:-348,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+   itensBonus.push({x:rx+345,y:-300,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
   }
   // DESAFIOS como antes (sem as mecanicas novas de progressao):
   // plataforma movel, espinhos, bloco que cai, serra, lava/agua, cano,
@@ -505,15 +505,15 @@ function gerarFase(n){
    const estrelasPlat=(ax,ay,aw,qtd)=>{for(let i=0;i<(qtd||4);i++)estrelas.push({x:ax+20+i*((aw-40)/Math.max(1,(qtd||4)-1)),y:ay-34,pego:false,fase:r()*6});};
    if(td==='movel'||td==='cai'||td==='precisao'){
     const aw=(td==='precisao'?92:150)+largMec;
-    addPlat(dx-aw/2,td==='precisao'?-174:-146,aw,td,
+    addPlat(dx-aw/2,td==='precisao'?-132:-104,aw,td,
      {amp:td==='movel'?(90+dif*70)*[0.6,1,1.15][nivelMec]:0,vel:(0.012+dif*0.014)*velMec,fase:r()*6.28,estado:0,timer:0,vy:0,
       tempoCai:[86,62,42][nivelMec],ensino:nivelMec===0});
-    estrelasPlat(dx-aw/2,td==='precisao'?-174:-146,aw,2);
+    estrelasPlat(dx-aw/2,td==='precisao'?-132:-104,aw,2);
    }else if(td==='escada'){
     for(let i=0;i<4;i++){addPlat(dx-128+i*64,-46-i*46,64,'bloco');
      if(i%2===1)estrelas.push({x:dx-96+i*64,y:-84-i*46,pego:false,fase:r()*6});}
    }else if(td==='movelV'){
-    addPlat(dx-70-largMec/2,-152,140+largMec,'movelV',{ampY:(52+dif*28)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
+    addPlat(dx-70-largMec/2,-110,140+largMec,'movelV',{ampY:(52+dif*28)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
     estrelasPlat(dx-70,-204,140,2);
    }else{
     desafios.push({tipo:td,x:dx,y:0,w:td==='laser'?34:(110+dif*55)*perigoMec,fase:r()*6.28,dir:1,ensino:nivelMec===0});
@@ -609,7 +609,7 @@ function gerarFase(n){
      hp:({lesma:2,plantinha:2,maguinho:2,besouro:3,esqueleto:2,robo:3}[tipo]||1),flash:0,vy:0,
      py:nuvemMeio[1],pyBase:nuvemMeio[1],nuvemBonus:true,tiroCD:140,espadaCD:0,espadaT:0,espadaFase:0,dashCD:90});
    }else if(novidadeNuvem===3){ // caixinha ? para cabecear de cima da nuvem
-    caixas.push({x:nuvemMeio[0]+nuvemMeio[2]/2,y:nuvemMeio[1]-152,usada:false,
+    caixas.push({x:nuvemMeio[0]+nuvemMeio[2]/2,y:nuvemMeio[1]-104,usada:false,
      nuvemBonus:true,premio:'estrelas',restantes:10,bump:0});
    }else if(novidadeNuvem===4){guardiaoNuvem(-150);guardiaoNuvem(150);
    }else{guardiaoNuvem(0); // guardiao + estrelas em volta do premio
@@ -986,8 +986,8 @@ let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
 /* Trancinhas com fisica (Verlet): balancam com atraso/inercia ao correr, pular e dar dash */
-const TRANCAS_DEF=[[-13,-132,3],[-16,-120,3],[-15,-108,2],[-7,-142,4],[2,-145,4],[10,-140,3]]; // raizes na cabeca maior // trancinhas curtinhas, ate a metade do pescoco
-const TRANCA_SEG=8;
+const TRANCAS_DEF=[[-7,-66,3],[-8,-60,3],[-8,-54,2],[-4,-71,4],[1,-73,4],[5,-70,3]]; // raizes na cabeca (personagem metade) // trancinhas curtinhas, ate a metade do pescoco
+const TRANCA_SEG=4;
 let trancas=[];
 function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map(d=>{
  const ax=px+olhando*d[0],ay=chaoY+py+d[1],pts=[];
@@ -1020,14 +1020,14 @@ function desenharTrancas(c){
  trancas.forEach((tr,ti)=>{
   const pts=tr.pts.map(p=>({x:Math.round(p.x-cam),y:Math.round(p.y)}));
   for(let i=1;i<pts.length;i++){const f=i/(pts.length-1);
-   c.strokeStyle=i%2?'#2b1a0c':'#1d1007';c.lineWidth=8.6-f*3.6;
-   const ddx=pts[i].x-pts[i-1].x,ddy=pts[i].y-pts[i-1].y,dd=Math.hypot(ddx,ddy)||1,lim=Math.min(1,22/dd);
+   c.strokeStyle=i%2?'#2b1a0c':'#1d1007';c.lineWidth=4.3-f*1.8;
+   const ddx=pts[i].x-pts[i-1].x,ddy=pts[i].y-pts[i-1].y,dd=Math.hypot(ddx,ddy)||1,lim=Math.min(1,11/dd);
    c.beginPath();c.moveTo(pts[i-1].x,pts[i-1].y);c.lineTo(pts[i-1].x+ddx*lim,pts[i-1].y+ddy*lim);c.stroke();}
   pts.forEach((p,i)=>{if(i===0)return;const f=i/(pts.length-1);
-   c.fillStyle=i%2?'#38220f':'#241207';c.beginPath();c.arc(p.x,p.y,5.2-f*2.1,0,6.29);c.fill();
-   c.fillStyle='rgba(255,210,160,.35)';c.beginPath();c.arc(p.x-1.7,p.y-1.9,1.8,0,6.29);c.fill();});
+   c.fillStyle=i%2?'#38220f':'#241207';c.beginPath();c.arc(p.x,p.y,2.6-f*1.05,0,6.29);c.fill();
+   c.fillStyle='rgba(255,210,160,.35)';c.beginPath();c.arc(p.x-0.9,p.y-1,0.9,0,6.29);c.fill();});
   const ponta=pts[pts.length-1]; // micanga colorida na pontinha da tranca
-  c.fillStyle=micangas[ti%6];c.beginPath();c.arc(ponta.x,ponta.y+3.2,4.6,0,6.29);c.fill();
+  c.fillStyle=micangas[ti%6];c.beginPath();c.arc(ponta.x,ponta.y+1.6,2.3,0,6.29);c.fill();
   c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(ponta.x-1.3,ponta.y+1.6,1.3,0,6.29);c.fill();});
  c.restore();}
 const $=id=>document.getElementById(id);
@@ -1166,7 +1166,7 @@ function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate
  if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
   fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
    const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
-   raios.push({x1:px,y1:py-78,x2:b.x,y2:by,t:20});derrotar(b);});
+   raios.push({x1:px,y1:py-39,x2:b.x,y2:by,t:20});derrotar(b);});
   explodir(px,py-62,'#ffe66d',26);}
  if(tipo==='varinha'){aviso('🪄 Varinha mágica','#f0abfc');
   fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>350)return;
@@ -1268,7 +1268,7 @@ function verificarCanoAutomatico(){ // canos sem botao: SO entra/sai pisando EM 
 function atualizarCameraY(chaoY,suavidade){ // camera vertical: na superficie quase nao acompanha para baixo; so no subterraneo desce junto
  const noSubsolo=((fase&&fase.subsolos)||[]).some(sb=>px>sb.x&&px<sb.x+sb.w&&py>20); // so dentro do tunel; cair em buraco na superficie nao conta
  const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
- if(pesTela<H*0.50)camYAlvo=camYF+(H*0.50-pesTela); // personagem maior: camera sobe antes para a cabeca nao sair da tela
+ if(pesTela<H*0.44)camYAlvo=camYF+(H*0.44-pesTela); // personagem menor: camera sobe so o necessario
  else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
  camYAlvo=Math.max(noSubsolo?-380:-70,Math.min(400,camYAlvo)); // superficie: no maximo 70px para baixo
  camYF+=(camYAlvo-camYF)*suavidade;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);}
@@ -1314,13 +1314,13 @@ function desenharEster(c,sx,sy){
  // PERSONAGEM MAIOR E BEM DESENHADA (inspirada no tamanho/detalhe dos
  // jogos de plataforma coloridos das imagens, arte original): adolescente
  // moreninha, trancinhas curtas, coroinha prateada, vestidinho branco e
- // cinturinha. Altura visual ~150px, ocupando boa parte da tela.
+ // cinturinha. Altura visual ~75px (metade do tamanho anterior, a pedido).
  // Tamanho SEMPRE o mesmo, em qualquer poder/estado.
  const andando=noChao&&Math.abs(vx)>0.4;
  const ciclo=animT*0.33;
  const bob=andando?(0.5-0.5*Math.cos(ciclo*2))*4.4:Math.sin(animT*0.06)*1.6;
  desenharTrancas(c); // trancinhas atras do corpo, com fisica propria
- c.save();c.translate(sx,sy-bob);
+ c.save();c.translate(sx,sy-bob*0.5);c.scale(0.5,0.5); // metade do tamanho
  const girando=giroT>0;
  const angGiro=girando?(1-giroT/34)*Math.PI*6:0;
  const eixoX=girando?Math.cos(angGiro):1;
@@ -1567,7 +1567,7 @@ function desenharEster(c,sx,sy){
  c.restore();
 }
 function desenharFantasma(c,sx,sy,dir,alpha,cor){
- c.save();c.translate(sx,sy);c.scale(dir*0.96,0.96);c.rotate(0.26);c.globalAlpha=alpha;
+ c.save();c.translate(sx,sy);c.scale(dir*0.48,0.48);c.rotate(0.26);c.globalAlpha=alpha;
  c.fillStyle=cor;c.strokeStyle=cor;c.lineCap='round';c.lineWidth=13;
  c.beginPath();c.moveTo(0,-44);c.lineTo(-36,-12);c.moveTo(0,-44);c.lineTo(-24,-20);c.stroke(); // pernas para tras
  c.beginPath();c.moveTo(-13,-108);c.quadraticCurveTo(-18,-88,-13,-74);
@@ -1592,15 +1592,15 @@ function desenharDashEfeitos(c,chaoY){
  // linhas de velocidade
  const ex=Math.round(px-cam),ey=chaoY+py;
  c.lineCap='round';
- for(let i=0;i<15;i++){const yy=Math.round(ey-138+((i*37+animT*9)%140));
+ for(let i=0;i<15;i++){const yy=Math.round(ey-69+((i*37+animT*9)%70));
   const comp=44+((i*53)%86),x0=ex-dashDir*(26+((i*29+animT*13)%70));
   c.strokeStyle=i%3?'rgba(255,255,255,.75)':'rgba(103,232,249,.9)';c.lineWidth=i%4?3:5;
   c.beginPath();c.moveTo(x0,yy);c.lineTo(x0-dashDir*comp,yy);c.stroke();}
  // anel de energia ao redor dela
  c.strokeStyle='rgba(103,232,249,.85)';c.lineWidth=4;c.beginPath();
- c.ellipse(ex,Math.round(ey-70),44+Math.sin(animT*0.7)*5,76,0,0,6.29);c.stroke();
+ c.ellipse(ex,Math.round(ey-35),22+Math.sin(animT*0.7)*2.5,38,0,0,6.29);c.stroke();
  c.strokeStyle='rgba(249,168,212,.8)';c.lineWidth=3;c.beginPath();
- c.ellipse(ex-dashDir*14,Math.round(ey-70),36,64,0,0,6.29);c.stroke();}
+ c.ellipse(ex-dashDir*7,Math.round(ey-35),18,32,0,0,6.29);c.stroke();}
 /* ============ BICHINHOS DETALHADOS ============ */
 function desenharBicho(c,b,sx,tema){
  const chaoY=CHAO();
@@ -2775,7 +2775,7 @@ function atualizar(){
    px+=plataformaAtual.dx||0;py+=plataformaAtual.dy||0;
   }
  }
- const peAntes=py,cabecaAntes=py-96,pxAntes=px; // colisao da personagem maior
+ const peAntes=py,cabecaAntes=py-48,pxAntes=px; // colisao da personagem (metade do tamanho)
  px+=vx;py+=vy;
  px=Math.max(24,px);
  // PAREDES DO SUBSOLO: pedra/argila fechando atras (e na frente), ela
@@ -2787,17 +2787,17 @@ function atualizar(){
   // TETO SOLIDO do subterraneo (parte de baixo do teto em py=64 visual):
   // quem esta la dentro (pes abaixo de 100) e esta subindo bate a cabeca
   // no teto e volta, sem atravessar a parede para a superficie.
-  if(vy<0&&peAntes>100&&px>sb.x+30&&px<sb.x+sb.w-30&&py<134){py=134;vy=1.2;}});
+  if(vy<0&&peAntes>100&&px>sb.x+30&&px<sb.x+sb.w-30&&py<112){py=112;vy=1.2;}});
  const antes=noChao;noChao=false;plataformaAtual=null;
  /* FISICA SOLIDA de verdade (plataformas E bloquinhos ?, antes e depois
     de bater): pousa em cima, bate a cabeca por baixo e nao atravessa. */
  const solidos=[];
  fase.plats.forEach(p=>{if(p.ativa!==false&&p.x+p.w>px-760&&p.x<px+760)solidos.push({x1:p.x,x2:p.x+p.w,topo:p.y,fundo:p.y+(p.chao?500:30),plat:p});});
  fase.caixas.forEach(ca=>solidos.push({x1:ca.x-24,x2:ca.x+24,topo:ca.y-24,fundo:ca.y+24,caixa:ca}));
- const sobrepoeX=s2=>px+22>s2.x1&&px-22<s2.x2;
+ const sobrepoeX=s2=>px+11>s2.x1&&px-11<s2.x2;
  // pouso alinhado: precisa estar de verdade EM CIMA (sobreposicao minima),
  // senao ela ficava flutuando ao lado da plataforma/bloquinho pela beirinha
- const apoioX=s2=>Math.min(px+22,s2.x2)-Math.max(px-22,s2.x1)>=Math.min(24,(s2.x2-s2.x1)*0.6);
+ const apoioX=s2=>Math.min(px+11,s2.x2)-Math.max(px-11,s2.x1)>=Math.min(12,(s2.x2-s2.x1)*0.6);
  if(vy>=0){ // caindo: pousa na superficie mais alta que cruzou
   let melhor=null;
   solidos.forEach(s2=>{if(apoioX(s2)&&peAntes<=s2.topo+10&&py>=s2.topo-2&&py<=s2.topo+42){
@@ -2810,9 +2810,9 @@ function atualizar(){
  }else{ // subindo: cabecada por baixo
   let batido=null;
   solidos.forEach(s2=>{if(s2.plat&&(s2.plat.chao||s2.plat.tipo==='cano'||s2.plat.tipo==='subsolo'))return;
-   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-34&&py-96<=s2.fundo+4&&py-96>=s2.fundo-76){
+   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-34&&py-48<=s2.fundo+4&&py-48>=s2.fundo-76){
     if(!batido||s2.fundo>batido.fundo)batido=s2;}});
-  if(batido){py=batido.fundo+96;vy=1.4;
+  if(batido){py=batido.fundo+48;vy=1.4;
    if(py>248&&(fase.subsolos||[]).some(sb=>px>sb.x&&px<sb.x+sb.w))py=248; // no tunel, nunca abaixo do piso
    // CABECADA mata inimigo EM CIMA do bloco/plataforma (tipo Mario),
    // mesmo se a plataforma se mexeu um pouco ou ele esta na beirinha
@@ -2825,16 +2825,16 @@ function atualizar(){
  // lateral solida: bloquinhos e blocos/tijolos nao atravessam de lado
  fase.plats.forEach(pl=>{if(Math.abs(pl.x-px)>420||pl.ativa===false||(pl.tipo!=='bloco'&&pl.tipo!=='tijolo'&&pl.tipo!=='cano'))return;
   const fundoPlat=pl.tipo==='cano'?pl.y+96:pl.y+30; // cano e coluna solida ate o chao
-  if(px+22>pl.x&&px-22<pl.x+pl.w&&py>pl.y+16&&py-96<fundoPlat){
-   px=pxAntes<pl.x+pl.w/2?pl.x-22:pl.x+pl.w+22;vx=0;}});
+  if(px+11>pl.x&&px-11<pl.x+pl.w&&py>pl.y+16&&py-48<fundoPlat){
+   px=pxAntes<pl.x+pl.w/2?pl.x-11:pl.x+pl.w+11;vx=0;}});
  fase.caixas.forEach(ca=>{
-  if(px+22>ca.x-24&&px-22<ca.x+24&&py>ca.y-14&&py-96<ca.y+14){
-   px=px<ca.x?ca.x-46:ca.x+46;}});
+  if(px+11>ca.x-24&&px-11<ca.x+24&&py>ca.y-14&&py-48<ca.y+14){
+   px=px<ca.x?ca.x-35:ca.x+35;}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  if(giroCD>0)giroCD-=(velPoder>0?2:1);
  if(giroT>0){giroT--;
   fase.plats.forEach(p=>{if(p.tipo==='tijolo'&&!p.quebrado&&p.ativa!==false&&
-   px+38>p.x&&px-38<p.x+p.w&&py>p.y-16&&py-100<p.y+42)quebrarTijolo(p);});
+   px+19>p.x&&px-19<p.x+p.w&&py>p.y-16&&py-50<p.y+42)quebrarTijolo(p);});
   if(animT%3===0)explodir(px+(Math.random()*44-22),chaoY+py-24-Math.random()*44,'#fdba74',2);}
  atualizarTrancas(chaoY);
  if(noChao&&Math.abs(vx)>0.4&&animT%7===0)particulas.push({x:px-olhando*12,y:chaoY+py-2,vx:-olhando*(0.8+Math.random()),vy:-0.5-Math.random()*0.7,t:20,cor:'rgba(255,248,230,.75)',rr:2.6+Math.random()*2});
@@ -3048,12 +3048,12 @@ function atualizar(){
    if(b.espadaFase===0&&b.espadaCD<=0&&Math.abs(px-b.x)<120&&Math.abs(py-b.py)<76){b.espadaFase=1;b.espadaT=16;b.dir=px>b.x?1:-1;}
    else if(b.espadaFase===1){if(--b.espadaT<=0){b.espadaFase=2;b.espadaT=11;sfx.tiro();
      const frente=(px-b.x)*b.dir;
-     if(frente>8&&frente<100&&Math.abs((py-54)-(b.py-34))<66&&dashT<=0&&invPoder<=0)perderVida();}}
+     if(frente>8&&frente<100&&Math.abs((py-27)-(b.py-34))<52&&dashT<=0&&invPoder<=0)perderVida();}}
    else if(b.espadaFase===2){if(--b.espadaT<=0){b.espadaFase=0;b.espadaCD=Math.max(58,112-faseAtual*4);}}
   }
   const voador=VOADORES.has(b.tipo);
   const by=voador?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
-  if(Math.abs(px-b.x)<(b.tipo==='chefe'?68:(b.tipo==='golem'?60:50))&&Math.abs((py-50)-by)<(b.tipo==='chefe'?92:(b.tipo==='golem'?80:62))){
+  if(Math.abs(px-b.x)<(b.tipo==='chefe'?60:(b.tipo==='golem'?52:42))&&Math.abs((py-25)-by)<(b.tipo==='chefe'?70:(b.tipo==='golem'?60:46))){
    const pisando=vy>1.2&&py<by+44; // pes dela acima do bichinho
    if(b.tipo==='lesmaEspelho'&&(giroT>0||dashT>0)&&(px-b.x)*b.dir>0){ // espelho na frente reflete o ataque
     dashT=0;giroT=0;vx=-olhando*5;vy=-7;noChao=false;invencivel=Math.max(invencivel,34);
@@ -3071,7 +3071,7 @@ function atualizar(){
    else if(pisando&&b.tipo==='plantaCarnivora'){perderVida();vy=-9;aviso('🌺 Planta carnívora morde! Use o DASH 💨','#fca5a5');}
    else if(pisando){if(b.hp>(poderForte>0?2:1)){if(b.flash<=0){b.hp-=(poderForte>0?2:1);b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
     else{vy=-10.4;noChao=false;sfx.pisar();matarBicho(b);}}
-   else if(vy<-0.8&&py>by+18&&py-96<by+38&&py-96>by-52){
+   else if(vy<-0.8&&py>by+18&&py-48<by+38&&py-48>by-52){
     // CABECADA DIRETA: pulou e bateu a cabeca no inimigo por baixo -> ele morre
     sfx.pisar();explodir(b.x,CHAO()+by,'#ffd93b',18);vy=1.4;noChao=false;
     if(b.tipo==='chefe'||b.tipo==='golem')derrotar(b);else matarBicho(b);}
@@ -3083,7 +3083,7 @@ function atualizar(){
   if(espelho&&!t.refletido){if((t.x-espelho.x)*espelho.dir>0){t.vx*=-1.15;t.vy*=-0.4;t.refletido=true;explodir(t.x,CHAO()+t.y,'#bae6fd',12);aviso('🪞 Tiro refletido pelo espelho!','#bae6fd');}
    else{derrotar(espelho);return false;}}const freio=tempoPoder>0?0.45:1;t.x+=t.vx*freio;t.y+=t.vy*freio;
   if(t.t>60*4||(!t.sub&&t.y>80)||(t.sub&&(t.y<70||t.y>330)))return false;
-  if((py>90)===(t.y>90)&&Math.abs(px-t.x)<(t.fogo?38:30)&&Math.abs((py-58)-t.y)<(t.fogo?62:52)){
+  if((py>90)===(t.y>90)&&Math.abs(px-t.x)<(t.fogo?28:22)&&Math.abs((py-29)-t.y)<(t.fogo?44:36)){
    explodir(t.x,CHAO()+t.y,t.cor,12);
    if(dashT>0||giroT>0||invPoder>0||invencivel>0)return false;
    perderVida();return false;}
@@ -3095,7 +3095,7 @@ function atualizar(){
    fase.bichos.forEach(b=>{if(b.morto||b.flash>0||(py>90)!==(((VOADORES.has(b.tipo)?b.baseY:b.py))>90))return;
     const dist=Math.abs(b.x-px);if(dist<distAlvo){distAlvo=dist;alvo=b;}});
    if(alvo){fadaCD=68;const by=VOADORES.has(alvo.tipo)?alvo.baseY:alvo.py-16;
-    raios.push({x1:px-62,y1:py-142,x2:alvo.x,y2:by,t:16});
+    raios.push({x1:px-31,y1:py-71,x2:alvo.x,y2:by,t:16});
     explodir(alvo.x,CHAO()+by,'#f0abfc',14);sfx.estrela();derrotar(alvo);}}}if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
  if(raioCD>0)raioCD--;if(varinhaCD>0)varinhaCD--; // raio e varinha: tempos independentes, somando com os outros poderes
  if(raioTempo>0){raioTempo--;if(raioTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
