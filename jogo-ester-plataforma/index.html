@@ -645,9 +645,24 @@ function gerarFase(n){
    sobreX(pl,q)>pl.w*0.45&&Math.abs(pl.y-q.y)<145);
   if(empilhada)pl.remover=true;else simplesMantidas.push(pl);});
  for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);
- // nenhuma caixinha fica com plataforma por cima bloqueando a cabecada
- for(let i=caixas.length-1;i>=0;i--){const ca=caixas[i];
-  if(plats.some(pl=>!pl.chao&&ca.x>pl.x-30&&ca.x<pl.x+pl.w+30&&pl.y<ca.y-24&&pl.y+30>ca.y-175))caixas.splice(i,1);}
+ // CAIXINHA ? SEMPRE ALCANCAVEL: validacao final, depois de todas as
+ // plataformas/desafios (tijolos, escada, nuvem, cano...) ja gerados.
+ // Precisa de chao firme embaixo para pular e coluna livre: nenhuma
+ // plataforma por cima, do lado na mesma altura ou embaixo bloqueando
+ // a cabecada, e nenhum perigo/cano bem embaixo. Se o lugar sorteado
+ // nao serve, reloca para um trecho livre perto; sem lugar, some.
+ const caixasOk=[];
+ for(const ca of caixas){
+  for(const off of [0,96,-96,192,-192,288,-288,384,-384,480,-480]){
+   const cx=ca.x+off;
+   if(caixasOk.some(o=>Math.abs(o.x-cx)<76))continue;
+   if(!plats.some(pl=>pl.chao&&cx>pl.x+40&&cx<pl.x+pl.w-40))continue;
+   if(plats.some(pl=>!pl.chao&&cx+36>pl.x&&cx-36<pl.x+pl.w&&pl.y>ca.y-200&&pl.y<ca.y+120))continue;
+   if(desafios.some(d=>Math.abs(d.x-cx)<((d.w||80)/2)+48))continue;
+   ca.x=cx;caixasOk.push(ca);break;
+  }
+ }
+ caixas.length=0;caixas.push(...caixasOk);
  // alguns bichinhos de chao ficam EM CIMA de plataformas (da para matar
  // com cabecada batendo no bloco/plataforma por baixo, tipo Mario)
  bichos.forEach(b=>{if(VOADORES.has(b.tipo)||['sapo','slime','cogumelo','chefe','golem','alien','meteoro'].includes(b.tipo)||b.py>0)return;
@@ -1043,16 +1058,16 @@ function desenharEster(c,sx,sy){
   c.fillStyle='#123';c.beginPath();c.arc(14,0+nb,2.2,0,6.29);c.fill();
   c.strokeStyle='#123';c.lineWidth=1.8;c.beginPath();c.arc(17,4+nb,4,0.2,1.4);c.stroke();}
  // pernas com joelho: ciclo natural de corrida (pe levanta ao voltar)
- const perna=(fase,cor)=>{
+ const perna=(fase,cor,lado)=>{
   let peX,peY,joelhoX,joelhoY;
-  if(girando){const lado=fase>0?1:-1;peX=lado*9;peY=-7;joelhoX=lado*8;joelhoY=-19;}
+  if(girando){peX=lado*9;peY=-7;joelhoX=lado*8;joelhoY=-19;}
   else if(dashT>0){const sf=Math.sin(fase);peX=-26+sf*7;peY=-8-Math.abs(sf)*4;joelhoX=-14;joelhoY=-20;}
   else if(andando){const sw=Math.sin(fase),cs=Math.cos(fase);
    const balanco=Math.max(0,cs); // pe no ar voltando para a frente
    peX=sw*21-balanco*3;peY=-1.5-balanco*balanco*15;
    joelhoX=sw*11+4+balanco*8;joelhoY=-17-balanco*7;}
-  else if(!noChao){peX=fase>0?10:-7;peY=fase>0?-9:-19;joelhoX=fase>0?11:-1;joelhoY=-20;}
-  else{peX=fase>0?7:-7;peY=-2;joelhoX=fase>0?6:-3;joelhoY=-17;}
+  else if(!noChao){peX=lado>0?10:-7;peY=lado>0?-9:-19;joelhoX=lado>0?11:-1;joelhoY=-20;}
+  else{peX=lado*10;peY=-3.5;joelhoX=lado>0?8:-5;joelhoY=-17;} // parada: DUAS pernas afastadas, sola no chao
   c.strokeStyle=cor;c.lineWidth=8.4;c.lineCap='round';c.lineJoin='round';
   c.beginPath();c.moveTo(0,-31);c.lineTo(joelhoX,joelhoY);c.lineTo(peX,peY);c.stroke();
   const inclTenis=andando?Math.cos(fase)*0.55-0.12:(dashT>0?0.5:(!noChao?0.35:0));
@@ -1060,7 +1075,7 @@ function desenharEster(c,sx,sy){
   c.fillStyle='#e63946';c.beginPath();c.ellipse(1,0,9.5,5,0,0,6.29);c.fill();
   c.fillStyle='#fff';c.fillRect(-8,3.2,18,2.8);
   c.fillStyle='rgba(255,255,255,.85)';c.fillRect(-2,-4.6,7,2.2);c.restore();};
- perna(ciclo+Math.PI,pele);
+ perna(ciclo+Math.PI,pele,-1); // perna de tras
  // braco de tras, mais escuro, em oposicao a perna da frente
  if(girando){c.strokeStyle=pele;c.lineWidth=7;c.lineCap='round';c.lineJoin='round';c.beginPath();
   c.moveTo(-2,-63);c.lineTo(-18,-58);c.lineTo(-31,-50);c.stroke(); // braco aberto no giro
@@ -1080,7 +1095,7 @@ function desenharEster(c,sx,sy){
  [[-11,-38],[3,-32],[12,-46],[-3,-52],[9,-60]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],3,0,6.29);c.fill();});
  c.fillStyle='#fff';c.beginPath();c.ellipse(1,-70,10,4.4,0,0,6.29);c.fill(); // golinha
  c.fillStyle='#ffd93b';c.fillRect(-11,-46,23,5); // cintinho
- perna(ciclo,peleLuz);
+ perna(ciclo,peleLuz,1); // perna da frente
  // braço
  const golpeando=dashT>0;
  const braco=andando?-Math.sin(ciclo)*15:0; // braco oposto a perna da frente
@@ -1095,7 +1110,9 @@ function desenharEster(c,sx,sy){
  if(!costas){c.beginPath();c.arc(18,hy+2,4.6,0,6.29);c.fill();} // narizinho (some de costas no giro)
  if(!costas){c.fillStyle='rgba(255,130,150,.55)';c.beginPath();c.arc(11,hy+7,5,0,6.29);c.fill(); // bochecha
  c.strokeStyle='#2b1608';c.lineWidth=1.7;c.beginPath();c.arc(11,hy-8,4.4,Math.PI*1.1,Math.PI*1.75);c.stroke(); // sobrancelha
- c.strokeStyle='#7a2d1d';c.lineWidth=2;c.beginPath();c.arc(14,hy+6,4.6,0.15,1.5);c.stroke();} // sorriso
+ // sorriso aberto com dentinhos, como o da foto dela
+ c.fillStyle='#7a2d1d';c.beginPath();c.arc(14,hy+5.5,4.8,0.1,Math.PI-0.35);c.closePath();c.fill();
+ c.fillStyle='#fff';c.beginPath();c.roundRect(10.6,hy+5.2,6.8,2.6,1.2);c.fill();}
  // cabelo de TRANCINHAS: couro cabeludo desenhado + raiz de cada tranca
  // (as trancas em si tem fisica e sao desenhadas atras do corpo)
  c.fillStyle='#241207';c.beginPath();
@@ -1112,18 +1129,38 @@ function desenharEster(c,sx,sy){
  // fiozinhos da testa (baby hair)
  c.strokeStyle='#241207';c.lineWidth=1.6;
  [[14,-11],[16,-7]].forEach(p=>{c.beginPath();c.arc(p[0],hy+p[1],3,Math.PI*1.1,Math.PI*1.8);c.stroke();});
- // lacinho amarelo
- c.fillStyle='#ffd93b';
- c.save();c.translate(9,hy-19);c.rotate(-0.25);
- c.beginPath();c.ellipse(-8,0,8,5,-0.5,0,6.29);c.fill();
- c.beginPath();c.ellipse(8,0,8,5,0.5,0,6.29);c.fill();
- c.fillStyle='#f59e0b';c.beginPath();c.arc(0,0,4,0,6.29);c.fill();c.restore();
+ // COROINHA de princesa prateada, igual a da foto da Ester (sem faixinha)
+ c.save();c.translate(4,hy-19);c.rotate(-0.16);
+ const prata=c.createLinearGradient(0,-14,0,4);
+ prata.addColorStop(0,'#ffffff');prata.addColorStop(0.55,'#d7dee8');prata.addColorStop(1,'#9fb0c3');
+ c.fillStyle=prata;c.strokeStyle='#7d8fa6';c.lineWidth=1.4;c.lineJoin='round';
+ c.beginPath(); // tiara com pontinhas e bolinhas nas pontas
+ c.moveTo(-14,3);c.lineTo(-13,-7);c.lineTo(-7,-1);c.lineTo(-4,-11);c.lineTo(0,-3);
+ c.lineTo(4,-14);c.lineTo(8,-3);c.lineTo(12,-9);c.lineTo(14,3);
+ c.quadraticCurveTo(0,7,-14,3);c.closePath();c.fill();c.stroke();
+ [[-13,-8],[-4,-12],[4,-15],[12,-10]].forEach(pt=>{
+  c.fillStyle='#eef3f9';c.beginPath();c.arc(pt[0],pt[1],2.3,0,6.29);c.fill();
+  c.strokeStyle='#7d8fa6';c.lineWidth=1;c.stroke();});
+ // pedrinhas coloridas na tiara
+ [['#ff8fab',-8,1],['#7dd3fc',0,-1],['#c4b5fd',8,1]].forEach(g=>{
+  c.fillStyle=g[0];c.beginPath();c.arc(g[1],g[2],2.4,0,6.29);c.fill();
+  c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(g[1]-0.8,g[2]-0.8,0.9,0,6.29);c.fill();});
+ c.restore();
+ // brilhinhos piscando na coroinha
+ if(Math.floor(animT/16)%2===0){c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=1.6;c.lineCap='round';
+  [[16,hy-34],[-12,hy-30]].forEach(pt=>{c.beginPath();
+   c.moveTo(pt[0]-4,pt[1]);c.lineTo(pt[0]+4,pt[1]);
+   c.moveTo(pt[0],pt[1]-4);c.lineTo(pt[0],pt[1]+4);c.stroke();});}
  // olho proporcional (menor), visivel por cima do cabelo; de costas no giro, sem rosto
  if(!costas){
+ const piscando=(animT%190)<8; // piscadinha de tempos em tempos
+ if(piscando){c.strokeStyle='#1d1007';c.lineWidth=2;c.lineCap='round';
+  c.beginPath();c.arc(11,hy-4.6,4.2,Math.PI*0.15,Math.PI*0.85);c.stroke();}
+ else{
  c.fillStyle='#fff';c.beginPath();c.ellipse(11,hy-3,4.1,5.0,0,0,6.29);c.fill();
  c.fillStyle='#3b1d0d';c.beginPath();c.arc(12.2,hy-3,2.6,0,6.29);c.fill();
  c.fillStyle='#120a05';c.beginPath();c.arc(12.7,hy-3,1.4,0,6.29);c.fill();
- c.fillStyle='#fff';c.beginPath();c.arc(13.5,hy-4.5,1.1,0,6.29);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(13.5,hy-4.5,1.1,0,6.29);c.fill();}
  c.strokeStyle='#1d1007';c.lineWidth=1.7;c.lineCap='round';
  c.beginPath();c.arc(11,hy-3.4,4.6,Math.PI*1.08,Math.PI*1.92);c.stroke();
  [[15.2,-5.2],[13.8,-6.8]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+2.4);c.lineTo(p[0]+2.2,hy+p[1]);c.stroke();});} // cilios
@@ -2058,9 +2095,12 @@ function atualizar(){
  fase.plats.forEach(p=>{if(p.ativa!==false&&p.x+p.w>px-760&&p.x<px+760)solidos.push({x1:p.x,x2:p.x+p.w,topo:p.y,fundo:p.y+(p.chao?500:30),plat:p});});
  fase.caixas.forEach(ca=>solidos.push({x1:ca.x-24,x2:ca.x+24,topo:ca.y-24,fundo:ca.y+24,caixa:ca}));
  const sobrepoeX=s2=>px+18>s2.x1&&px-18<s2.x2;
+ // pouso alinhado: precisa estar de verdade EM CIMA (sobreposicao minima),
+ // senao ela ficava flutuando ao lado da plataforma/bloquinho pela beirinha
+ const apoioX=s2=>Math.min(px+18,s2.x2)-Math.max(px-18,s2.x1)>=Math.min(20,(s2.x2-s2.x1)*0.6);
  if(vy>=0){ // caindo: pousa na superficie mais alta que cruzou
   let melhor=null;
-  solidos.forEach(s2=>{if(sobrepoeX(s2)&&peAntes<=s2.topo+10&&py>=s2.topo-2&&py<=s2.topo+42){
+  solidos.forEach(s2=>{if(apoioX(s2)&&peAntes<=s2.topo+10&&py>=s2.topo-2&&py<=s2.topo+42){
    if(!melhor||s2.topo<melhor.topo)melhor=s2;}});
   if(melhor&&giroT>0&&melhor.plat&&melhor.plat.tipo==='tijolo'&&!melhor.plat.quebrado){
    // pousar girando em cima do tijolo quebra o bloco e ela quica (Mario World)
