@@ -9,6 +9,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 canvas{display:block;width:100vw;height:100dvh}
 #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:#fff;font-weight:900;font-size:clamp(15px,2.6vw,22px);text-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none;z-index:5}
 #pill{background:rgba(20,10,40,.45);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 14px;font-size:clamp(12px,2vw,17px)}
+#sairBtn{position:absolute;top:44px;left:12px;z-index:6;background:rgba(20,10,40,.55);color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;height:46px;padding:0 16px;font-size:17px;font-weight:900}
 #somBtn{position:absolute;top:44px;right:12px;z-index:6;background:rgba(20,10,40,.5);color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;width:46px;height:46px;font-size:22px}
 .ctl{position:absolute;bottom:14px;z-index:6;display:flex;gap:12px}
 #ctlL{left:14px}#ctlR{right:14px}
@@ -28,7 +29,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <div id="wrap">
 <canvas id="cv"></canvas>
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
-<button id="somBtn">🔊</button>
+<button id="sairBtn">✖ Sair</button><button id="somBtn">🔊</button>
 <div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
 <div class="ctl" id="ctlR"><button id="btnPulo">⬆️ PULAR</button></div>
 <div id="overlay"></div>
@@ -129,6 +130,8 @@ function agendarMusica(){if(!AC)return;const tr=TRILHAS[faseAtual%5],spb=60/tr.b
   }
   notaIdx++;proxNota+=spb;}}
 function iniciarMusica(){notaIdx=0;proxNota=AC.currentTime+0.08;clearInterval(musTimer);musTimer=setInterval(agendarMusica,90);}
+document.getElementById('sairBtn').addEventListener('click',()=>{teclas={};
+ mostrarOverlay('🌟 Aventura da Ester 🌟','Você saiu do jogo. Quer jogar de novo?','Jogar ▶️',novoJogo);});
 document.getElementById('somBtn').addEventListener('click',function(){somLigado=!somLigado;this.textContent=somLigado?'🔊':'🔇';
  if(master)master.gain.value=somLigado?0.9:0;});
 /* ============ FASES (longas, inimigos espaçados) ============ */
@@ -201,14 +204,14 @@ function mostrarOverlay(titulo,texto,botao,acao){
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+texto+'</p><button id="ovBtn">'+botao+'</button></div>';
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
 }
-function telaCheia(){try{const el=document.documentElement;
- if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
- if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+async function telaCheia(){try{const el=document.documentElement;
+ if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
+ if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
 function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;particulas=[];avisos=[];
  invencivel=90;estado='jogando';atualizarHUD();if(AC)iniciarMusica();}
 function novoJogo(){estrelasTotal=0;vidas=3;poderForte=false;puloAlto=invPoder=ima=asas=0;escudo=false;comecarFase(0);}
 function aviso(txt,cor){avisos.push({txt,cor:cor||'#fff',t:150});}
-function explodir(x,y,cor,qtd){for(let i=0;i<(qtd||16);i++){const a=Math.random()*6.28,v=1+Math.random()*3.4;
+function explodir(x,y,cor,qtd){qtd=Math.min(qtd||10,18);if(particulas.length>110)return;for(let i=0;i<qtd;i++){const a=Math.random()*6.28,v=1+Math.random()*3.4;
  particulas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.4,t:34+Math.random()*22,cor,rr:2+Math.random()*3.4});}}
 function ganharEstrela(sx,sy){estrelasTotal++;sfx.estrela();explodir(sx,sy,'#ffd93b',12);
  if(estrelasTotal%100===0){vidas++;sfx.vida();aviso('❤️ +1 VIDA! 100 estrelas!','#ff8fab');}
@@ -252,8 +255,6 @@ function desenharEster(c,sx,sy){
  const bob=andando?Math.abs(Math.sin(animT*0.42))*3:Math.sin(animT*0.06)*1.2;
  c.save();c.translate(sx,sy-bob);c.scale(olhando*esc,esc);
  if(invencivel>0&&Math.floor(animT/4)%2===0)c.globalAlpha=0.35;
- // sombra suave
- c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(0,4,20,5.5,0,0,6.29);c.fill();
  if(invPoder>0){const cores=['#ff5d5d','#ffb84d','#ffe66d','#7bf1a8','#6bcbff','#c39bff'];
   c.strokeStyle=cores[Math.floor(animT/5)%6];c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.3)*3,0,6.29);c.stroke();}
  if(escudo){c.strokeStyle='rgba(140,220,255,.85)';c.lineWidth=3;c.beginPath();c.arc(0,-42,38,0,6.29);c.stroke();
@@ -312,10 +313,9 @@ function desenharBicho(c,b,sx,tema){
  const chaoY=CHAO();
  let sy=chaoY+b.py;
  if(b.tipo==='passarinho')sy=chaoY+b.baseY+Math.sin(animT*0.09+b.fase)*16;
- if(b.morto>0){c.save();c.translate(sx,chaoY-6);c.scale(1,0.32);c.globalAlpha=Math.max(0,b.morto/26);
+ if(b.morto){if(b.esmagado<=0)return;c.save();c.translate(sx,chaoY-6);c.scale(1,0.32);c.globalAlpha=Math.max(0,b.esmagado/26);
   c.fillStyle=tema.bicho;c.beginPath();c.arc(0,0,24,0,6.29);c.fill();c.restore();return;}
  c.save();c.translate(sx,sy);c.scale(b.dir>0?1:-1,1);
- c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,3,20,4.6,0,0,6.29);c.fill();
  if(b.tipo==='tartaruga'){
   const pe=Math.sin(animT*0.3+b.fase)*5;
   c.fillStyle='#2f7d4f';[-13,11].forEach((fx,i)=>{c.beginPath();c.ellipse(fx+(i?pe:-pe),-3,7,4.4,0,0,6.29);c.fill();});
@@ -358,12 +358,12 @@ function desenharCaixa(c,ca,sx){
  const sy=CHAO()+ca.y-(ca.bump>0?Math.sin(ca.bump/12*Math.PI)*12:0);
  const pulso=1+Math.sin(animT*0.14+ca.x)*0.045;
  c.save();c.translate(sx,sy);c.scale(pulso,pulso);
- c.shadowColor='rgba(255,180,40,.85)';c.shadowBlur=ca.usada?0:16;
+ 
  const g=c.createLinearGradient(0,-24,0,24);
  if(ca.usada){g.addColorStop(0,'#b08968');g.addColorStop(1,'#8a6548');}
  else{g.addColorStop(0,'#ffc94d');g.addColorStop(1,'#f59e0b');}
  c.fillStyle=g;c.beginPath();c.roundRect(-24,-24,48,48,10);c.fill();
- c.shadowBlur=0;c.strokeStyle='#92400e';c.lineWidth=3;c.stroke();
+ c.strokeStyle='#92400e';c.lineWidth=3;c.stroke();
  c.fillStyle=ca.usada?'#e8d8c8':'#fff';
  c.font='900 34px system-ui';c.textAlign='center';c.textBaseline='middle';
  c.fillText(ca.usada?'·':'?',0,2);
@@ -374,20 +374,20 @@ const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲
 function desenharItem(c,it,sx){
  const sy=CHAO()+it.y+Math.sin(animT*0.12+it.x)*5;
  c.save();c.translate(sx,sy);
- c.shadowColor='rgba(255,220,90,.95)';c.shadowBlur=20;
+ 
  c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.arc(0,0,24,0,6.29);c.fill();
- c.shadowBlur=0;c.strokeStyle='#ffd93b';c.lineWidth=3;c.stroke();
+ c.strokeStyle='#ffd93b';c.lineWidth=3;c.stroke();
  c.font='30px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(ICONE[it.tipo],0,2);
  c.restore();
 }
 function desenharEstrela(c,x,y,esc){
  c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.07+x)*0.35);c.scale(esc||1,esc||1);
- c.shadowColor='rgba(255,215,60,.95)';c.shadowBlur=13;
+ 
  const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#fff6b0');g.addColorStop(1,'#ffb703');
  c.fillStyle=g;c.beginPath();
  for(let i=0;i<10;i++){const r=i%2?6.4:14.5,a=-Math.PI/2+i*Math.PI/5;
   i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
- c.closePath();c.fill();c.shadowBlur=0;
+ c.closePath();c.fill();
  c.fillStyle='#8a5a00';c.beginPath();c.arc(-3.4,-1.6,1.5,0,6.29);c.arc(3.4,-1.6,1.5,0,6.29);c.fill();
  c.strokeStyle='#8a5a00';c.lineWidth=1.6;c.beginPath();c.arc(0,1.6,3.6,0.25,Math.PI-0.25);c.stroke();
  c.restore();
@@ -395,7 +395,7 @@ function desenharEstrela(c,x,y,esc){
 /* ============ FUNDO COM PARALLAX EM CAMADAS ============ */
 function colina(c,base,amp,cor,vel,seed){
  c.fillStyle=cor;c.beginPath();c.moveTo(-60,H);
- for(let sx=-60;sx<=W+60;sx+=46){
+ for(let sx=-60;sx<=W+60;sx+=72){
   const wx=sx+cam*vel;
   const y=base-Math.abs(Math.sin(wx*0.0038+seed))*amp-Math.sin(wx*0.011+seed*2)*amp*0.22;
   c.lineTo(sx,y);}
@@ -405,19 +405,19 @@ function desenharFundo(c,tema){
  g.addColorStop(0,tema.ceu[0]);g.addColorStop(0.55,tema.ceu[1]);g.addColorStop(1,tema.ceu[2]);
  c.fillStyle=g;c.fillRect(0,0,W,H);
  // sol/lua com brilho
- const solX=W*0.82-cam*0.02%200,solY=76;
+ const solX=Math.round(W*0.82-cam*0.02%200),solY=76;
  const sg=c.createRadialGradient(solX,solY,8,solX,solY,120);
  sg.addColorStop(0,tema.sol);sg.addColorStop(0.25,'rgba(255,240,180,.55)');sg.addColorStop(1,'rgba(255,240,180,0)');
  c.fillStyle=sg;c.beginPath();c.arc(solX,solY,120,0,6.29);c.fill();
  c.fillStyle=tema.sol;c.beginPath();c.arc(solX,solY,34,0,6.29);c.fill();
  // nuvens (camada lenta)
  c.fillStyle='rgba(255,255,255,.88)';
- for(let i=0;i<7;i++){const nx=((i*340+120-cam*0.12+animT*0.14)%(W+360))-180,ny=42+(i%3)*40;
+ for(let i=0;i<5;i++){const nx=Math.round(((i*340+120-cam*0.12+animT*0.14)%(W+360))-180),ny=42+(i%3)*40;
   c.beginPath();c.ellipse(nx,ny,52,19,0,0,6.29);c.ellipse(nx+36,ny+6,38,15,0,0,6.29);c.ellipse(nx-38,ny+7,34,13,0,0,6.29);c.fill();}
  // montanhas / castelo ao longe
  colina(c,CHAO()+8,190,tema.longe,0.22,1.7);
  if(faseAtual===4){c.fillStyle='rgba(43,27,94,.8)';
-  for(let i=0;i<4;i++){const tx=((i*520+180-cam*0.3)%(W+520))-260,ty=CHAO()-150-(i%2)*46;
+  for(let i=0;i<4;i++){const tx=Math.round(((i*520+180-cam*0.3)%(W+520))-260),ty=CHAO()-150-(i%2)*46;
    c.fillRect(tx,ty,86,190);c.beginPath();c.moveTo(tx-8,ty);c.lineTo(tx+43,ty-64);c.lineTo(tx+94,ty);c.fill();
    c.fillStyle='#ffd93b';for(let j=0;j<4;j++)c.fillRect(tx+14+(j%2)*38,ty+26+Math.floor(j/2)*52,13,19);
    c.fillStyle='rgba(43,27,94,.8)';}}
@@ -430,7 +430,7 @@ function desenharFundo(c,tema){
    for(let sx=0;sx<=W;sx+=30)c.lineTo(sx,CHAO()-104+i*28+Math.sin(sx*0.03+animT*0.06+i)*4);c.stroke();}}
  colina(c,CHAO()+14,104,tema.meio,0.45,4.2);
  // árvores/palmeiras/pinheiros (camada média)
- for(let i=0;i<9;i++){const tx=((i*330+90-cam*0.62)%(W+420))-210,ty=CHAO()+6,esc=0.8+(i%3)*0.22;
+ for(let i=0;i<7;i++){const tx=Math.round(((i*330+90-cam*0.62)%(W+420))-210),ty=CHAO()+6,esc=0.8+(i%3)*0.22;
   c.save();c.translate(tx,ty);c.scale(esc,esc);
   if(faseAtual===1){c.strokeStyle='#8a6548';c.lineWidth=10;c.lineCap='round';
    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(12,-70,30,-118);c.stroke();
@@ -455,7 +455,7 @@ function desenharFundo(c,tema){
   c.beginPath();c.moveTo(p.x-11,p.y-f);c.quadraticCurveTo(p.x-4,p.y+3,p.x,p.y);
   c.quadraticCurveTo(p.x+4,p.y+3,p.x+11,p.y-f);c.stroke();});
  if(faseAtual===3){c.fillStyle='rgba(255,255,255,.92)';
-  for(let i=0;i<70;i++){const fx=(i*97+animT*(0.7+(i%4)*0.24))%(W+20)-10;
+  for(let i=0;i<34;i++){const fx=(i*97+animT*(0.7+(i%4)*0.24))%(W+20)-10;
    const fy=(i*61+animT*(1+(i%5)*0.3))%(H+16)-8;
    c.beginPath();c.arc(fx+Math.sin(animT*0.03+i)*9,fy,2+(i%3),0,6.29);c.fill();}}
 }
@@ -493,21 +493,21 @@ function atualizar(){
   if(dist<46){s.pego=true;ganharEstrela(s.x,chaoY+s.y);}});
  // bichinhos
  fase.bichos.forEach(b=>{
-  if(b.morto>0){b.morto--;return;}
+  if(b.morto){if(b.esmagado>0)b.esmagado--;return;}
   if(Math.abs(b.x-px)>900)return;
   b.x+=b.dir*b.v;if(b.x<b.min||b.x>b.max)b.dir*=-1;
   if(b.tipo==='sapo'){if(b.py===0&&Math.random()<0.012)b.vy=-8.6;
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;}}
   const by=b.tipo==='passarinho'?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
   if(Math.abs(px-b.x)<40&&Math.abs((py-36)-by)<52){
-   if(invPoder>0||(vy>2.4&&py-8<by+16)){b.morto=26;vy=-10.4;sfx.pisar();
+   if(invPoder>0||(vy>1.2&&py-44<by+10)){b.morto=true;b.esmagado=26;vy=-10.4;noChao=false;sfx.pisar();
     explodir(b.x,chaoY+by,'#a8e063',18);ganharEstrela(b.x,chaoY+by-20);}
    else perderVida();
   }});
  if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;
  if(invencivel>0)invencivel--;
  if((puloAlto===0||invPoder===0||ima===0||asas===0)&&animT%30===0)atualizarHUD();
- cam=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
+ cam=Math.round(Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W)));
  // ambiente
  ambT++;const amb=fase.tema.amb;
  if(ambT%260===0){if(amb==='passaro')sfx.passarinho();else if(amb==='grilo')sfx.grilo();else sfx.onda();}
@@ -524,14 +524,14 @@ function desenhar(){
   g.addColorStop(0,tema.chao);g.addColorStop(1,'rgba(0,0,0,.34)');
   c.fillStyle=g;c.beginPath();c.roundRect(sx,topo,p.w,alt,p.chao?0:13);c.fill();
   c.fillStyle='rgba(0,0,0,.16)';
-  for(let fx=sx+22;fx<sx+p.w-14;fx+=74){c.beginPath();c.ellipse(fx,topo+34+((fx*7)%23),13,6.4,0,0,6.29);c.fill();}
+  for(let fx=sx+22;fx<sx+p.w-14;fx+=120){c.beginPath();c.ellipse(fx,topo+34+((fx*7)%23),13,6.4,0,0,6.29);c.fill();}
   const gg=c.createLinearGradient(0,topo,0,topo+18);
   gg.addColorStop(0,tema.grama);gg.addColorStop(1,'rgba(0,0,0,.18)');
   c.fillStyle=gg;c.beginPath();c.roundRect(sx-2,topo-3,p.w+4,19,9);c.fill();
   c.strokeStyle=tema.grama;c.lineWidth=3;c.lineCap='round';
-  for(let fx=sx+12;fx<sx+p.w-8;fx+=42){const sway=Math.sin(animT*0.07+fx)*2.4;
+  for(let fx=sx+12;fx<sx+p.w-8;fx+=84){const sway=Math.sin(animT*0.07+fx)*2.4;
    c.beginPath();c.moveTo(fx,topo-2);c.quadraticCurveTo(fx+sway,topo-11,fx+sway*1.7,topo-16);c.stroke();}
-  if(faseAtual!==3)for(let fx=sx+52;fx<sx+p.w-20;fx+=128){
+  if(faseAtual!==3)for(let fx=sx+52;fx<sx+p.w-20;fx+=190){
    c.fillStyle=['#ff8fab','#ffd93b','#c39bff'][(fx>>4)%3];
    for(let pt=0;pt<5;pt++){const a=pt/5*6.29;c.beginPath();
     c.arc(fx+Math.cos(a)*4.6,topo-9+Math.sin(a)*4.6,3.6,0,6.29);c.fill();}
@@ -558,10 +558,6 @@ function desenhar(){
  particulas.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.09;p.t--;
   c.globalAlpha=Math.min(1,p.t/22);c.fillStyle=p.cor;
   c.beginPath();c.arc(p.x-cam,p.y,p.rr,0,6.29);c.fill();c.globalAlpha=1;});
- // vinheta de iluminação
- const vg=c.createRadialGradient(W/2,H*0.42,H*0.34,W/2,H/2,H*0.95);
- vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,6,34,.30)');
- c.fillStyle=vg;c.fillRect(0,0,W,H);
  // avisos grandes
  avisos=avisos.filter(a=>a.t>0);
  avisos.forEach((a,i)=>{a.t--;const esc=a.t>132?1+(a.t-132)*0.02:1;
@@ -571,10 +567,17 @@ function desenhar(){
   c.lineWidth=7;c.strokeStyle='rgba(40,10,60,.75)';c.strokeText(a.txt,0,0);
   c.fillStyle=a.cor;c.fillText(a.txt,0,0);c.restore();});
 }
-function loop(){animT++;atualizar();desenhar();requestAnimationFrame(loop);}
+let ultimoT=0,acum=0;
+function loop(t){requestAnimationFrame(loop);
+ if(!ultimoT)ultimoT=t;let dt=t-ultimoT;ultimoT=t;
+ if(dt>250)dt=250;acum+=dt;
+ let passos=0;
+ while(acum>=16.667&&passos<4){animT++;atualizar();acum-=16.667;passos++;}
+ if(passos===4)acum=0;
+ desenhar();}
 fase=gerarFase(0);atualizarHUD();
 mostrarOverlay('🌟 Aventura da Ester 🌟',
  'Vire o celular de lado 📱 e toque em Jogar!<br>Ande com as setinhas, pule nas plataformas, pegue as estrelas ⭐ e chegue na bandeira 🚩<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>Caixinhas <b>?</b> têm poderes: 🌸 força · 👟 pulo alto · 🌟 invencível · 🧲 ímã · 🛡️ escudo · 🪽 asas · ❤️ vida',
  'Jogar ▶️',novoJogo);
-loop();
+requestAnimationFrame(loop);
 </script></body></html>
