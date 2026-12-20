@@ -7,24 +7,24 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1b2a4a;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
-  main{max-width:560px;margin:auto;padding:10px}
-  h1{font-size:26px;color:#fff;margin:6px 0;text-shadow:0 2px 6px rgba(0,0,0,.4)}
-  .hud{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:6px auto;font-size:19px;font-weight:800;color:#fff}
+  main{position:fixed;inset:0;padding:0;overflow:hidden}
+  h1{display:none}
+  .hud{position:absolute;top:8px;left:10px;right:10px;z-index:5;display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:800;color:#fff;pointer-events:none}.hud button{pointer-events:auto}
   .hud .pill{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 14px}
   #somBtn{background:#f59e0b;border:0;border-radius:999px;padding:6px 14px;font-size:18px;font-weight:800;cursor:pointer}
-  #wrap{position:relative;max-width:520px;margin:auto}
-  canvas{border-radius:16px;width:100%;max-width:520px;display:block;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  #wrap{position:absolute;inset:0}
+  canvas{width:100vw;height:100dvh;display:block}
   #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,20,45,.72);border-radius:16px;color:#fff;padding:20px}
   #overlay h2{margin:0;font-size:30px}
   #overlay p{margin:0;font-size:17px;line-height:1.45;font-weight:600}
   #overlay button{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;border-radius:16px;padding:16px 30px;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(234,88,12,.45)}
-  #ctl{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:12px auto 4px}
+  #ctl{position:absolute;left:14px;right:14px;bottom:14px;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}#ctl button{pointer-events:auto;opacity:.88}
   #ctl .lado{display:flex;gap:12px}
   #ctl button{background:linear-gradient(180deg,#fbbf24,#f59e0b);border:0;border-radius:20px;width:84px;height:76px;font-size:34px;font-weight:900;color:#7c2d12;cursor:pointer;box-shadow:0 6px 0 #b45309}
   #ctl button:active{transform:translateY(4px);box-shadow:0 2px 0 #b45309}
   #pulo{width:130px!important;font-size:22px!important;background:linear-gradient(180deg,#4ade80,#22c55e)!important;color:#052e16!important;box-shadow:0 6px 0 #15803d!important}
   #pulo:active{box-shadow:0 2px 0 #15803d!important}
-  .dica{color:#dbeafe;font-weight:700;font-size:15px;margin:8px 0 2px}
+  .dica{display:none}#virar{display:none;position:fixed;inset:0;z-index:20;background:#1b2a4a;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:24px;font-weight:800;padding:24px;text-align:center}#virar .cel{font-size:70px;animation:gira 1.6s ease-in-out infinite}@keyframes gira{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}@media(orientation:portrait){#virar{display:flex}}#avisoVida{display:none;position:absolute;top:18%;left:50%;transform:translateX(-50%);z-index:6;background:#e11d48;color:#fff;font-size:34px;font-weight:900;padding:14px 30px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -40,7 +40,7 @@
     <canvas id="cv" width="520" height="360"></canvas>
     <div id="overlay">
       <h2>🌟 Aventura da Ester</h2>
-      <p>Ajude a Ester a atravessar 5 mundos:<br>campo, praia, floresta, neve e castelo!<br>Ande com as setinhas, pule nas plataformas,<br>pegue as estrelas e chegue na bandeira 🚩</p>
+      <p>Ajude a Ester a atravessar 5 mundos:<br>campo, praia, floresta, neve e castelo!<br>Ande com as setinhas, pule nas plataformas,<br>pegue as estrelas e chegue na bandeira 🚩<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>📱 Vire o celular de lado!</p>
       <button id="startBtn">▶️ Jogar!</button>
     </div>
   </div>
@@ -51,7 +51,7 @@
     </div>
     <button id="pulo" aria-label="Pular">⬆️ PULAR</button>
   </div>
-  <p class="dica">Pule em cima dos bichinhos para espantar eles! 🐢</p>
+  <div id="avisoVida">❤️ +1 VIDA!</div><div id="virar"><div class="cel">📱</div><div>Vira o celular de lado<br>para jogar em tela cheia! 😊</div></div><p class="dica">Pule em cima dos bichinhos para espantar eles! 🐢</p>
 </main>
 <script>
 "use strict";
@@ -85,6 +85,7 @@ const sfx={
   machuca(){tom(440,0.35,'sawtooth',0.14,0,110);},
   fase(){[523,659,784,1047].forEach((f,i)=>tom(f,0.30,'triangle',0.20,i*0.13));},
   vitoria(){[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tom(f,0.38,'triangle',0.22,i*0.16));},
+  vida(){[659,784,1047,1319,1568].forEach((f,i)=>tom(f,0.32,'triangle',0.24,i*0.11));},
   passarinho(){const b=2200+Math.random()*900;tom(b,0.09,'sine',0.05,0,b*1.35);tom(b*1.2,0.09,'sine',0.05,0.13,b*0.9);}
 };
 /* Melodia original alegre em loop (dó maior) + baixo */
@@ -130,17 +131,17 @@ function gerarFase(n){
     if(r()<0.85){
       const px=x+30+r()*(larg-150),py=topo-105-r()*45;
       plats.push({x:px,y:py,w:110,h:18,chao:false});
-      for(let i=0;i<3;i++)estrelas.push({x:px+22+i*34,y:py-26,pego:false});
+      for(let i=0;i<5;i++)estrelas.push({x:px+6+i*26,y:py-26,pego:false});
     }
     // arco de estrelas sobre o buraco
-    if(r()<0.7)for(let i=0;i<3;i++)estrelas.push({x:x-vao+12+i*(vao/2),y:238-Math.sin(i/2*Math.PI)*36,pego:false});
+    for(let i=0;i<5;i++)estrelas.push({x:x-vao+6+i*(vao/4),y:242-Math.sin(i/4*Math.PI)*44,pego:false});
     // bichinho patrulhando o trecho
     if(larg>280&&r()<0.85)bichos.push({x:x+larg/2,dir:r()<0.5?-1:1,min:x+24,max:x+larg-52,y:topo,vivo:true,achatado:0});
-    if(r()<0.5)estrelas.push({x:x+larg/2,y:topo-34,pego:false});
+    for(let i=0;i<5;i++)estrelas.push({x:x+50+i*((larg-100)/4),y:topo-36,pego:false});
     x+=larg;
   }
   plats.push({x:comprimento-520,y:312,w:640,h:48,chao:true});
-  for(let i=0;i<4;i++)estrelas.push({x:comprimento-430+i*70,y:272,pego:false});
+  for(let i=0;i<8;i++)estrelas.push({x:comprimento-470+i*42,y:272,pego:false});
   return {plats,estrelas,bichos,bandeiraX:comprimento-190,comprimento};
 }
 
@@ -159,12 +160,25 @@ function mostrarOverlay(titulo,texto,botao,acao){
   const ov=document.getElementById('overlay');
   ov.innerHTML='<h2>'+titulo+'</h2><p>'+texto+'</p><button id="ovBtn">'+botao+'</button>';
   ov.style.display='flex';
-  document.getElementById('ovBtn').addEventListener('click',()=>{initAudio();ov.style.display='none';acao();});
+  document.getElementById('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
+}
+function telaCheia(){
+  try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});
+  if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
 }
 function comecarFase(n){
   faseAtual=n;fase=gerarFase(n);
   px=40;py=240;vx=0;vy=0;cam=0;invencivel=0;olhando=1;
   estado='jogando';atualizarHUD();iniciarMusica();
+}
+function ganharEstrela(){
+  estrelasTotal++;
+  if(estrelasTotal%100===0){
+    vidas++;sfx.vida();
+    const av=document.getElementById('avisoVida');av.style.display='block';
+    setTimeout(()=>av.style.display='none',2600);
+  }else if(estrelasTotal%5===0)sfx.moeda();else sfx.estrela();
+  atualizarHUD();
 }
 function novoJogo(){estrelasTotal=0;vidas=3;comecarFase(0);}
 function perderVida(){
@@ -204,7 +218,7 @@ addEventListener('keyup',e=>{
   if(e.key==='ArrowRight')teclas.r=false;
 });
 document.getElementById('startBtn').addEventListener('click',()=>{
-  initAudio();document.getElementById('overlay').style.display='none';novoJogo();
+  initAudio();telaCheia();document.getElementById('overlay').style.display='none';novoJogo();
 });
 
 /* ============ DESENHO DA ESTER (corpo inteiro) ============ */
@@ -390,8 +404,7 @@ function atualizar(){
   // estrelas
   fase.estrelas.forEach(s=>{
     if(!s.pego&&Math.abs(px+PW/2-s.x)<32&&Math.abs(py+PH/2-s.y)<42){
-      s.pego=true;estrelasTotal++;atualizarHUD();
-      (estrelasTotal%5===0?sfx.moeda:sfx.estrela)();
+s.pego=true;ganharEstrela();
     }
   });
   // bichinhos
@@ -404,7 +417,7 @@ function atualizar(){
     if(colide){
       if(vy>1.5&&py+PH-(b.y-30)<26){
         b.vivo=false;b.achatado=26;vy=-10.5;sfx.pisar();
-        estrelasTotal++;atualizarHUD();
+        ganharEstrela();
       }else if(invencivel<=0){perderVida();}
     }
   });
