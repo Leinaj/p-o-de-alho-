@@ -826,7 +826,7 @@ function mostrarInicio(msg){
  +'<svg viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ester de trancinhas olhando para a tela num reino mágico">'
  +'<defs>'
  +'<linearGradient id="ceuInicio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1b6e"/><stop offset=".42" stop-color="#7c3aed"/><stop offset=".72" stop-color="#ff8fab"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>'
- +'<linearGradient id="vestidoInicio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5d8f"/><stop offset="1" stop-color="#c9184a"/></linearGradient>'
+ +'<linearGradient id="vestidoInicio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe6f4"/></linearGradient>'
  +'<radialGradient id="brilhoLua"><stop offset="0" stop-color="#fff7cc" stop-opacity=".95"/><stop offset="1" stop-color="#fff7cc" stop-opacity="0"/></radialGradient>'
  +'</defs>'
  +'<rect width="540" height="960" fill="url(#ceuInicio)"/>'
@@ -852,8 +852,8 @@ function mostrarInicio(msg){
  // tronco/vestido ate a barriga; a parte de baixo some atras da nuvem da abertura
  +'<path d="M-58 -88 Q-104 -8 -112 122 L112 122 Q104 -8 58 -88 Q0 -112 -58 -88Z" fill="url(#vestidoInicio)"/>'
  +'<path d="M-58 -88 Q0 -66 58 -88 L48 -52 Q0 -36 -48 -52Z" fill="#fff"/>'
- +'<path d="M-96 72 Q0 94 96 72 L100 104 Q0 128 -100 104Z" fill="#ffd93b"/>'
- +'<circle cx="-52" cy="8" r="11" fill="#fff"/><circle cx="42" cy="-22" r="11" fill="#ffd93b"/><circle cx="8" cy="38" r="10" fill="#fff"/><circle cx="-18" cy="-48" r="9" fill="#ffe3ee"/><circle cx="66" cy="34" r="9" fill="#fff"/>'
+ +'<path d="M-96 72 Q0 94 96 72 L100 104 Q0 128 -100 104Z" fill="#f9a8d4"/>'
+ +'<circle cx="-52" cy="8" r="11" fill="#fbcfe8"/><circle cx="42" cy="-22" r="11" fill="#bae6fd"/><circle cx="8" cy="38" r="10" fill="#fbcfe8"/><circle cx="-18" cy="-48" r="9" fill="#e9d5ff"/><circle cx="66" cy="34" r="9" fill="#bae6fd"/>'
  +'<path d="M-34 -78 Q0 -58 34 -78" fill="none" stroke="#ffd93b" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="-62" r="10" fill="#ffd93b"/><text x="-9" y="-54" font-size="17">⭐</text>'
  // bracos: esquerdo balancando e direito acenando para quem joga
  +'<g class="bracoAcenaEsq"><path d="M-52 -72 Q-116 -58 -142 -118" fill="none" stroke="#9c5a33" stroke-width="30" stroke-linecap="round"/><circle cx="-146" cy="-126" r="19" fill="#9c5a33"/><path d="M-158 -140 l-8 -17 M-146 -146 l-1 -20 M-133 -141 l8 -17" stroke="#9c5a33" stroke-width="9" stroke-linecap="round"/></g>'
@@ -1101,17 +1101,44 @@ function desenharEster(c,sx,sy){
   c.strokeStyle=pele;c.lineWidth=7;c.lineCap='round';c.lineJoin='round';c.beginPath();
   c.moveTo(-2,-63);c.lineTo(-4+swB*7,-52);c.lineTo(2+swB*15,-43-Math.abs(Math.cos(ciclo))*3);c.stroke();
   c.fillStyle=pele;c.beginPath();c.arc(2+swB*15,-43-Math.abs(Math.cos(ciclo))*3,4.6,0,6.29);c.fill();}
- // vestido com gradiente e bolinhas
- const grd=c.createLinearGradient(0,-72,0,-24);grd.addColorStop(0,'#ff7bab');grd.addColorStop(1,'#e84393');
- c.fillStyle=grd;c.beginPath();
- const hem=andando?Math.sin(ciclo*2)*2.6:(dashT>0?-7:Math.sin(animT*0.09)*1.4);
- c.moveTo(-9,-70);c.quadraticCurveTo(-25-hem,-36,-22-hem,-25+Math.abs(hem)*0.5);
- c.quadraticCurveTo(0,-18+Math.abs(hem)*0.6,22-hem,-25);
- c.quadraticCurveTo(24,-36,10,-70);c.quadraticCurveTo(0,-75,-9,-70);c.fill();
- c.fillStyle='rgba(255,255,255,.85)';
- [[-11,-38],[3,-32],[12,-46],[-3,-52],[9,-60]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],3,0,6.29);c.fill();});
- c.fillStyle='#fff';c.beginPath();c.ellipse(1,-70,10,4.4,0,0,6.29);c.fill(); // golinha
- c.fillStyle='#ffd93b';c.fillRect(-11,-46,23,5); // cintinho
+ // VESTIDINHO BRANCO bem feitinho e animado, como o da foto da Ester:
+ // saia rodadinha com barra de renda ondulando, dobras, faixa e brilhinhos
+ const grd=c.createLinearGradient(0,-72,0,-20);
+ grd.addColorStop(0,'#ffffff');grd.addColorStop(0.55,'#f4f7fc');grd.addColorStop(1,'#dbe6f4');
+ const hem=andando?Math.sin(ciclo*2)*3.2:(dashT>0?-8:Math.sin(animT*0.11)*2.0);
+ const onda=i=>Math.sin(animT*0.22+i*1.7)*1.8; // barra da saia balancando
+ c.fillStyle=grd;c.strokeStyle='rgba(148,163,184,.85)';c.lineWidth=1.6;c.beginPath();
+ c.moveTo(-9,-70);c.quadraticCurveTo(-26-hem,-38,-23-hem,-26+onda(0));
+ // barra ondulada da saia (rendinha)
+ c.quadraticCurveTo(-16-hem,-19+onda(1),-8-hem*0.6,-25+onda(2));
+ c.quadraticCurveTo(0,-18+onda(3),8-hem*0.4,-25+onda(4));
+ c.quadraticCurveTo(16-hem*0.3,-19+onda(5),22-hem,-26+onda(6));
+ c.quadraticCurveTo(25,-38,10,-70);c.quadraticCurveTo(0,-75,-9,-70);
+ c.closePath();c.fill();c.stroke();
+ // dobras da saia balancando com o movimento
+ c.strokeStyle='rgba(148,180,220,.55)';c.lineWidth=1.7;c.lineCap='round';
+ [[-13,-44,-17,-28],[0,-44,-1,-25],[12,-44,15,-28]].forEach((d,i)=>{
+  c.beginPath();c.moveTo(d[0],d[1]);
+  c.quadraticCurveTo(d[0]+onda(i+2)*0.7,-36,d[2]-hem*0.5,d[3]+onda(i));c.stroke();});
+ // rendinha: bolinhas na barra
+ c.fillStyle='#fff';c.strokeStyle='rgba(244,164,190,.9)';c.lineWidth=1.1;
+ for(let i=0;i<6;i++){const bx=-19+i*7.6-hem*0.55,by=-24.5+onda(i);
+  c.beginPath();c.arc(bx,by,2.7,0,6.29);c.fill();c.stroke();}
+ // brilhinhos piscando no vestidinho
+ if(Math.floor(animT/14)%2===0){c.strokeStyle='rgba(186,220,255,.95)';c.lineWidth=1.4;
+  [[-8,-56],[10,-38]].forEach(pt=>{c.beginPath();
+   c.moveTo(pt[0]-3.4,pt[1]);c.lineTo(pt[0]+3.4,pt[1]);
+   c.moveTo(pt[0],pt[1]-3.4);c.lineTo(pt[0],pt[1]+3.4);c.stroke();});}
+ // golinha de renda e faixa rosa clarinha na cintura com lacinho
+ c.fillStyle='#fff';c.strokeStyle='rgba(244,164,190,.9)';c.lineWidth=1.2;
+ c.beginPath();c.ellipse(1,-70,10,4.4,0,0,6.29);c.fill();c.stroke();
+ const faixa=c.createLinearGradient(-11,0,12,0);
+ faixa.addColorStop(0,'#fbcfe8');faixa.addColorStop(0.5,'#f9a8d4');faixa.addColorStop(1,'#fbcfe8');
+ c.fillStyle=faixa;c.beginPath();c.roundRect(-11,-47,23,5.6,2.8);c.fill();
+ c.fillStyle='#f472b6'; // lacinho da faixa
+ c.beginPath();c.ellipse(-13.5,-44,4.6,3,-0.5,0,6.29);c.fill();
+ c.beginPath();c.ellipse(-13.5,-49.5,4.6,3,0.5,0,6.29);c.fill();
+ c.fillStyle='#ec4899';c.beginPath();c.arc(-11,-46.7,2.2,0,6.29);c.fill();
  perna(ciclo,peleLuz,1); // perna da frente
  // braço
  const golpeando=dashT>0;
