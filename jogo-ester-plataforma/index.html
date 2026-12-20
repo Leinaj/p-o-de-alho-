@@ -377,7 +377,7 @@ function matarBicho(b){if(b.morto)return;b.morto=true;b.morteT=58;b.morteY=0;b.r
  explodir(b.x,CHAO()+by,'rgba(255,255,255,.95)',20);explodir(b.x,CHAO()+by-14,'#ffd93b',12);
  ganharEstrela(b.x,CHAO()+by-24);}
 function dash(){initAudio();if(estado!=='jogando'||dashCD>0)return;
- dashT=16;dashCD=40;dashDir=olhando;sfx.dash();
+ dashT=11;dashCD=34;dashDir=olhando;sfx.dash();
  explodir(px,CHAO()+py-32,'#a5f3fc',18);explodir(px,CHAO()+py-32,'#ff8fab',12);
  for(let i=0;i<16;i++)particulas.push({x:px-dashDir*10,y:CHAO()+py-8-Math.random()*58,
   vx:-dashDir*(3+Math.random()*5),vy:(Math.random()-0.5)*1.6,t:22+Math.random()*16,
@@ -504,8 +504,7 @@ function desenharFantasma(c,sx,sy,dir,alpha,cor){
  c.restore();}
 function desenharDashEfeitos(c,chaoY){
  // fantasmas da Ester atras dela
- dashFantasmas=dashFantasmas.filter(f=>f.t>0);
- dashFantasmas.forEach((f,i)=>{f.t--;
+ dashFantasmas.forEach((f,i)=>{
   desenharFantasma(c,Math.round(f.x-cam),Math.round(chaoY+f.y),f.dir,
    Math.min(0.5,f.t/30),['#67e8f9','#f9a8d4','#c4b5fd','#a5f3fc'][i%4]);});
  if(dashT<=0)return;
@@ -984,14 +983,18 @@ function atualizar(){
  const chaoY=CHAO();
  const vel=velPoder>0?6.4:4.6;vx=teclas.l?-vel:teclas.r?vel:0;
  if(dashCD>0)dashCD--;
- if(dashT>0){dashT--;vx=dashDir*14.5;vy=0;
-  if(dashT%2===0){dashFantasmas.push({x:px,y:py,dir:dashDir,t:20});if(dashFantasmas.length>16)dashFantasmas.shift();}
+ dashFantasmas.forEach(f=>f.t--);dashFantasmas=dashFantasmas.filter(f=>f.t>0);
+ const dashando=dashT>0;
+ if(dashando){dashT--;vx=dashDir*13;vy=0;
+  if(dashT%2===0){dashFantasmas.push({x:px,y:py,dir:dashDir,t:16});if(dashFantasmas.length>12)dashFantasmas.shift();}
   explodir(px,CHAO()+py-32,dashT%3?'#a5f3fc':'#ff8fab',3);}
  if(vx)olhando=vx>0?1:-1;
- if(nuvem>0){vy=teclas.pulo?-3.6:Math.min(vy+0.16,1.7);noChao=false;
+ if(dashando){vy=0;}
+ else if(nuvem>0){vy=teclas.pulo?-3.6:Math.min(vy+0.16,1.7);noChao=false;
   if(animT%5===0)particulas.push({x:px-14+Math.random()*28,y:CHAO()+py+8,vx:-olhando*1.4,vy:0.7,t:26,cor:'rgba(255,255,255,.9)',rr:3.4});}
  else vy=Math.min(vy+(bolha>0?0.30:0.62),bolha>0?3.2:16);
- if(capa>0&&!noChao&&teclas.pulo&&vy>2.8){vy=2.8;vx+=olhando*1.1;}
+ if(!dashando&&capa>0&&!noChao&&teclas.pulo&&vy>2.8){vy=2.8;vx+=olhando*1.1;}
+ const peAntes=chaoY+py;
  px+=vx;py+=vy;
  px=Math.max(24,px);
  const antes=noChao;noChao=false;
@@ -999,7 +1002,7 @@ function atualizar(){
   const topo=chaoY+p.y;
   if(px+18>p.x&&px-18<p.x+p.w){
    const peY=chaoY+py;
-   if(vy>=0&&peY>=topo-4&&peY<=topo+26){py=p.y;vy=0;noChao=true;pulos=0;}
+   if(vy>=0&&peAntes<=topo+6&&peY>=topo-4&&peY<=topo+26){py=p.y;vy=0;noChao=true;pulos=0;}
    else if(vy<0&&!p.chao&&peY-70<topo+22&&peY-70>topo-8){vy=1;}
   }});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
@@ -1071,7 +1074,7 @@ function atualizar(){
  if(invencivel>0)invencivel--;
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
- camF+=(camAlvo-camF)*0.16;if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
+ camF+=(camAlvo-camF)*(dashando?0.30:0.16);if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
  // ambiente
  ambT++;const amb=fase.tema.amb;
  if(ambT%260===0){if(amb==='passaro')sfx.passarinho();else if(amb==='grilo')sfx.grilo();else sfx.onda();}
