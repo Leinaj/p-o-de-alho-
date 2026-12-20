@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Aventura da Ester</title>
+<style>body{margin:0;font-family:system-ui;background:#87ceeb;text-align:center;touch-action:none}main{max-width:560px;margin:auto;padding:10px}h1{font-size:26px;color:#123}canvas{background:linear-gradient(#87ceeb,#cfefff);border-radius:16px;width:100%;max-width:520px}.hud{font-size:20px;font-weight:800;color:#123;margin:6px}#ctl{display:flex;justify-content:space-between;max-width:520px;margin:8px auto}button{background:#f59e0b;border:0;border-radius:14px;padding:16px 22px;font-size:24px;font-weight:800}</style></head>
+<body><main><h1>🌟 Aventura da Ester</h1><div class="hud">⭐ <span id="est">0</span> &nbsp; ❤️ <span id="vida">3</span></div>
+<canvas id="cv" width="520" height="360"></canvas>
+<div id="ctl"><div><button id="esq">⬅️</button> <button id="dir">➡️</button></div><button id="pulo">⬆️ PULAR</button></div>
+<p style="color:#123;font-weight:700">Ande com as setinhas, pule nas plataformas, pegue as estrelas e chegue na bandeira! 🚩</p></main>
+<script>
+let x=30,y=280,vx=0,vy=0,chao=false,estrelas=0,vidas=3,teclas={},cam=0;
+const plats=[[0,320,700,40],[180,250,120,18],[360,190,120,18],[560,250,120,18],[740,180,140,18],[940,250,160,18],[1150,320,500,40]];
+let stars=[[220,215],[410,155],[610,215],[800,145],[1000,215],[1250,280]].map(s=>({x:s[0],y:s[1],pego:false}));
+let inimigos=[{x:450,dir:1,min:380,max:620},{x:1000,dir:1,min:950,max:1080}];
+function segurar(id,k){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();teclas[k]=true};b.onpointerup=b.onpointerleave=()=>teclas[k]=false}
+segurar('esq','l');segurar('dir','r');
+document.getElementById('pulo').onpointerdown=e=>{e.preventDefault();if(chao){vy=-13;chao=false}};
+function loop(){let c=cv.getContext('2d');
+ vx=teclas.l?-3.6:teclas.r?3.6:0;vy+=0.65;x+=vx;y+=vy;chao=false;
+ plats.forEach(p=>{if(x+28>p[0]&&x<p[0]+p[2]&&y+40>=p[1]&&y+40<=p[1]+22&&vy>=0){y=p[1]-40;vy=0;chao=true}});
+ if(y>420){vidas--;x=30;y=280;vy=0;if(vidas<=0){alert('Fim de jogo! Tente de novo, Ester! 💪');location.reload()}}
+ stars.forEach(s=>{if(!s.pego&&Math.abs(x+14-s.x)<34&&Math.abs(y+20-s.y)<40){s.pego=true;estrelas++;document.getElementById('est').textContent=estrelas}});
+ inimigos.forEach(i=>{i.x+=i.dir*1.4;if(i.x<i.min||i.x>i.max)i.dir*=-1;
+  if(Math.abs(x-i.x)<30&&Math.abs(y-280)<40){if(vy>2){i.x=-9999;vy=-9}else{vidas--;document.getElementById('vida').textContent=vidas;x=30;y=280;if(vidas<=0){alert('Fim de jogo! Tente de novo, Ester! 💪');location.reload()}}}});
+ cam=Math.max(0,Math.min(x-160,1150));
+ c.clearRect(0,0,520,360);c.font='34px system-ui';c.fillText('☀️',450,50);c.fillText('☁️',80-cam*0.3,60);c.fillText('☁️',330-cam*0.3,90);
+ plats.forEach(p=>{c.fillStyle='#8b5a2b';c.fillRect(p[0]-cam,p[1],p[2],p[3]);c.fillStyle='#22c55e';c.fillRect(p[0]-cam,p[1],p[2],10)});
+ c.font='30px system-ui';stars.forEach(s=>{if(!s.pego)c.fillText('⭐',s.x-cam,s.y)});
+ inimigos.forEach(i=>c.fillText('🐢',i.x-cam,312));
+ c.font='44px system-ui';c.fillText('🚩',1450-cam,320);
+ c.fillText('👧',x-cam,y+40);
+ if(x>1430){c.fillStyle='rgba(255,255,255,.9)';c.fillRect(60,110,400,120);c.fillStyle='#123';c.font='bold 30px system-ui';c.fillText('🎉 Parabéns, Ester!',110,160);c.font='22px system-ui';c.fillText('Você pegou '+estrelas+' estrelas!',150,200);return}
+ requestAnimationFrame(loop)}
+loop();
+</script></body></html>
