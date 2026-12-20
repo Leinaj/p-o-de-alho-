@@ -656,7 +656,11 @@ function gerarFase(n){
     voador:['passarinho','gaivota','fantasma','vagaLume','morcego','coruja','dragao','falcao','bruxa']};
    const bichoSub=(papel,relX,py2,minRel,maxRel)=>{
     if(papel==='plataforma'){const pg=platsSubGeradas.find(q=>relX>=q.relX&&relX<=q.relX+q.w&&Math.abs(q.py2-py2)<4);
-     if(pg){const dxPg=pg.ax-(ex+relX);relX+=dxPg;minRel+=dxPg;maxRel+=dxPg;py2=pg.ay;}}
+     if(pg){const dxPg=pg.ax-(ex+pg.relX);relX+=dxPg;py2=pg.ay;
+      // patrulha PRESA a plataforma de apoio: nada de andar no ar fora dela
+      minRel=pg.relX+dxPg+28;maxRel=pg.relX+dxPg+pg.w-28;
+      relX=Math.max(minRel,Math.min(maxRel,relX));}
+     else{py2=248;minRel=Math.max(minRel,40);maxRel=Math.min(maxRel,700);}} // sem apoio: vai para o piso do tunel
     else if(variacaoSub){const dxVar=((variacaoSub*41+relX)%49)-24;relX+=dxVar;minRel+=dxVar;maxRel+=dxVar;}
     const opcoes=poolsSub[papel].filter(tipo=>(minFaseSub[tipo]||0)<=n);
     const tipo=opcoes[(layoutSub*2+qtdSubsolos+n+relX)%opcoes.length];
@@ -830,6 +834,21 @@ function gerarFase(n){
   }
  }
  caixas.length=0;caixas.push(...caixasOk);
+ // BARRA/PLATAFORMA MOVEL SO FICA SE TIVER UTILIDADE CLARA: atravessar
+ // perigo/buraco, alcancar outra plataforma ou pegar poder. Barra azul
+ // flutuando sobre chao livre, que da para passar andando por baixo, some.
+ plats.forEach(pl=>{
+  if(pl.chao||pl.acessoNuvem||pl.subsolo||!['movel','movelV','cai','precisao'].includes(pl.tipo))return;
+  const alcance=(pl.amp||0)+70,centro=pl.x+pl.w/2;
+  const perigoEmbaixo=desafios.some(d=>['espinhos','lava','agua','serra','laser'].includes(d.tipo)&&
+   Math.abs(d.x-centro)<alcance+(d.w||80)/2&&(d.y||0)>pl.y&&((d.y||0)-pl.y)<260);
+  const buracoEmbaixo=!plats.some(q=>q.chao&&centro>q.x+20&&centro<q.x+q.w-20);
+  const outraPlataforma=plats.some(q=>q!==pl&&!q.chao&&!['cano','movel','movelV','cai','precisao'].includes(q.tipo)&&
+   Math.max(q.x-(pl.x+pl.w),pl.x-(q.x+q.w))<alcance+120&&Math.abs(q.y-pl.y)<170);
+  const poderPerto=itensBonus.some(it=>Math.abs(it.x-centro)<alcance+90&&it.y<pl.y+30&&it.y>pl.y-230)||
+   caixas.some(ca=>Math.abs(ca.x-centro)<alcance+90&&ca.y<pl.y+40&&ca.y>pl.y-230);
+  if(!perigoEmbaixo&&!buracoEmbaixo&&!outraPlataforma&&!poderPerto)pl.remover=true;});
+ for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);
  // alguns bichinhos de chao ficam EM CIMA de plataformas (da para matar
  // com cabecada batendo no bloco/plataforma por baixo, tipo Mario)
  bichos.forEach(b=>{if(VOADORES.has(b.tipo)||['sapo','slime','cogumelo','chefe','golem','alien','meteoro','brotinhoMola','cogumeloSonolento','lesmaEspelho','gosmaIma','ladraoEstrelas','ouricoPercussao','golemConstrutor'].includes(b.tipo)||b.py>0||b.subsolo||b.nuvemBonus)return;
@@ -872,6 +891,16 @@ function gerarFase(n){
    s2.x>pl.x-16&&s2.x<pl.x+pl.w+16&&s2.y>pl.y-18&&s2.y<pl.y+86);
   const dentroCaixa=caixas.some(ca=>Math.abs(s2.x-ca.x)<40&&Math.abs(s2.y-ca.y)<44);
   return !dentroBloco&&!dentroCaixa;});
+ // APOIO NO SUBTERRANEO: inimigo de chao sempre sobre piso/plataforma
+ // fixa, com patrulha dentro do apoio (nada flutuando no ar no tunel)
+ bichos.forEach(b=>{if(!b.subsolo||VOADORES.has(b.tipo))return;
+  const apoio=plats.find(pl=>pl.subsolo&&!['movel','movelV','cai','precisao'].includes(pl.tipo)&&
+   b.x>pl.x+18&&b.x<pl.x+pl.w-18&&Math.abs(pl.y-b.py)<6);
+  if(apoio){b.py=apoio.y;b.min=Math.max(b.min,apoio.x+26);b.max=Math.min(b.max,apoio.x+apoio.w-26);
+   if(b.max<b.min){b.min=b.max=(apoio.x+apoio.w/2);}b.x=Math.max(b.min,Math.min(b.max,b.x));}
+  else{b.py=248;const sb=subsolos.find(q=>b.x>q.x&&b.x<q.x+q.w);
+   if(sb){b.min=Math.max(b.min,sb.x+52);b.max=Math.min(b.max,sb.x+sb.w-52);
+    if(b.max<b.min){b.min=b.max=b.x;}b.x=Math.max(b.min,Math.min(b.max,b.x));}}});
  return {plats,estrelas:estrelasVisiveis,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[],pocas:[]};
 }
 /* ============ ESTADO ============ */
@@ -941,7 +970,7 @@ let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
 /* Trancinhas com fisica (Verlet): balancam com atraso/inercia ao correr, pular e dar dash */
-const TRANCAS_DEF=[[-14,-98,3],[-17,-88,2],[-16,-78,2],[-8,-106,4],[2,-110,4],[13,-104,3]]; // trancinhas bem curtinhas, ate a metade do pescoco
+const TRANCAS_DEF=[[-11,-94,3],[-14,-85,2],[-13,-76,2],[-6,-100,4],[2,-102,4],[10,-98,3]]; // trancinhas bem curtinhas, ate a metade do pescoco
 const TRANCA_SEG=7;
 let trancas=[];
 function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map(d=>{
@@ -1061,24 +1090,24 @@ function mostrarInicio(msg){
  +'<circle cx="-52" cy="8" r="11" fill="#fbcfe8"/><circle cx="42" cy="-22" r="11" fill="#bae6fd"/><circle cx="8" cy="38" r="10" fill="#fbcfe8"/><circle cx="-18" cy="-48" r="9" fill="#e9d5ff"/><circle cx="66" cy="34" r="9" fill="#bae6fd"/>'
  +'<path d="M-34 -78 Q0 -58 34 -78" fill="none" stroke="#ffd93b" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="-62" r="10" fill="#ffd93b"/><text x="-9" y="-54" font-size="17">⭐</text>'
  // bracos: esquerdo balancando e direito acenando para quem joga
- +'<g class="bracoAcenaEsq"><path d="M-52 -72 Q-116 -58 -142 -118" fill="none" stroke="#9c5a33" stroke-width="30" stroke-linecap="round"/><circle cx="-146" cy="-126" r="19" fill="#9c5a33"/><path d="M-158 -140 l-8 -17 M-146 -146 l-1 -20 M-133 -141 l8 -17" stroke="#9c5a33" stroke-width="9" stroke-linecap="round"/></g>'
- +'<g class="bracoAcenaDir"><path d="M52 -72 Q118 -92 138 -158" fill="none" stroke="#b06c3e" stroke-width="30" stroke-linecap="round"/><circle cx="142" cy="-166" r="19" fill="#b06c3e"/><path d="M128 -180 l-7 -18 M141 -186 l1 -21 M154 -180 l9 -17" stroke="#b06c3e" stroke-width="9" stroke-linecap="round"/></g>'
+ +'<g class="bracoAcenaEsq"><path d="M-52 -72 Q-116 -58 -142 -118" fill="none" stroke="#9c5a33" stroke-width="30" stroke-linecap="round"/><circle cx="-146" cy="-126" r="19" fill="#9c5a33"/><path d="M-163 -136 l-13 -12 M-158 -143 l-8 -18 M-146 -146 l-1 -21 M-134 -143 l7 -18 M-128 -134 l13 -11" stroke="#9c5a33" stroke-width="8" stroke-linecap="round"/></g>'
+ +'<g class="bracoAcenaDir"><path d="M52 -72 Q118 -92 138 -158" fill="none" stroke="#b06c3e" stroke-width="30" stroke-linecap="round"/><circle cx="142" cy="-166" r="19" fill="#b06c3e"/><path d="M124 -174 l-13 -11 M130 -182 l-7 -18 M142 -186 l1 -21 M154 -182 l8 -17 M159 -173 l13 -10" stroke="#b06c3e" stroke-width="8" stroke-linecap="round"/></g>'
  // pescoco, orelhas e rosto grande olhando para a tela
  +'<rect x="-18" y="-126" width="36" height="48" rx="15" fill="#9c5a33"/>'
  +'<circle cx="-74" cy="-188" r="18" fill="#b06c3e"/><circle cx="74" cy="-188" r="18" fill="#b06c3e"/>'
  +'<ellipse cx="0" cy="-194" rx="78" ry="82" fill="#b06c3e"/>'
- // trancinhas curtinhas dos dois lados, balancando, com micangas coloridas
- +'<g class="trancaInicioEsq"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M-64 -238 Q-94 -204 -90 -154"/><path d="M-43 -254 Q-76 -222 -73 -170"/><path d="M-22 -262 Q-52 -232 -52 -184"/></g><circle cx="-90" cy="-145" r="12" fill="#ff5d8f"/><circle cx="-73" cy="-161" r="12" fill="#ffd93b"/><circle cx="-52" cy="-175" r="12" fill="#38bdf8"/></g>'
- +'<g class="trancaInicioDir"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M64 -238 Q94 -204 90 -154"/><path d="M43 -254 Q76 -222 73 -170"/><path d="M22 -262 Q52 -232 52 -184"/></g><circle cx="90" cy="-145" r="12" fill="#38bdf8"/><circle cx="73" cy="-161" r="12" fill="#a78bfa"/><circle cx="52" cy="-175" r="12" fill="#ff5d8f"/></g>'
+ // trancinhas curtinhas dos dois lados, balancando, sem micangas coloridas
+ +'<g class="trancaInicioEsq"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M-64 -238 Q-94 -204 -90 -154"/><path d="M-43 -254 Q-76 -222 -73 -170"/><path d="M-22 -262 Q-52 -232 -52 -184"/></g></g>'
+ +'<g class="trancaInicioDir"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M64 -238 Q94 -204 90 -154"/><path d="M43 -254 Q76 -222 73 -170"/><path d="M22 -262 Q52 -232 52 -184"/></g></g>'
  // cabelo no topo e laco animado
  +'<path d="M-78 -202 Q-72 -282 0 -284 Q72 -282 78 -202 Q42 -242 0 -240 Q-42 -242 -78 -202Z" fill="#241207"/>'
- +'<g class="lacoEster" aria-label="coroinha de princesa"><path d="M-52 -262 Q-46 -302 -26 -286 Q-14 -318 0 -292 Q14 -318 26 -286 Q46 -302 52 -262 Q26 -274 0 -274 Q-26 -274 -52 -262Z" fill="rgba(226,232,240,.96)" stroke="#94a3b8" stroke-width="3"/><path d="M-42 -270 Q0 -284 42 -270" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-291" r="7" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><circle cx="-27" cy="-282" r="5" fill="#fda4af"/><circle cx="27" cy="-282" r="5" fill="#7dd3fc"/><circle cx="-13" cy="-276" r="3.6" fill="#fff"/><circle cx="13" cy="-276" r="3.6" fill="#fff"/><text class="estrelaInicio" x="-58" y="-292" font-size="18">✦</text><text class="estrelaInicio" style="animation-delay:.6s" x="44" y="-300" font-size="16">✦</text></g>'
+ +'<g class="lacoEster" aria-label="coroinha de princesa"><path d="M-52 -262 Q-46 -302 -26 -286 Q-14 -318 0 -292 Q14 -318 26 -286 Q46 -302 52 -262 Q26 -274 0 -274 Q-26 -274 -52 -262Z" fill="rgba(226,232,240,.96)" stroke="#94a3b8" stroke-width="3"/><path d="M-42 -270 Q0 -284 42 -270" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-291" r="7" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><circle cx="-27" cy="-282" r="5" fill="#e2e8f0"/><circle cx="27" cy="-282" r="5" fill="#e2e8f0"/><circle cx="-13" cy="-276" r="3.6" fill="#fff"/><circle cx="13" cy="-276" r="3.6" fill="#fff"/><text class="estrelaInicio" x="-58" y="-292" font-size="18">✦</text><text class="estrelaInicio" style="animation-delay:.6s" x="44" y="-300" font-size="16">✦</text></g>'
  // olhos grandes com piscada, cilios, bochechas e sorriso
  +'<g class="olhosEster"><ellipse cx="-30" cy="-200" rx="15" ry="20" fill="#fff"/><ellipse cx="30" cy="-200" rx="15" ry="20" fill="#fff"/><circle cx="-30" cy="-197" r="9.5" fill="#3a1c08"/><circle cx="30" cy="-197" r="9.5" fill="#3a1c08"/><circle cx="-26" cy="-202" r="3.5" fill="#fff"/><circle cx="34" cy="-202" r="3.5" fill="#fff"/></g>'
  +'<path d="M-47 -218 Q-30 -227 -13 -218 M13 -218 Q30 -227 47 -218" fill="none" stroke="#241207" stroke-width="6" stroke-linecap="round"/>'
  +'<path d="M-45 -209 l-10 -7 M45 -209 l10 -7" stroke="#241207" stroke-width="5" stroke-linecap="round"/>'
  +'<ellipse cx="0" cy="-174" rx="7" ry="5" fill="#8a4f2a"/>'
- +'<circle cx="-50" cy="-164" r="16" fill="rgba(255,130,150,.72)"/><circle cx="50" cy="-164" r="16" fill="rgba(255,130,150,.72)"/>'
+ +'<circle cx="-50" cy="-164" r="13" fill="rgba(190,120,80,.20)"/><circle cx="50" cy="-164" r="13" fill="rgba(190,120,80,.20)"/>'
  +'<path d="M-25 -154 Q0 -124 25 -154 Q16 -132 0 -132 Q-16 -132 -25 -154Z" fill="#7a2d1d"/><path d="M-17 -150 Q0 -141 17 -150 L13 -140 Q0 -134 -13 -140Z" fill="#fff"/><path d="M-6 -146 L-6 -138 M6 -146 L6 -138" stroke="#e5e7eb" stroke-width="2"/><path d="M-10 -136 Q0 -130 10 -136" stroke="#ff8fab" stroke-width="5" fill="none" stroke-linecap="round"/>'
  +'</g></g>'
  // nuvem fofa na frente esconde o corte na barriga, sem mostrar pernas nem pes
@@ -1278,7 +1307,7 @@ function desenharEster(c,sx,sy){
  const angGiro=girando?(1-giroT/34)*Math.PI*6:0; // 3 voltas no eixo
  const eixoX=girando?Math.cos(angGiro):1;
  const costas=girando&&eixoX<0; // metade do giro ela fica de costas
- c.scale(olhando*(dashT>0?0.78:0.72)*eixoX,dashT>0?0.69:0.72); // personagem menor; leve esticada so no dash
+ c.scale(olhando*(dashT>0?0.76:0.72)*eixoX,dashT>0?0.74:0.80); // corpo proporcional: mais alto, sem cabeca gigante
  if(girando){ // arco de giro ao redor, no plano vertical dela
   c.save();c.scale(1/Math.max(0.18,Math.abs(eixoX)),1);
   c.strokeStyle='rgba(253,186,116,.9)';c.lineWidth=5;c.lineCap='round';
@@ -1390,6 +1419,7 @@ function desenharEster(c,sx,sy){
  c.strokeStyle=peleLuz;c.lineWidth=7.6;c.lineCap='round';c.lineJoin='round';c.beginPath();
  c.moveTo(4,-64);c.lineTo(girando?19:(golpeando?-13:8+braco*0.35),girando?-58:(golpeando?-57:-52-Math.abs(Math.cos(ciclo))*2));c.lineTo(maoX,maoY);c.stroke();
  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,golpeando?7.5:5,0,6.29);c.fill();
+ c.save();c.translate(1,-71);c.scale(0.84,0.84);c.translate(-1,71); // cabeca menor, proporcional ao corpo
  // cabeça de perfil: rostinho oval e delicado, com testinha, narizinho,
  // boquinha e queixinho suaves (nada de rosto redondo demais)
  const hy=-86;
@@ -1476,20 +1506,21 @@ function desenharEster(c,sx,sy){
  c.strokeStyle='#1d1007';c.lineWidth=1.8;c.lineCap='round';
  c.beginPath();c.ellipse(10.8,hy-3.4,4.4,5.2,-0.12,Math.PI*1.08,Math.PI*1.94);c.stroke();
  [[14.6,-5.6],[13.2,-7.2],[11.2,-8]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+2.4);c.lineTo(p[0]+2.3,hy+p[1]);c.stroke();});} // cilios
+ c.restore(); // fim da cabeca menor
  if(bolha>0){c.strokeStyle='rgba(150,225,255,.95)';c.lineWidth=3.4;c.beginPath();c.arc(2,-56,58+Math.sin(animT*0.16)*2.4,0,6.29);c.stroke();
   c.fillStyle='rgba(150,225,255,.13)';c.fill();
   c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.beginPath();c.arc(-16,-78,22,Math.PI*1.05,Math.PI*1.45);c.stroke();}
  c.restore();
 }
 function desenharFantasma(c,sx,sy,dir,alpha,cor){
- c.save();c.translate(sx,sy);c.scale(dir*0.78,0.69);c.rotate(0.30);c.globalAlpha=alpha;c.fillStyle=cor;c.strokeStyle=cor;
+ c.save();c.translate(sx,sy);c.scale(dir*0.76,0.74);c.rotate(0.30);c.globalAlpha=alpha;c.fillStyle=cor;c.strokeStyle=cor;
  c.lineCap='round';c.lineWidth=9;
  c.beginPath();c.moveTo(0,-30);c.lineTo(-24,-8);c.moveTo(0,-30);c.lineTo(-16,-14);c.stroke(); // pernas para tras
  c.beginPath();c.moveTo(-9,-76);c.quadraticCurveTo(-13,-60,-8.5,-48);c.quadraticCurveTo(-20,-36,-22,-28);c.quadraticCurveTo(0,-21,23,-28);
  c.quadraticCurveTo(20,-36,9,-48);c.quadraticCurveTo(13,-60,10,-76);c.quadraticCurveTo(0,-81,-9,-76);c.fill(); // vestido com cinturinha
  c.lineWidth=8;c.beginPath();c.moveTo(4,-64);c.quadraticCurveTo(-14,-58,-30,-46);c.stroke(); // braco
- c.beginPath();c.ellipse(2,-92,14.8,17,0,0,6.29);c.fill(); // cabeca oval
- c.beginPath();c.ellipse(0.5,-94,16.2,17.6,0,Math.PI*0.78,Math.PI*2.02);
+ c.beginPath();c.ellipse(2,-88,12.4,14.6,0,0,6.29);c.fill(); // cabeca oval menor, proporcional
+ c.beginPath();c.ellipse(0.5,-90,13.8,15.2,0,Math.PI*0.78,Math.PI*2.02);
  c.quadraticCurveTo(11,-106,0,-104);c.quadraticCurveTo(-13,-102,-15,-88);c.closePath();c.fill(); // couro cabeludo
  c.lineWidth=6.4;c.lineCap='round'; // trancinhas curtinhas voando para tras no dash
  [[-14,-104],[-17,-94],[-16,-84],[-8,-112],[2,-116]].forEach((p,i)=>{
