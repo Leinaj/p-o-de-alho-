@@ -1,23 +1,38 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>60 Segundos para o Abrigo</title>
-<style>body{margin:0;font-family:system-ui;background:#1b2a4a;color:#fff;text-align:center}main{max-width:560px;margin:auto;padding:16px}h1{font-size:28px}.card{background:#fff;color:#123;border-radius:20px;padding:18px;margin:14px 0}button{background:#f59e0b;border:0;border-radius:14px;padding:14px 18px;font-size:18px;font-weight:800;margin:6px}.item{font-size:34px;background:#fff7ed;border:2px solid #fdba74;width:76px;height:76px}.hud{font-size:20px;font-weight:800}#grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.bar{height:16px;background:#ddd;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e}</style></head>
-<body><main><h1>⏱️ 60 Segundos para o Abrigo</h1><div id="app" class="card"></div></main>
+<style>body{margin:0;font-family:system-ui;background:#1b2a4a;color:#fff;text-align:center;touch-action:none}main{max-width:560px;margin:auto;padding:10px}h1{font-size:24px;margin:8px}canvas{background:#f7e3c3;border-radius:16px;width:100%;max-width:520px}.card{background:#fff;color:#123;border-radius:20px;padding:18px}button{background:#f59e0b;border:0;border-radius:14px;padding:14px 18px;font-size:18px;font-weight:800;margin:6px}.hud{font-size:18px;font-weight:800;margin:6px}#joy{display:grid;grid-template-columns:64px 64px 64px;justify-content:center;gap:6px;margin-top:8px}#joy button{height:58px;font-size:24px;padding:0}</style></head>
+<body><main><h1>⏱️ 60 Segundos para o Abrigo</h1><div id="app"></div></main>
 <script>
-let inv,dia,tempo,timer;
-const itens=[["🥫","Comida"],["💧","Água"],["🩹","Remédio"],["🔦","Lanterna"],["🧸","Ursinho"],["📻","Rádio"],["🔋","Pilha"],["🍫","Chocolate"]];
-function inicio(){app.innerHTML=`<p>Uma tempestade gigante está chegando! Você tem <b>60 segundos</b> para pegar o máximo de coisas da casa e correr para o abrigo.</p><button onclick="coleta()">Começar!</button>`}
-function coleta(){inv={};itens.forEach(i=>inv[i[1]]=0);tempo=60;desenhaColeta();timer=setInterval(()=>{tempo--;document.getElementById('t').textContent=tempo;if(tempo<=0){clearInterval(timer);abrigo()}},1000)}
-function desenhaColeta(){app.innerHTML=`<div class="hud">Tempo: <span id="t">${tempo}</span>s</div><p>Toque nos itens para pegar!</p><div id="grid">${itens.map((i,n)=>`<button class="item" onclick="pega(${n})">${i[0]}</button>`).join('')}</div><p>${itens.map(i=>i[0]+' '+inv[i[1]]).join(' &nbsp; ')}</p><button onclick="clearInterval(timer);abrigo()">Correr para o abrigo 🏃</button>`}
-function pega(n){inv[itens[n][1]]++;desenhaColeta()}
-function abrigo(){dia=1;diaJogo()}
-function diaJogo(){let fim=inv.Comida<=0&&inv['Água']<=0;
- if(fim||dia>10){app.innerHTML=`<h2>${dia>10?'🎉 Vocês sobreviveram! A tempestade passou!':'😢 Acabaram os suprimentos no dia '+dia}</h2><p>${itens.map(i=>i[0]+' '+inv[i[1]]).join(' &nbsp; ')}</p><button onclick="inicio()">Jogar de novo</button>`;return}
- app.innerHTML=`<h2>Dia ${dia} no abrigo</h2><p>${itens.map(i=>i[0]+' '+inv[i[1]]).join(' &nbsp; ')}</p><p>Todo dia a família consome 1 comida e 1 água. O que fazer hoje?</p>
- <button onclick="acao('comer')">🍽️ Comer e beber</button><button onclick="acao('explorar')">🚪 Explorar lá fora</button><button onclick="acao('radio')">📻 Ouvir o rádio</button><div id="msg"></div>`}
+let inv,dia,tempo,timer,px,py,teclas={},itensMapa;
+const tipos=[["🥫","Comida"],["💧","Água"],["🩹","Remédio"],["🔦","Lanterna"],["🧸","Ursinho"],["📻","Rádio"],["🍫","Chocolate"],["🔋","Pilha"]];
+function inicio(){app.innerHTML=`<div class="card"><p>Uma tempestade gigante está chegando! Controle a <b>menina</b> com as setinhas, pegue o máximo de coisas da casa em <b>60 segundos</b> e corra para o abrigo!</p><button onclick="coleta()">Começar! ▶️</button></div>`}
+function coleta(){inv={};tipos.forEach(i=>inv[i[1]]=0);tempo=60;px=250;py=180;
+ itensMapa=[];for(let n=0;n<14;n++){let t=tipos[n%tipos.length];itensMapa.push({e:t[0],nome:t[1],x:30+Math.random()*440,y:30+Math.random()*300,pego:false})}
+ app.innerHTML=`<div class="hud">⏱️ <span id="t">60</span>s &nbsp; <span id="inv"></span></div><canvas id="cv" width="520" height="380"></canvas>
+ <div id="joy"><span></span><button data-k="up">⬆️</button><span></span><button data-k="left">⬅️</button><button data-k="down">⬇️</button><button data-k="right">➡️</button></div>
+ <button onclick="fimColeta()">Correr para o abrigo 🏃</button>`;
+ document.querySelectorAll('#joy button').forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();teclas[k]=true};b.onpointerup=b.onpointerleave=()=>teclas[k]=false});
+ timer=setInterval(()=>{tempo--;let el=document.getElementById('t');if(el)el.textContent=tempo;if(tempo<=0)fimColeta()},1000);
+ requestAnimationFrame(loop)}
+function loop(){let cv=document.getElementById('cv');if(!cv)return;let c=cv.getContext('2d');
+ let v=3.4;if(teclas.up)py-=v;if(teclas.down)py+=v;if(teclas.left)px-=v;if(teclas.right)px+=v;
+ px=Math.max(20,Math.min(500,px));py=Math.max(24,Math.min(360,py));
+ c.clearRect(0,0,520,380);c.fillStyle='#f7e3c3';c.fillRect(0,0,520,380);
+ c.fillStyle='#e8cfa8';c.fillRect(0,0,520,60);c.fillStyle='#8b5a2b';c.font='bold 18px system-ui';c.fillText('🏠 CASA',16,36);
+ c.font='30px system-ui';
+ itensMapa.forEach(i=>{if(i.pego)return;c.fillText(i.e,i.x,i.y);
+  if(Math.abs(px-i.x)<30&&Math.abs(py-i.y)<34){i.pego=true;inv[i.nome]++;let el=document.getElementById('inv');if(el)el.textContent=tipos.filter(t=>inv[t[1]]>0).map(t=>t[0]+inv[t[1]]).join(' ')}});
+ c.font='42px system-ui';c.fillText('👧',px-21,py+14);
+ requestAnimationFrame(loop)}
+function fimColeta(){clearInterval(timer);dia=1;diaJogo()}
+function diaJogo(){if(dia>10||(inv.Comida<=0&&inv['Água']<=0)){
+  app.innerHTML=`<div class="card"><h2>${dia>10?'🎉 Vocês sobreviveram! A tempestade passou!':'😢 Acabaram os suprimentos no dia '+dia}</h2><p>${tipos.map(t=>t[0]+' '+inv[t[1]]).join(' &nbsp; ')}</p><button onclick="inicio()">Jogar de novo</button></div>`;return}
+ app.innerHTML=`<div class="card"><h2>🏠 Dia ${dia} no abrigo</h2><p style="font-size:34px">👧👨👩</p><p>${tipos.map(t=>t[0]+' '+inv[t[1]]).join(' &nbsp; ')}</p><p>Todo dia a família consome 1 comida e 1 água. O que fazer hoje?</p>
+ <button onclick="acao('comer')">🍽️ Comer e beber</button><button onclick="acao('explorar')">🚪 Explorar lá fora</button><button onclick="acao('radio')">📻 Ouvir o rádio</button></div>`}
 function acao(a){let m='';
  if(a==='comer'){if(inv.Comida>0)inv.Comida--;if(inv['Água']>0)inv['Água']--;m='A família comeu e bebeu. Todos bem! 😊'}
- if(a==='explorar'){let achou=itens[Math.floor(Math.random()*itens.length)];inv[achou[1]]++;if(inv.Comida>0)inv.Comida--;m='Você achou '+achou[0]+' '+achou[1]+' lá fora!'}
+ if(a==='explorar'){let t=tipos[Math.floor(Math.random()*tipos.length)];inv[t[1]]++;if(inv.Comida>0)inv.Comida--;m='Você explorou e achou '+t[0]+' '+t[1]+'!'}
  if(a==='radio'){m=inv['Rádio']>0?'📻 O rádio diz: a tempestade passa no dia 10!':'Sem rádio, só silêncio...';if(inv['Água']>0)inv['Água']--}
- dia++;app.innerHTML=`<p style="font-size:20px">${m}</p><button onclick="diaJogo()">Continuar ➡️</button>`}
+ dia++;app.innerHTML=`<div class="card"><p style="font-size:20px">${m}</p><button onclick="diaJogo()">Continuar ➡️</button></div>`}
 inicio();
 </script></body></html>
