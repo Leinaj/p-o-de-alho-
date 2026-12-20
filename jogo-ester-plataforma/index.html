@@ -96,7 +96,6 @@ const sfx={
  poder(){if(!AC)return;const t=AC.currentTime;[72,76,79,84,88].forEach((n,i)=>nota(n,t+i*0.07,0.3,'triangle',0.2,sfxG,null,true));ruido(t,0.5,0.04,3200,'highpass');},
  vida(){if(!AC)return;const t=AC.currentTime;[76,79,84,88,91,96].forEach((n,i)=>nota(n,t+i*0.09,0.42,'triangle',0.22,sfxG,null,true));},
  dash(){if(!AC)return;const t=AC.currentTime;ruido(t,0.28,0.34,900,'bandpass');ruido(t+0.04,0.22,0.22,2400,'bandpass');nota(76,t,0.26,'sine',0.22,sfxG,96,true);},
- giro(){if(!AC)return;const t=AC.currentTime;nota(84,t,0.3,'triangle',0.16,sfxG,108,true);ruido(t,0.24,0.1,1800,'bandpass');},
  golpe(){if(!AC)return;const t=AC.currentTime;ruido(t,0.2,0.3,1100,'bandpass');ruido(t+0.03,0.16,0.2,2600,'bandpass');nota(88,t,0.18,'sine',0.34,sfxG,50);nota(64,t+0.02,0.14,'triangle',0.2,sfxG,44);},
  morte(){if(!AC)return;const t=AC.currentTime;nota(88,t,0.4,'square',0.10,sfxG,52,true);ruido(t,0.35,0.14,600,'lowpass');
    [96,100,103].forEach((n,i)=>nota(n,t+0.05+i*0.07,0.2,'sine',0.14,sfxG,null,true));},
@@ -227,7 +226,7 @@ let px=60,py=0,vx=0,vy=0,noChao=false,olhando=1,animT=0,cam=0,pulos=0;
 let estrelasTotal=0,vidas=3,invencivel=0,teclas={};
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
 let arcoIris=0,bolha=0,gelo=0,capa=0,triplo=0,raios=[];
-let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1,giroT=0;
+let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1;
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
 const $=id=>document.getElementById(id);
@@ -272,7 +271,7 @@ function mostrarInicio(msg){
  +'<ellipse cx="12" cy="-95" rx="3.8" ry="4.8" fill="#fff"/><circle cx="13.2" cy="-95" r="2.3" fill="#2b1608"/><circle cx="14" cy="-96.6" r="0.9" fill="#fff"/>'
  +'<circle cx="12" cy="-84" r="4.6" fill="rgba(255,130,150,.65)"/><path d="M14 -83 Q18 -79 21 -84" fill="none" stroke="#7a2d1d" stroke-width="2"/></g>'
  +'<text x="430" y="146" font-size="34">🐢</text><text x="58" y="146" font-size="30">🌸</text></svg></div>';
- ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Vire o celular de lado 📱 e inicie a aventura!')+'<br>São <b>20 fases</b>, cada vez mais difíceis, com música diferente em cada uma!<br>Ande com as setinhas, pule girando em parafuso 🌀 e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: alguns <b>atiram bolinhas</b>! 🎯<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>Caixinhas <b>?</b> têm poderes incríveis: 🪽 asas · 🌟 invencível · 🧲 ímã · 🌈 ponte arco-íris · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
+ ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Vire o celular de lado 📱 e inicie a aventura!')+'<br>São <b>20 fases</b>, cada vez mais difíceis, com música diferente em cada uma!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: alguns <b>atiram bolinhas</b>! 🎯<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>Caixinhas <b>?</b> têm poderes incríveis: 🪽 asas · 🌟 invencível · 🧲 ímã · 🌈 ponte arco-íris · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});
 }
 async function telaCheia(){try{const el=document.documentElement;
@@ -332,16 +331,16 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='
  if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
 function pular(){initAudio();if(estado!=='jogando')return;
- if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;giroT=34;sfx.pulo();sfx.giro();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
- else if(bolha>0){vy=-7.2;giroT=Math.max(giroT,18);sfx.bolha();explodir(px,CHAO()+py-24,'#b8f1ff',10);}
- else if(triplo>0&&pulos<3){vy=-12.2;pulos++;giroT=34;sfx.pulo2();sfx.giro();explodir(px,CHAO()+py,'#7bf1a8',14);}
- else if(asas>0&&pulos<2){vy=-12.4;pulos=2;giroT=34;sfx.pulo2();sfx.giro();explodir(px,CHAO()+py,'#e3c8ff',14);}}
+ if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;sfx.pulo();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
+ else if(bolha>0){vy=-7.2;sfx.bolha();explodir(px,CHAO()+py-24,'#b8f1ff',10);}
+ else if(triplo>0&&pulos<3){vy=-12.2;pulos++;sfx.pulo2();explodir(px,CHAO()+py,'#7bf1a8',14);}
+ else if(asas>0&&pulos<2){vy=-12.4;pulos=2;sfx.pulo2();explodir(px,CHAO()+py,'#e3c8ff',14);}}
 function matarBicho(b){if(b.morto)return;b.morto=true;b.morteT=58;b.morteY=0;b.rot=0;b.esmagado=58;
  sfx.morte();const by=b.tipo==='passarinho'||b.tipo==='abelha'||b.tipo==='morcego'?b.baseY:b.py-16;
  explodir(b.x,CHAO()+by,'rgba(255,255,255,.95)',20);explodir(b.x,CHAO()+by-14,'#ffd93b',12);
  ganharEstrela(b.x,CHAO()+by-24);}
 function dash(){initAudio();if(estado!=='jogando'||dashCD>0)return;
- dashT=15;dashCD=42;dashDir=olhando;giroT=Math.max(giroT,15);sfx.dash();
+ dashT=15;dashCD=42;dashDir=olhando;sfx.dash();
  explodir(px,CHAO()+py-32,'#a5f3fc',14);}
 function derrotar(b){if(b.hp>1){if(b.flash>0)return;b.hp--;b.flash=36;sfx.caixa();aviso('🤖 O robôzinho aguentou! De novo!','#cbd5e1');}
  else matarBicho(b);}
@@ -354,7 +353,6 @@ function desenharEster(c,sx,sy){
  if(dashT>0){c.globalAlpha=0.35;c.fillStyle='#a5f3fc';
   for(let i=1;i<=3;i++){c.beginPath();c.ellipse(-dashDir*i*22,-44,17,34,0,0,6.29);c.fill();}
   c.globalAlpha=1;}
- if(giroT>0&&!noChao){c.translate(0,-44);c.rotate((34-giroT)/34*Math.PI*4*olhando);c.translate(0,44);}
  c.scale(olhando*0.72,0.72); // personagem menor; tamanho sempre o mesmo, nunca cresce
  if(invencivel>0&&Math.floor(animT/4)%2===0)c.globalAlpha=0.35;
  if(poderForte){c.strokeStyle='rgba(255,120,170,.9)';c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.2)*2,0,6.29);c.stroke();}
@@ -681,7 +679,7 @@ function atualizar(){
  if(estado!=='jogando'||!fase)return;
  const chaoY=CHAO();
  const vel=velPoder>0?6.4:4.6;vx=teclas.l?-vel:teclas.r?vel:0;
- if(dashCD>0)dashCD--;if(giroT>0)giroT--;
+ if(dashCD>0)dashCD--;
  if(dashT>0){dashT--;vx=dashDir*13.5;vy=0;explodir(px,CHAO()+py-32,'#a5f3fc',2);}
  if(vx)olhando=vx>0?1:-1;
  vy=Math.min(vy+(bolha>0?0.30:0.62),bolha>0?3.2:16);
@@ -743,7 +741,7 @@ function atualizar(){
   const by=voador?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
   if(Math.abs(px-b.x)<44&&Math.abs((py-28)-by)<50){
    const pisando=vy>1.2&&py-34<by+10;
-   if(dashT>0||(giroT>0&&!noChao)){derrotar(b);} // dash e parafuso derrotam ao encostar
+   if(dashT>0){derrotar(b);} // dash (inclusive no ar) derrota ao encostar; pulo normal, pisar continua funcionando
    else if(invPoder>0){matarBicho(b);}
    else if(pisando&&b.tipo==='ourico'){perderVida();vy=-9;aviso('🦔 Ouriço tem espinhos! Use o DASH 💨','#fca5a5');}
    else if(pisando){if(b.hp>1){b.hp--;b.flash=14;vy=-10.4;noChao=false;sfx.caixa();}
