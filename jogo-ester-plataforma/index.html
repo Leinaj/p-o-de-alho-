@@ -161,7 +161,12 @@ const sfx={
   nota(96,t+0.20,0.16,'triangle',0.20,sfxG,79,true);ruido(t,0.08,0.16,900);
   nota(72,t+0.30,0.12,'square',0.07,sfxG,84,true);},
  caixa(){if(!AC||!podeSfx('caixa',65))return;const t=AC.currentTime;ruido(t,0.09,0.16,900);nota(67,t,0.14,'square',0.10,sfxG,79);},
- poder(){if(!AC)return;const t=AC.currentTime;[72,76,79,84,88].forEach((n,i)=>nota(n,t+i*0.07,0.3,'triangle',0.2,sfxG,null,true));ruido(t,0.5,0.04,3200,'highpass');},
+ poder(){if(!AC)return;const t=AC.currentTime; // somzinho bem bacana ao pegar poder: arpejo magico subindo + brilho de celesta
+  [72,76,79,84,88,91,96].forEach((n,i)=>{nota(n,t+i*0.055,0.34,'triangle',0.20,sfxG,null,true);
+   nota(n+12,t+i*0.055+0.02,0.22,'sine',0.07,sfxG,null,true);});
+  nota(60,t,0.5,'sine',0.12,sfxG,null,true); // fundinho grave suave
+  [96,100,103].forEach((n,i)=>nota(n,t+0.42+i*0.07,0.3,'sine',0.10,sfxG,null,true)); // brilhinhos no final
+  ruido(t,0.55,0.035,4200,'highpass');},
  vida(){if(!AC)return;const t=AC.currentTime;[76,79,84,88,91,96].forEach((n,i)=>nota(n,t+i*0.09,0.42,'triangle',0.22,sfxG,null,true));},
  dash(){if(!AC)return;const t=AC.currentTime;
   ruido(t,0.34,0.42,700,'bandpass');ruido(t+0.03,0.3,0.34,1600,'bandpass');ruido(t+0.07,0.24,0.26,3200,'highpass');
@@ -452,12 +457,12 @@ function gerarFase(n){
   // plataforma flutuante alta com fileira de estrelas
   const px=x+80+r()*(larg-320),py=-104-r()*(14+dif*8); // plataforma flutuante: personagem menor nao bate a cabeca andando embaixo; pulo alcanca
   if(r()<0.58){ // plataforma flutuante so as vezes: cenario limpo, sem empilhar
-   plats.push({x:px,y:py,w:190,chao:false});
-   for(let i=0;i<3;i++)estrelas.push({x:px+34+i*61,y:py-34,pego:false,fase:r()*6}); // 3 em cima da plataforma flutuante
+   plats.push({x:px+48,y:py,w:95,chao:false}); // plataforma metade
+   for(let i=0;i<3;i++)estrelas.push({x:px+62+i*34,y:py-34,pego:false,fase:r()*6}); // 3 em cima da plataforma flutuante
    if(r()<0.30){ // segundo degrau raro e DESLOCADO de lado, nunca em cima da outra
     const px2=Math.max(x+30,Math.min(px+(r()<0.5?-205:225),x+larg-180));
-    plats.push({x:px2,y:py-62-r()*14,w:150,chao:false});
-    for(let i=0;i<2;i++)estrelas.push({x:px2+36+i*72,y:py-96,pego:false,fase:r()*6});}}
+    plats.push({x:px2+38,y:py-62-r()*14,w:75,chao:false});
+    for(let i=0;i<2;i++)estrelas.push({x:px2+55+i*40,y:py-96,pego:false,fase:r()*6});}}
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
@@ -473,7 +478,7 @@ function gerarFase(n){
    ultimaRotaAlta=seg;
    const rx=x+larg*0.18;
    desafios.push({tipo:'rotaAlta',x:rx-46,y:0,w:60,fase:r()*6.28});
-   [[0,-104,122],[152,-166,106],[298,-228,94]].forEach(dg=>{
+   [[30,-104,61],[178,-166,53],[322,-228,47]].forEach(dg=>{
     plats.push({x:rx+dg[0],y:dg[1],w:dg[2],chao:false,tipo:'rotaAlta',baseX:rx+dg[0],baseY:dg[1],dx:0,dy:0});
     for(let i=0;i<2;i++)estrelas.push({x:rx+dg[0]+30+i*(dg[2]-60),y:dg[1]-34,pego:false,fase:r()*6});});
    itensBonus.push({x:rx+345,y:-300,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
@@ -504,16 +509,16 @@ function gerarFase(n){
     plats.push(plat);return plat;};
    const estrelasPlat=(ax,ay,aw,qtd)=>{for(let i=0;i<(qtd||4);i++)estrelas.push({x:ax+20+i*((aw-40)/Math.max(1,(qtd||4)-1)),y:ay-34,pego:false,fase:r()*6});};
    if(td==='movel'||td==='cai'||td==='precisao'){
-    const aw=(td==='precisao'?92:150)+largMec;
+    const aw=((td==='precisao'?92:150)+largMec)/2; // plataforma metade
     addPlat(dx-aw/2,td==='precisao'?-132:-104,aw,td,
      {amp:td==='movel'?(90+dif*70)*[0.6,1,1.15][nivelMec]:0,vel:(0.012+dif*0.014)*velMec,fase:r()*6.28,estado:0,timer:0,vy:0,
       tempoCai:[86,62,42][nivelMec],ensino:nivelMec===0});
     estrelasPlat(dx-aw/2,td==='precisao'?-132:-104,aw,2);
    }else if(td==='escada'){
-    for(let i=0;i<4;i++){addPlat(dx-128+i*64,-46-i*46,64,'bloco');
+    for(let i=0;i<4;i++){addPlat(dx-112+i*64,-46-i*46,32,'bloco');
      if(i%2===1)estrelas.push({x:dx-96+i*64,y:-84-i*46,pego:false,fase:r()*6});}
    }else if(td==='movelV'){
-    addPlat(dx-70-largMec/2,-110,140+largMec,'movelV',{ampY:(52+dif*28)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
+    addPlat(dx-(140+largMec)/4,-110,(140+largMec)/2,'movelV',{ampY:(52+dif*28)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
     estrelasPlat(dx-70,-204,140,2);
    }else{
     desafios.push({tipo:td,x:dx,y:0,w:td==='laser'?34:(110+dif*55)*perigoMec,fase:r()*6.28,dir:1,ensino:nivelMec===0});
@@ -538,7 +543,7 @@ function gerarFase(n){
    const addAcesso=(ax0,ay0,aw,tipo,extra)=>{
     const ax=ax0+(((qtdBonusNuvem*23+n*7)%5)-2)*6;
     const ay=ay0+(((qtdBonusNuvem*17+n*11)%3)-1)*8;
-    const plat=Object.assign({x:ax,y:ay,w:aw,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,acessoNuvem:acesso},extra||{});
+    const plat=Object.assign({x:ax+aw/4,y:ay,w:aw/2,chao:false,tipo:tipo,baseX:ax+aw/4,baseY:ay,dx:0,dy:0,acessoNuvem:acesso},extra||{}); // acesso metade
     plats.push(plat);
     const qtdEstrelas=2; // em cima da plataforma de acesso, onde ela pega subindo
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:ax+22+i*((aw-44)/Math.max(1,qtdEstrelas-1)),y:ay-34,pego:false,fase:r()*6});
@@ -567,7 +572,7 @@ function gerarFase(n){
    const qtdNuvens=2+Math.floor(r()*3); // 2 a 4 nuvens
    const nuvens=[];let nuvemX=bx2+64+r()*24,nuvemY=-232-r()*14;
    for(let i=0;i<qtdNuvens;i++){
-    const nuvemW=232+r()*96;
+    const nuvemW=116+r()*48; // nuvem metade
     nuvens.push([nuvemX,nuvemY,nuvemW]);
     nuvemX+=nuvemW+48+r()*48;
     nuvemY=Math.max(-282,Math.min(-218,nuvemY+(r()*76-38)));
@@ -638,7 +643,7 @@ function gerarFase(n){
     const dxVar=variacaoSub?((variacaoSub*53+relX*7)%61)-30:0;
     const dyVar=variacaoSub?(((variacaoSub*29+relX)%3)-1)*12:0;
     const ax=ex+relX+dxVar,ay=Math.max(158,Math.min(214,py2+dyVar));
-    const plat=Object.assign({x:ax,y:ay,w:w,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,subsolo:true},extra||{});
+    const plat=Object.assign({x:ax+w/4,y:ay,w:w/2,chao:false,tipo:tipo,baseX:ax+w/4,baseY:ay,dx:0,dy:0,subsolo:true},extra||{}); // plataforma do tunel metade
     plats.push(plat);platsSubGeradas.push({relX:relX,py2:py2,w:w,ax:ax,ay:ay});
     const qtdEst=2; // 2 em cima de cada plataforma do tunel
     for(let i=0;i<qtdEst;i++)estrelas.push({x:ax+20+i*((w-40)/Math.max(1,qtdEst-1)),y:ay-34,pego:false,fase:r()*6});
@@ -1196,10 +1201,10 @@ function aplicarPremio(tipo){
 function baterCaixa(ca){ // cabecada no bloquinho ?
  if(ca.usada)return;ca.bump=12;sfx.caixa();
  if(ca.premio==='estrelas'){ // tipo moeda do Mario: bater varias vezes, 1 estrela por vez, ate 10
-  ca.restantes--;ganharEstrela(ca.x,CHAO()+ca.y-42);
-  flutuantes.push({x:ca.x,y:CHAO()+ca.y-66,txt:'+10 ⭐',t:52});
+  ca.restantes--;ganharEstrela(ca.x,CHAO()+ca.y-26);
+  flutuantes.push({x:ca.x,y:CHAO()+ca.y-44,txt:'+10 ⭐',t:52});
   if(ca.restantes<=0)ca.usada=true;
- }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}
+ }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-38,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}
 function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-62,'#b8f1ff',30);explodir(px,py-62,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo>0){escudo=0;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
@@ -1610,7 +1615,7 @@ function desenharBicho(c,b,sx,tema){
   if(b.morteT<=0)return;
   const t=58-b.morteT,queda=t<14?-t*2.2:-30.8+(t-14)*(t-14)*0.16;
   const my=(VOADORES.has(b.tipo)?chaoY+b.baseY:chaoY+b.py-16)+queda;
-  c.save();c.translate(sx,Math.round(my));c.rotate(t*0.22*(b.dir>0?1:-1));
+  c.save();c.translate(sx,Math.round(my));c.scale(0.5,0.5);c.rotate(t*0.22*(b.dir>0?1:-1)); // inimigo metade do tamanho
   c.globalAlpha=Math.max(0,Math.min(1,b.morteT/22));
   c.fillStyle=tema.bicho;c.beginPath();c.arc(0,0,23,0,6.29);c.fill();
   c.strokeStyle='#123';c.lineWidth=3;c.lineCap='round';
@@ -1621,7 +1626,7 @@ function desenharBicho(c,b,sx,tema){
    desenharEstrela(c,Math.round(sx+Math.cos(a)*30),Math.round(my-34+Math.sin(a)*8),0.55);}
   if(t%9===0)explodir(b.x,my,'rgba(255,255,255,.8)',4);
   return;}
- c.save();c.translate(sx,Math.round(sy));c.scale(b.dir>0?1:-1,1);
+ c.save();c.translate(sx,Math.round(sy));c.scale((b.dir>0?1:-1)*0.5,0.5); // inimigo metade do tamanho
  if(b.tipo!=='plantinha'&&b.tipo!=='chefe'&&b.tipo!=='aranha'){const bob=Math.sin(animT*0.24+b.fase*3)*1.6;c.translate(0,Math.round(bob));}
  if(b.flash>0&&Math.floor(animT/3)%2===0)c.globalAlpha=0.4;
  if(b.tipo==='tartaruga'){
@@ -2376,7 +2381,7 @@ function desenharDesafios(c,chaoY){
 function desenharCaixa(c,ca,sx){
  const sy=CHAO()+ca.y-(ca.bump>0?Math.sin(ca.bump/12*Math.PI)*12:0);
  const pulso=1+Math.sin(animT*0.14+ca.x)*0.045;
- c.save();c.translate(sx,sy);c.scale(pulso,pulso);
+ c.save();c.translate(sx,sy);c.scale(pulso*0.5,pulso*0.5); // caixinha metade do tamanho
  
  const g=c.createLinearGradient(0,-24,0,24);
  if(ca.usada){g.addColorStop(0,'#b08968');g.addColorStop(1,'#8a6548');}
@@ -2408,20 +2413,11 @@ function desenharEstrela(c,x,y,esc,faseEstrela){
  c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.028+fe)*0.14);c.scale(esc||1,esc||1);
  const pts=[];for(let i=0;i<10;i++){const r=i%2?6.6:14.5,a=-Math.PI/2+i*Math.PI/5;
   pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
- // sombra suave embaixo, dando volume
- c.fillStyle='rgba(146,64,14,.28)';c.beginPath();
- pts.forEach((pt,i)=>i?c.lineTo(pt[0]+1.2,pt[1]+2.4):c.moveTo(pt[0]+1.2,pt[1]+2.4));
- c.closePath();c.fill();
  // facetas: cada triangulo do centro a um lado, com seu tom de ouro
  const tons=['#ffe98a','#ffd93b','#f7b731','#ffcf4d','#f59e0b','#ffc93c','#e8930c','#ffd93b','#f7b731','#ffe066'];
  for(let i=0;i<10;i++){const a=pts[i],b=pts[(i+1)%10];
   c.fillStyle=tons[i];c.beginPath();c.moveTo(0,0);c.lineTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.closePath();c.fill();}
- // linhas das facetas saindo do centro
- c.strokeStyle='rgba(180,83,9,.45)';c.lineWidth=1;c.lineJoin='round';
- pts.forEach(pt=>{c.beginPath();c.moveTo(0,0);c.lineTo(pt[0]*0.96,pt[1]*0.96);c.stroke();});
- // contorno dourado escuro e filete interno claro (efeito chanfrado)
- c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]));c.closePath();
- c.strokeStyle='#b45309';c.lineWidth=2;c.stroke();
+ // sem contorno escuro: so as facetas douradas e o filete claro
  c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0]*0.78,pt[1]*0.78):c.moveTo(pt[0]*0.78,pt[1]*0.78));c.closePath();
  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.2;c.stroke();
  // brilho diagonal na parte de cima, como nas estrelas da foto
@@ -2525,16 +2521,10 @@ function desenharFundo(c,tema){
   c.fillStyle=tema.sol;c.beginPath();c.arc(solX,solY,noturno?26:34,0,6.29);c.fill();
   if(noturno){c.fillStyle=tema.ceu[0];c.beginPath();c.arc(solX+13,solY-7,22,0,6.29);c.fill();} // lua crescente
  }
- // nuvens fofas com volume e sombrinha embaixo (não na caverna/fundo do mar)
- if(decor!=='caverna'&&decor!=='mar'){
-  for(let i=0;i<5;i++){const nx=Math.round(((i*340+120-cam*0.12+animT*0.14)%(W+420))-210),ny=42+(i%3)*42,esc=0.85+(i%3)*0.3;
-   c.save();c.translate(nx,ny);c.scale(esc,esc);
-   c.fillStyle=decor==='vulcao'?'rgba(90,60,60,.8)':(noturno?'rgba(190,190,240,.4)':'rgba(205,228,250,.95)');
-   [[-46,10,34],[0,14,44],[48,10,36]].forEach(b=>{c.beginPath();c.ellipse(b[0],b[1],b[2],17,0,0,6.29);c.fill();});
-   c.fillStyle=decor==='vulcao'?'rgba(120,85,85,.85)':(noturno?'rgba(220,220,255,.5)':'rgba(255,255,255,.96)');
-   [[-48,2,36],[-14,-12,42],[26,-16,46],[58,0,34],[8,6,52]].forEach(b=>{c.beginPath();c.ellipse(b[0],b[1],b[2],b[2]*0.52,0,0,6.29);c.fill();});
-   c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(18,-24,30,13,-0.15,0,6.29);c.fill();
-   c.restore();}}
+ if(decor!=='caverna'&&decor!=='mar'){ // nuvens simples, grafico antigo
+  c.fillStyle=decor==='vulcao'?'rgba(120,85,85,.85)':(noturno?'rgba(220,220,255,.5)':'rgba(255,255,255,.92)');
+  for(let i=0;i<5;i++){const nx=Math.round(((i*340+120-cam*0.12+animT*0.14)%(W+420))-210),ny=42+(i%3)*42;
+   [[-34,4,30],[0,-8,38],[36,4,30]].forEach(b=>{c.beginPath();c.ellipse(nx+b[0],ny+b[1],b[2],b[2]*0.52,0,0,6.29);c.fill();});}}
  // camada distante
  colina(c,chao+8,decor==='montanha'||decor==='gelo'?250:190,tema.longe,0.22,1.7);
  // elementos distantes próprios de cada ambiente
@@ -2605,15 +2595,6 @@ function desenharFundo(c,tema){
   for(let i=0;i<4;i++){c.beginPath();
    for(let sx=0;sx<=W;sx+=30)c.lineTo(sx,topoAgua+14+i*28+Math.sin(sx*0.03+animT*0.06+i)*4);c.stroke();}}
  colina(c,chao+14,104,tema.meio,0.45,4.2);
- // textura viva na colina do meio: tufos e florzinhas espalhados (deterministico)
- if(!['caverna','mar','espaco','vulcao'].includes(decor)){
-  for(let i=0;i<42;i++){const wx=i*97+((i*53)%61),sx=Math.round(((wx-cam*0.45)%(W+160)+(W+160))%(W+160)-80);
-   const sy=Math.round(chao+6-Math.abs(Math.sin((sx+Math.round(cam*0.45))*0.0038+4.2))*96-Math.sin((sx+Math.round(cam*0.45))*0.011+8.4)*22)+((i*37)%44);
-   if(sy>chao+16)continue;
-   if(i%4===0){c.fillStyle=['rgba(255,143,171,.9)','rgba(255,217,59,.9)','rgba(255,255,255,.9)'][i%3];
-    c.beginPath();c.arc(sx,sy,3.4,0,6.29);c.fill();}
-   else{c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2.2;c.lineCap='round';
-    c.beginPath();c.moveTo(sx,sy+5);c.quadraticCurveTo(sx+2,sy-4,sx+5,sy-8);c.stroke();}}}
  // elementos próximos próprios de cada ambiente
  for(let i=0;i<7;i++){const tx=Math.round(((i*330+90-cam*0.62)%(W+420))-210),ty=chao+6,esc=0.8+(i%3)*0.22;
   c.save();c.translate(tx,ty);c.scale(esc,esc);
@@ -2705,29 +2686,6 @@ function desenharFundo(c,tema){
    const f=Math.sin(animT*0.32+p.x)*6,bx2=Math.round(p.x),by2=Math.round(p.y);
    c.beginPath();c.moveTo(bx2-11,by2-f);c.quadraticCurveTo(bx2-4,by2+3,bx2,by2);
    c.quadraticCurveTo(bx2+4,by2+3,bx2+11,by2-f);c.stroke();});}
- // CAMPO DE FLORES bem vivo atras do chao (girassois e flores coloridas
- // balancando), como nas imagens de referencia, arte original e leve
- if(['campo','jardim','fazenda','floresta','praia','pirata','doces','outono'].includes(decor)){
-  for(let i=0;i<11;i++){const passo=150,wx=i*passo+((i*67)%83);
-   const sx=Math.round(((wx-cam*0.8)%(W+passo*2)+(W+passo*2))%(W+passo*2)-passo);
-   const alt=44+((i*41)%38),base=chao+16,topoF=base-alt;
-   const bal=Math.sin(animT*0.045+i*1.9)*3.4;
-   c.strokeStyle=decor==='outono'?'#8a5a24':'#2f8f4e';c.lineWidth=4;c.lineCap='round';
-   c.beginPath();c.moveTo(sx,base);c.quadraticCurveTo(sx+bal*0.4,base-alt*0.55,sx+bal,topoF);c.stroke();
-   c.fillStyle=decor==='outono'?'#c96a35':'#35b36b'; // folhinha
-   c.beginPath();c.ellipse(sx+8+bal*0.5,base-alt*0.45,10,4.6,-0.6,0,6.29);c.fill();
-   if(i%3!==2){ // girassol
-    c.fillStyle='#ffb52e';
-    for(let k=0;k<9;k++){const a=k/9*6.29+bal*0.02;
-     c.beginPath();c.ellipse(sx+bal+Math.cos(a)*13,topoF+Math.sin(a)*13,9,5,a,0,6.29);c.fill();}
-    c.fillStyle='#8a5a2b';c.beginPath();c.arc(sx+bal,topoF,10.5,0,6.29);c.fill();
-    c.fillStyle='rgba(255,220,150,.8)';
-    [[-4,-3],[3,-5],[0,3],[5,2]].forEach(pt=>{c.beginPath();c.arc(sx+bal+pt[0],topoF+pt[1],1.7,0,6.29);c.fill();});
-   }else{ // flor colorida grande
-    const cor=['#ff5d8f','#c39bff','#ff8fab','#6bcbff'][i%4];c.fillStyle=cor;
-    for(let k=0;k<6;k++){const a=k/6*6.29;
-     c.beginPath();c.ellipse(sx+bal+Math.cos(a)*9,topoF+Math.sin(a)*9,8,5.4,a,0,6.29);c.fill();}
-    c.fillStyle='#fff3b0';c.beginPath();c.arc(sx+bal,topoF,5.6,0,6.29);c.fill();}}}
  if(decor==='neve'||decor==='gelo'){c.fillStyle='rgba(255,255,255,.92)';
   for(let i=0;i<34;i++){const fx=(i*97+animT*(0.7+(i%4)*0.24))%(W+20)-10;
    const fy=(i*61+animT*(1+(i%5)*0.3))%(H+16)-8;
@@ -2793,7 +2751,7 @@ function atualizar(){
     de bater): pousa em cima, bate a cabeca por baixo e nao atravessa. */
  const solidos=[];
  fase.plats.forEach(p=>{if(p.ativa!==false&&p.x+p.w>px-760&&p.x<px+760)solidos.push({x1:p.x,x2:p.x+p.w,topo:p.y,fundo:p.y+(p.chao?500:30),plat:p});});
- fase.caixas.forEach(ca=>solidos.push({x1:ca.x-24,x2:ca.x+24,topo:ca.y-24,fundo:ca.y+24,caixa:ca}));
+ fase.caixas.forEach(ca=>solidos.push({x1:ca.x-12,x2:ca.x+12,topo:ca.y-12,fundo:ca.y+12,caixa:ca}));
  const sobrepoeX=s2=>px+11>s2.x1&&px-11<s2.x2;
  // pouso alinhado: precisa estar de verdade EM CIMA (sobreposicao minima),
  // senao ela ficava flutuando ao lado da plataforma/bloquinho pela beirinha
@@ -2828,8 +2786,8 @@ function atualizar(){
   if(px+11>pl.x&&px-11<pl.x+pl.w&&py>pl.y+16&&py-48<fundoPlat){
    px=pxAntes<pl.x+pl.w/2?pl.x-11:pl.x+pl.w+11;vx=0;}});
  fase.caixas.forEach(ca=>{
-  if(px+11>ca.x-24&&px-11<ca.x+24&&py>ca.y-14&&py-48<ca.y+14){
-   px=px<ca.x?ca.x-35:ca.x+35;}});
+  if(px+11>ca.x-12&&px-11<ca.x+12&&py>ca.y-8&&py-48<ca.y+8){
+   px=px<ca.x?ca.x-23:ca.x+23;}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  if(giroCD>0)giroCD-=(velPoder>0?2:1);
  if(giroT>0){giroT--;
@@ -3053,7 +3011,7 @@ function atualizar(){
   }
   const voador=VOADORES.has(b.tipo);
   const by=voador?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
-  if(Math.abs(px-b.x)<(b.tipo==='chefe'?60:(b.tipo==='golem'?52:42))&&Math.abs((py-25)-by)<(b.tipo==='chefe'?70:(b.tipo==='golem'?60:46))){
+  if(Math.abs(px-b.x)<(b.tipo==='chefe'?36:(b.tipo==='golem'?32:24))&&Math.abs((py-25)-by)<(b.tipo==='chefe'?44:(b.tipo==='golem'?38:28))){ // contato proporcional ao inimigo metade
    const pisando=vy>1.2&&py<by+44; // pes dela acima do bichinho
    if(b.tipo==='lesmaEspelho'&&(giroT>0||dashT>0)&&(px-b.x)*b.dir>0){ // espelho na frente reflete o ataque
     dashT=0;giroT=0;vx=-olhando*5;vy=-7;noChao=false;invencivel=Math.max(invencivel,34);
@@ -3143,10 +3101,6 @@ function desenharTextoDoce(c,txt,x,y,fs,cor){
 function desenhar(){
  const c=ctx,tema=fase?fase.tema:TEMAS[0],chaoY=CHAO();
  desenharFundo(c,tema);
- if(!['caverna','espaco','estrelas','castelo','mar'].includes(tema.decor)){
-  const luz=c.createRadialGradient(W*0.82,60,40,W*0.82,60,W*0.95);
-  luz.addColorStop(0,'rgba(255,226,150,.34)');luz.addColorStop(0.55,'rgba(255,210,140,.12)');luz.addColorStop(1,'rgba(255,210,140,0)');
-  c.fillStyle=luz;c.fillRect(0,0,W,H);} // iluminacao quente, sem sombra pesada
  if(!fase)return;
  c.save();c.translate(0,camY); // camera vertical acompanha ela
  // salinhas do bonus subterraneo (paredes de terra com tijolos e tochas)
@@ -3168,52 +3122,17 @@ function desenhar(){
    c.fillStyle='rgba(255,214,160,.35)';
    c.fillRect(wx===sx?wx+33:wx,y0,3,y1-y0);});
   for(let tx=sx+110;tx<sx+sb.w-60;tx+=230){ // tochas com brilho quente
-   const tg=c.createRadialGradient(tx,y0+38,6,tx,y0+38,120);
-   tg.addColorStop(0,'rgba(255,170,70,.34)');tg.addColorStop(1,'rgba(255,170,70,0)');
-   c.fillStyle=tg;c.fillRect(tx-120,y0-60,240,220);
    c.fillStyle='#8a5a2b';c.fillRect(tx-3,y0+44,6,26);
    c.fillStyle='#ff7b33';c.beginPath();c.arc(tx,y0+36,10+Math.sin(animT*0.4+tx)*2,0,6.29);c.fill();
    c.fillStyle='#ffd93b';c.beginPath();c.arc(tx,y0+38,5.4,0,6.29);c.fill();}});
  // plataformas com textura, grama e flores
  fase.plats.forEach(p=>{if(p.quebrado)return;const sx=Math.round(p.x-cam);if(sx+p.w<-60||sx>W+60)return;
   c.globalAlpha=p.ativa===false?0.16:(p.aviso?(Math.floor(animT/5)%2?0.42:0.82):1);
-  const topo=chaoY+p.y,alt=p.chao?H-topo+10:34;
+  const topo=chaoY+p.y,alt=p.chao?H-topo+10:17; // plataforma metade da espessura
   const g=c.createLinearGradient(0,topo,0,topo+Math.min(alt,190));
   g.addColorStop(0,tema.chao);g.addColorStop(1,'rgba(0,0,0,.38)');
   c.fillStyle=g;c.beginPath();c.roundRect(sx,topo,p.w,alt,p.chao?0:13);c.fill();
-  // TEXTURA DE PEDRA/TERRA EM BLOCOS (so na parte visivel, leve):
-  // fileiras de blocos arredondados com tons variados, juntas e pedrinhas
-  if(!['nuvemBonus','subsolo'].includes(p.tipo)){
-   const x0=Math.max(p.x,cam-70),x1=Math.min(p.x+p.w,cam+W+70);
-   const altTex=Math.min(alt,150);
-   c.save();c.beginPath();c.roundRect(sx,topo,p.w,alt,p.chao?0:13);c.clip();
-   for(let fileira=0;fileira*34<altTex;fileira++){
-    const by=topo+18+fileira*34,desloc=(fileira%2)*34;
-    for(let bx=Math.floor((x0-desloc)/68)*68+desloc;bx<x1;bx+=68){
-     const bsx=Math.round(bx-cam),tom=((bx*13+fileira*29)%5);
-     c.fillStyle='rgba(255,235,200,'+(0.05+tom*0.028)+')';
-     c.beginPath();c.roundRect(bsx+2.5,by+2.5,63,29,9);c.fill();
-     c.fillStyle='rgba(0,0,0,'+(0.10+((bx+fileira*7)%3)*0.05)+')';
-     c.beginPath();c.roundRect(bsx+2.5,by+22,63,9.5,4.5);c.fill(); // sombrinha do bloco
-     c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=2.2;
-     c.beginPath();c.roundRect(bsx+2.5,by+2.5,63,29,9);c.stroke();
-     if((bx+fileira*31)%3===0){c.fillStyle='rgba(255,255,255,.20)'; // pedrinha/brilho
-      c.beginPath();c.ellipse(bsx+18+((bx*7)%30),by+12,5.5,3,0,0,6.29);c.fill();}
-     if((bx*3+fileira)%4===0){c.strokeStyle='rgba(0,0,0,.30)';c.lineWidth=1.8; // rachinna
-      c.beginPath();c.moveTo(bsx+44,by+6);c.lineTo(bsx+38,by+16);c.lineTo(bsx+45,by+26);c.stroke();}}}
-   c.restore();}
-  // GRAMA grossa com FRANJINHA pendurada e luz no topo
-  const gg=c.createLinearGradient(0,topo-4,0,topo+22);
-  gg.addColorStop(0,tema.grama);gg.addColorStop(0.55,tema.grama);gg.addColorStop(1,'rgba(0,0,0,.30)');
-  c.fillStyle=gg;c.beginPath();c.roundRect(sx-2,topo-4,p.w+4,22,10);c.fill();
-  c.fillStyle='rgba(255,255,255,.38)';c.beginPath();c.roundRect(sx-2,topo-4,p.w+4,6,3);c.fill();
-  if(p.tipo!=='nuvemBonus'&&p.tipo!=='subsolo'){
-   c.fillStyle=tema.grama;
-   const fx0=Math.max(p.x,cam-70),fx1=Math.min(p.x+p.w,cam+W+70);
-   for(let wx=Math.floor(fx0/24)*24;wx<fx1;wx+=24){const fx=Math.round(wx-cam);
-    const comp=10+((wx*11)%13),bal=Math.sin(animT*0.05+wx*0.4)*1.6;
-    c.beginPath();c.moveTo(fx,topo+13);c.lineTo(fx+11,topo+13);
-    c.lineTo(fx+5.5+bal,topo+13+comp);c.closePath();c.fill();}} // franjinha da grama
+  c.fillStyle=tema.grama;c.beginPath();c.roundRect(sx-2,topo-3,p.w+4,11,5);c.fill(); // grama simples, grafico antigo
   if(p.tipo==='subsolo'){c.fillStyle='#5d3a1f';c.beginPath();c.roundRect(sx,topo,p.w,34,8);c.fill();
    c.fillStyle='#8a5a2b';c.beginPath();c.roundRect(sx,topo,p.w,13,6);c.fill();
    c.fillStyle='rgba(255,210,150,.5)';for(let wx=p.x+30;wx<p.x+p.w-16;wx+=110){c.beginPath();c.arc(Math.round(wx-cam),topo+22,4,0,6.29);c.fill();}}
