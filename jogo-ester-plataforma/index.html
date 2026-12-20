@@ -1146,7 +1146,10 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(poderForte){poderForte=false;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
  vidas--;sfx.machucar();explodir(px,py-32,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
- else{px=Math.max(60,cam+80);py=-120;vy=0;invencivel=130;}}
+ else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
+  if(sb){px=sb.x+175;py=248;vy=0;vx=0;noChao=true;plataformaAtual=null;olhando=1;teleporteCD=Math.max(teleporteCD,60);} // perdeu vida no subterraneo: renasce DENTRO do tunel, perto da entrada
+  else{px=Math.max(60,cam+80);py=-120;vy=0;}
+  invencivel=130;}}
 function completarFase(){sfx.fase();explodir(px,py-46,'#ffd93b',46);explodir(px+40,py-70,'#ff8fab',36);
  if(faseAtual>=19){sfx.vitoria();
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
@@ -1371,25 +1374,50 @@ function desenharEster(c,sx,sy){
  c.strokeStyle=peleLuz;c.lineWidth=7.6;c.lineCap='round';c.lineJoin='round';c.beginPath();
  c.moveTo(4,-64);c.lineTo(girando?19:(golpeando?-13:8+braco*0.35),girando?-58:(golpeando?-57:-52-Math.abs(Math.cos(ciclo))*2));c.lineTo(maoX,maoY);c.stroke();
  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,golpeando?7.5:5,0,6.29);c.fill();
- // cabeça de perfil
+ // cabeça de perfil: rostinho oval e delicado, com testinha, narizinho,
+ // boquinha e queixinho suaves (nada de rosto redondo demais)
  const hy=-86;
- c.fillStyle=peleLuz;c.beginPath();c.arc(3,hy,16.5,0,6.29);c.fill();
- if(!costas){c.beginPath();c.arc(18,hy+2,4.6,0,6.29);c.fill();} // narizinho (some de costas no giro)
- if(!costas){c.fillStyle='rgba(255,130,150,.55)';c.beginPath();c.arc(11,hy+7,5,0,6.29);c.fill(); // bochecha
- c.strokeStyle='#2b1608';c.lineWidth=1.7;c.beginPath();c.arc(11,hy-8,4.4,Math.PI*1.1,Math.PI*1.75);c.stroke(); // sobrancelha
- // sorriso aberto com dentinhos, como o da foto dela
- c.fillStyle='#7a2d1d';c.beginPath();c.arc(14,hy+5.5,4.8,0.1,Math.PI-0.35);c.closePath();c.fill();
- c.fillStyle='#fff';c.beginPath();c.roundRect(10.6,hy+5.2,6.8,2.6,1.2);c.fill();}
+ const peleGrd=c.createLinearGradient(-12,hy-16,18,hy+16);
+ peleGrd.addColorStop(0,'#c07a45');peleGrd.addColorStop(0.55,peleLuz);peleGrd.addColorStop(1,'#a86436');
+ c.fillStyle=peleGrd;c.beginPath();
+ c.moveTo(-9,hy-14.5);
+ c.quadraticCurveTo(2,hy-17.5,10.5,hy-13); // topo da cabeca e testinha
+ c.quadraticCurveTo(15.5,hy-9,15,hy-3.5); // testa descendo
+ c.quadraticCurveTo(18.6,hy+0.5,16.8,hy+3.2); // narizinho pequeno
+ c.quadraticCurveTo(15.6,hy+5,16,hy+7.6); // boquinha
+ c.quadraticCurveTo(14.6,hy+12.5,9.5,hy+15.2); // queixinho suave
+ c.quadraticCurveTo(2,hy+17.8,-5.5,hy+14.5); // mandibula delicada
+ c.quadraticCurveTo(-13.5,hy+9,-13.8,hy-1); // parte de tras da cabeca
+ c.quadraticCurveTo(-13.8,hy-10,-9,hy-14.5);
+ c.closePath();c.fill();
+ if(!costas){ // orelhinha fofa
+  c.fillStyle=pele;c.beginPath();c.ellipse(-3.5,hy+1.5,3.1,4.2,0.15,0,6.29);c.fill();
+  c.strokeStyle='rgba(122,45,29,.55)';c.lineWidth=1.2;c.beginPath();
+  c.arc(-3.5,hy+1.5,1.9,-1.1,1.5);c.stroke();
+  // bochecha rosadinha e suave
+  c.fillStyle='rgba(255,140,160,.38)';c.beginPath();c.ellipse(8.5,hy+7.5,4.6,3.2,-0.25,0,6.29);c.fill();
+  c.fillStyle='rgba(255,190,205,.35)';c.beginPath();c.ellipse(9.8,hy+6.2,2.2,1.5,-0.25,0,6.29);c.fill();
+  // sobrancelha fininha e arqueada
+  c.strokeStyle='#2b1608';c.lineWidth=1.6;c.lineCap='round';c.beginPath();
+  c.moveTo(6.2,hy-8.6);c.quadraticCurveTo(10.5,hy-10.6,14.2,hy-8.4);c.stroke();
+  // sorrisinho aberto com dentinhos, como o da foto dela
+  c.fillStyle='#7a2d1d';c.beginPath();
+  c.moveTo(10.8,hy+7.2);c.quadraticCurveTo(14.6,hy+6.8,15.6,hy+8.4);
+  c.quadraticCurveTo(14.2,hy+12,11.6,hy+11.4);c.quadraticCurveTo(10.2,hy+9.4,10.8,hy+7.2);
+  c.closePath();c.fill();
+  c.fillStyle='#fff';c.beginPath();c.roundRect(11.2,hy+7.3,4.1,2.1,1);c.fill();
+  c.fillStyle='rgba(255,150,170,.85)';c.beginPath();c.ellipse(13.2,hy+10.8,1.8,1.1,0,0,6.29);c.fill();}
  // cabelo de TRANCINHAS: couro cabeludo desenhado + raiz de cada tranca
  // (as trancas em si tem fisica e sao desenhadas atras do corpo)
  c.fillStyle='#241207';c.beginPath();
- c.arc(2,hy-1,17.8,Math.PI*0.80,Math.PI*2.04);
- c.quadraticCurveTo(11,hy-13.5,0,hy-11.5);
- c.quadraticCurveTo(-12,hy-10,-14.5,hy+4);
- c.quadraticCurveTo(-16,hy-4,-13.5,hy-11);c.closePath();c.fill();
+ c.ellipse(0.5,hy-1.5,16.2,17.6,0,Math.PI*0.78,Math.PI*2.02);
+ c.quadraticCurveTo(10,hy-14.5,1,hy-12.8); // linha do cabelo deixando a testinha a mostra
+ c.quadraticCurveTo(-9,hy-11.5,-12.5,hy-3);
+ c.quadraticCurveTo(-14.5,hy+3,-13.5,hy+8);
+ c.quadraticCurveTo(-16,hy-2,-13,hy-11);c.closePath();c.fill();
  c.fillStyle='#2b1a0c';
- [[-14,-12],[-17,-2],[-16,8],[-8,-20],[2,-24],[13,-18]].forEach(p=>{
-  c.beginPath();c.arc(p[0],hy+p[1],5.2,0,6.29);c.fill();}); // raiz das trancinhas
+ [[-13,-11],[-15.5,-1],[-14.5,8],[-7.5,-18.5],[1.5,-21.5],[11,-16.5]].forEach(p=>{
+  c.beginPath();c.arc(p[0],hy+p[1],4.7,0,6.29);c.fill();}); // raiz das trancinhas
  c.strokeStyle='rgba(255,210,160,.45)';c.lineWidth=1.8;c.lineCap='round';
  [[-9,-19],[1,-22],[10,-18]].forEach(p=>{c.beginPath();
   c.moveTo(p[0]-4,hy+p[1]+4);c.quadraticCurveTo(p[0],hy+p[1]-2,p[0]+5,hy+p[1]+3);c.stroke();});
@@ -1424,13 +1452,14 @@ function desenharEster(c,sx,sy){
  if(piscando){c.strokeStyle='#1d1007';c.lineWidth=2;c.lineCap='round';
   c.beginPath();c.arc(11,hy-4.6,4.2,Math.PI*0.15,Math.PI*0.85);c.stroke();}
  else{
- c.fillStyle='#fff';c.beginPath();c.ellipse(11,hy-3,4.1,5.0,0,0,6.29);c.fill();
- c.fillStyle='#3b1d0d';c.beginPath();c.arc(12.2,hy-3,2.6,0,6.29);c.fill();
- c.fillStyle='#120a05';c.beginPath();c.arc(12.7,hy-3,1.4,0,6.29);c.fill();
- c.fillStyle='#fff';c.beginPath();c.arc(13.5,hy-4.5,1.1,0,6.29);c.fill();}
- c.strokeStyle='#1d1007';c.lineWidth=1.7;c.lineCap='round';
- c.beginPath();c.arc(11,hy-3.4,4.6,Math.PI*1.08,Math.PI*1.92);c.stroke();
- [[15.2,-5.2],[13.8,-6.8]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+2.4);c.lineTo(p[0]+2.2,hy+p[1]);c.stroke();});} // cilios
+ c.fillStyle='#fff';c.beginPath();c.ellipse(10.8,hy-3,3.9,4.9,-0.12,0,6.29);c.fill(); // olhinho amendoado
+ c.fillStyle='#3b1d0d';c.beginPath();c.ellipse(11.9,hy-3,2.5,3.1,0,0,6.29);c.fill();
+ c.fillStyle='#120a05';c.beginPath();c.ellipse(12.4,hy-3,1.35,1.9,0,0,6.29);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(13.2,hy-4.6,1.15,0,6.29);c.fill();
+ c.beginPath();c.arc(11.2,hy-1.2,0.6,0,6.29);c.fill();} // brilhinhos no olho
+ c.strokeStyle='#1d1007';c.lineWidth=1.8;c.lineCap='round';
+ c.beginPath();c.ellipse(10.8,hy-3.4,4.4,5.2,-0.12,Math.PI*1.08,Math.PI*1.94);c.stroke();
+ [[14.6,-5.6],[13.2,-7.2],[11.2,-8]].forEach(p=>{c.beginPath();c.moveTo(p[0],hy+p[1]+2.4);c.lineTo(p[0]+2.3,hy+p[1]);c.stroke();});} // cilios
  if(bolha>0){c.strokeStyle='rgba(150,225,255,.95)';c.lineWidth=3.4;c.beginPath();c.arc(2,-56,58+Math.sin(animT*0.16)*2.4,0,6.29);c.stroke();
   c.fillStyle='rgba(150,225,255,.13)';c.fill();
   c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.beginPath();c.arc(-16,-78,22,Math.PI*1.05,Math.PI*1.45);c.stroke();}
@@ -1443,8 +1472,8 @@ function desenharFantasma(c,sx,sy,dir,alpha,cor){
  c.beginPath();c.moveTo(-9,-76);c.quadraticCurveTo(-13,-60,-8.5,-48);c.quadraticCurveTo(-20,-36,-22,-28);c.quadraticCurveTo(0,-21,23,-28);
  c.quadraticCurveTo(20,-36,9,-48);c.quadraticCurveTo(13,-60,10,-76);c.quadraticCurveTo(0,-81,-9,-76);c.fill(); // vestido com cinturinha
  c.lineWidth=8;c.beginPath();c.moveTo(4,-64);c.quadraticCurveTo(-14,-58,-30,-46);c.stroke(); // braco
- c.beginPath();c.arc(4,-92,17,0,6.29);c.fill(); // cabeca
- c.beginPath();c.arc(2,-94,17.8,Math.PI*0.8,Math.PI*2.04);
+ c.beginPath();c.ellipse(2,-92,14.8,17,0,0,6.29);c.fill(); // cabeca oval
+ c.beginPath();c.ellipse(0.5,-94,16.2,17.6,0,Math.PI*0.78,Math.PI*2.02);
  c.quadraticCurveTo(11,-106,0,-104);c.quadraticCurveTo(-13,-102,-15,-88);c.closePath();c.fill(); // couro cabeludo
  c.lineWidth=6.4;c.lineCap='round'; // trancinhas curtinhas voando para tras no dash
  [[-14,-104],[-17,-94],[-16,-84],[-8,-112],[2,-116]].forEach((p,i)=>{
