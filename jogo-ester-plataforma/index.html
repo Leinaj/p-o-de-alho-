@@ -559,7 +559,7 @@ function gerarFase(n){
   // com estrelas, premio e cano de saida no fim (a partir da fase 2)
   if(n>=1&&seg%4===2&&x+larg*0.80+860<comprimento-420){
    const ex=x+larg*0.80;
-   plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',baseX:ex-38,baseY:-96,dx:0,dy:0});
+   plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',canoBonus:true,baseX:ex-38,baseY:-96,dx:0,dy:0});
    desafios.push({tipo:'canoBonus',x:ex,y:0,w:76,fase:r()*6.28,saidaX:ex+760});
    subsolos.push({x:ex-120,w:1020}); // paredes de pedra nas duas pontas fecham o tunel
    plats.push({x:ex-120,y:248,w:1020,chao:false,tipo:'subsolo',baseX:ex-120,baseY:248,dx:0,dy:0});
@@ -569,8 +569,8 @@ function gerarFase(n){
    for(let i=0;i<4;i++)estrelas.push({x:ex+176+i*40,y:140,pego:false,fase:r()*6});
    itensBonus.push({x:ex+515,y:104,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
    // cano de saida no fim da salinha
-   plats.push({x:ex+722,y:152,w:76,chao:false,tipo:'cano',baseX:ex+722,baseY:152,dx:0,dy:0});
-   desafios.push({tipo:'canoSaida',x:ex+760,y:248,w:76,fase:r()*6.28,voltaX:ex+760});
+   plats.push({x:ex+722,y:152,w:76,chao:false,tipo:'cano',canoSaida:true,baseX:ex+722,baseY:152,dx:0,dy:0});
+   desafios.push({tipo:'canoSaida',x:ex+760,y:248,w:76,fase:r()*6.28,voltaX:ex-96}); // sai ao lado do cano de entrada, no chao
    if(n>=5)bichos.push({x:ex+330,baseY:0,tipo:'plantinha',dir:-1,min:ex+330,max:ex+330,v:0,fase:r()*6,
     morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:2,flash:0,vy:0,py:248,tiroCD:150,espadaCD:0,espadaT:0,espadaFase:0,dashCD:0});
   }
@@ -984,16 +984,22 @@ function matarBicho(b){if(b.morto)return;b.morto=true;b.morteT=58;b.morteY=0;b.r
  flutuantes.push({x:b.x,y:CHAO()+by-46,txt:'+'+(pts+PONTOS_ESTRELA),t:58}); // bicho + estrela de recompensa
  explodir(b.x,CHAO()+by,'rgba(255,255,255,.95)',20);explodir(b.x,CHAO()+by-14,'#ffd93b',12);
  ganharEstrela(b.x,CHAO()+by-24);}
-function verificarCanoAutomatico(){ // canos sem botao: pisou/encostou, entra ou sai sozinho
- if(estado!=='jogando'||!fase||teleporteCD>0||!noChao)return false;
+function verificarCanoAutomatico(){ // canos sem botao: SO entra/sai pisando EM CIMA do cano
+ if(estado!=='jogando'||!fase||teleporteCD>0||!noChao||!plataformaAtual)return false;
  const chaoY=CHAO();
- const entrada=(fase.desafios||[]).find(x=>x.tipo==='canoBonus'&&py<-60&&Math.abs(px-x.x)<54);
- const saida=(fase.desafios||[]).find(x=>x.tipo==='canoSaida'&&py>90&&Math.abs(px-x.x)<58);
- const d=entrada||saida;if(!d)return false;
- teleporteCD=105;sfx.cano();
- if(entrada){px=d.x-40;py=248;vy=0;vx=0;explodir(px,chaoY+220,'#7bf1a8',22);aviso('🕳️ Bônus subterrâneo!','#7bf1a8');}
- else{px=d.voltaX;py=-150;vy=0;vx=0;explodir(px,chaoY-120,'#7bf1a8',22);aviso('✨ Você saiu do cano!','#7bf1a8');}
- camYF=camY=0;return true;}
+ if(plataformaAtual.canoBonus&&Math.abs(py-(-96))<2){
+  const d=(fase.desafios||[]).find(x=>x.tipo==='canoBonus'&&Math.abs(px-x.x)<70);
+  if(!d)return false;
+  teleporteCD=105;sfx.cano();px=d.x-40;py=248;vy=0;vx=0;
+  explodir(px,chaoY+220,'#7bf1a8',22);aviso('🕳️ Bônus subterrâneo!','#7bf1a8');
+  camYF=camY=0;return true;}
+ if(plataformaAtual.canoSaida&&Math.abs(py-152)<2){
+  const d=(fase.desafios||[]).find(x=>x.tipo==='canoSaida'&&Math.abs(px-x.x)<70);
+  if(!d)return false;
+  teleporteCD=105;sfx.cano();px=d.voltaX;py=-24;vy=0;vx=0;
+  explodir(px,chaoY-60,'#7bf1a8',22);aviso('✨ Você saiu do cano!','#7bf1a8');
+  camYF=camY=0;return true;}
+ return false;}
 function puloGirando(){ // pulo girando tipo Mario World: gira no proprio eixo vertical (frente/costas), sem cambalhota; quebra tijolos e quica nos inimigos
  initAudio();if(estado!=='jogando'||giroCD>0||dashT>0)return;
  giroT=34;giroCD=42;sfx.giro();
@@ -1768,10 +1774,15 @@ function desenharDesafios(c,chaoY){
   else if(d.tipo==='cano'||d.tipo==='canoBonus'||d.tipo==='canoSaida'){const baseY=d.tipo==='canoSaida'?248:0;c.translate(0,baseY);c.fillStyle='#15803d';c.beginPath();c.roundRect(-38,-96,76,96,8);c.fill();
    c.fillStyle='#22c55e';c.beginPath();c.roundRect(-46,-112,92,28,10);c.fill();
    c.fillStyle='rgba(255,255,255,.28)';c.fillRect(-28,-108,14,104);c.fillStyle='#14532d';c.beginPath();c.ellipse(0,-112,34,8,0,0,6.29);c.fill();
-   if(d.tipo!=='cano'){const sobe=d.tipo==='canoSaida';const ay=-146+Math.sin(animT*0.16+d.fase)*7;
-    c.fillStyle='rgba(255,255,255,.95)';c.strokeStyle=sobe?'#0284c7':'#16a34a';c.lineWidth=3;
-    c.beginPath();c.arc(0,ay,23,0,6.29);c.fill();c.stroke();
-    c.font='900 27px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('✨',0,ay+1);c.textBaseline='alphabetic';}}
+   if(d.tipo!=='cano'){const sobe=d.tipo==='canoSaida';
+    // seta animada apontando para o cano: desce na entrada, sobe na saida
+    const bounce=Math.abs(Math.sin(animT*0.14+d.fase))*12;
+    const ay=sobe?-150-bounce:-158+bounce,dir=sobe?-1:1;
+    c.save();c.translate(0,ay);c.scale(1,dir);
+    c.fillStyle=sobe?'#38bdf8':'#22c55e';c.strokeStyle='#ffffff';c.lineWidth=4;c.lineJoin='round';
+    c.beginPath();c.moveTo(-9,-24);c.lineTo(9,-24);c.lineTo(9,2);c.lineTo(24,2);
+    c.lineTo(0,28);c.lineTo(-24,2);c.lineTo(-9,2);c.closePath();c.fill();c.stroke();
+    c.restore();}}
   else if(d.tipo==='laser'){const ciclo=(animT+Math.floor(d.fase*60))%190,avisando=ciclo>70&&ciclo<=110,ativo=ciclo>110;
    c.fillStyle='#334155';c.beginPath();c.roundRect(-17,-92,34,92,9);c.fill();
    c.fillStyle=ativo?'#ef4444':(avisando?'#facc15':'#94a3b8');c.beginPath();c.arc(0,-46,11,0,6.29);c.fill();
@@ -2108,13 +2119,17 @@ function atualizar(){
    px+=plataformaAtual.dx||0;py+=plataformaAtual.dy||0;
   }
  }
- const peAntes=py,cabecaAntes=py-70;
+ const peAntes=py,cabecaAntes=py-70,pxAntes=px;
  px+=vx;py+=vy;
  px=Math.max(24,px);
  // PAREDES DO SUBSOLO: pedra/argila fechando atras (e na frente), ela
  // nao cai no precipicio andando para tras dentro do tunel
  (fase.subsolos||[]).forEach(sb=>{if(py>70&&px>sb.x-70&&px<sb.x+sb.w+70)
-  px=Math.max(sb.x+54,Math.min(sb.x+sb.w-54,px));});
+  px=Math.max(sb.x+54,Math.min(sb.x+sb.w-54,px));
+  // TETO SOLIDO do subterraneo (parte de baixo do teto em py=64 visual):
+  // quem esta la dentro (pes abaixo de 100) e esta subindo bate a cabeca
+  // no teto e volta, sem atravessar a parede para a superficie.
+  if(vy<0&&peAntes>100&&px>sb.x+30&&px<sb.x+sb.w-30&&py<134){py=134;vy=1.2;}});
  const antes=noChao;noChao=false;plataformaAtual=null;
  /* FISICA SOLIDA de verdade (plataformas E bloquinhos ?, antes e depois
     de bater): pousa em cima, bate a cabeca por baixo e nao atravessa. */
@@ -2136,7 +2151,7 @@ function atualizar(){
    if(melhor.plat&&melhor.plat.tipo==='cai'&&melhor.plat.estado===0){melhor.plat.estado=1;melhor.plat.timer=Math.max(34,58-faseAtual);}}
  }else{ // subindo: cabecada por baixo
   let batido=null;
-  solidos.forEach(s2=>{if(s2.plat&&s2.plat.chao)return;
+  solidos.forEach(s2=>{if(s2.plat&&(s2.plat.chao||s2.plat.tipo==='cano'||s2.plat.tipo==='subsolo'))return;
    if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-30&&py-70<=s2.fundo+4&&py-70>=s2.fundo-62){
     if(!batido||s2.fundo>batido.fundo)batido=s2;}});
   if(batido){py=batido.fundo+70;vy=1.4;
@@ -2149,9 +2164,10 @@ function atualizar(){
    if(batido.caixa)baterCaixa(batido.caixa);}
  }
  // lateral solida: bloquinhos e blocos/tijolos nao atravessam de lado
- fase.plats.forEach(pl=>{if(Math.abs(pl.x-px)>420||pl.ativa===false||(pl.tipo!=='bloco'&&pl.tipo!=='tijolo'))return;
-  if(px+18>pl.x&&px-18<pl.x+pl.w&&py>pl.y+16&&py-70<pl.y+20){
-   px=px<pl.x+pl.w/2?pl.x-18:pl.x+pl.w+18;}});
+ fase.plats.forEach(pl=>{if(Math.abs(pl.x-px)>420||pl.ativa===false||(pl.tipo!=='bloco'&&pl.tipo!=='tijolo'&&pl.tipo!=='cano'))return;
+  const fundoPlat=pl.tipo==='cano'?pl.y+96:pl.y+30; // cano e coluna solida ate o chao
+  if(px+18>pl.x&&px-18<pl.x+pl.w&&py>pl.y+16&&py-70<fundoPlat){
+   px=pxAntes<pl.x+pl.w/2?pl.x-18:pl.x+pl.w+18;vx=0;}});
  fase.caixas.forEach(ca=>{
   if(px+18>ca.x-24&&px-18<ca.x+24&&py>ca.y-14&&py-70<ca.y+14){
    px=px<ca.x?ca.x-42:ca.x+42;}});
@@ -2173,7 +2189,6 @@ function atualizar(){
   else if((d.tipo==='espinhos'||d.tipo==='lava'||d.tipo==='agua')&&py<80&&Math.abs(px-d.x)<d.w/2-6&&py>-34&&dashT<=0)perderVida();
   else if(d.tipo==='serra'){const mx=d.x+Math.sin(animT*0.018+d.fase)*(70+faseAtual*3);
    if(Math.hypot(px-mx,(py-32)+44)<48&&dashT<=0)perderVida();}
-  else if(d.tipo==='cano'&&py<80&&Math.abs(px-d.x)<56&&py>-88){px=d.x+(px<d.x?-56:56);}
   else if(d.tipo==='laser'){const ciclo=(animT+Math.floor(d.fase*60))%190;
    if(ciclo>110&&py<80&&px>d.x+10&&px<d.x+242&&Math.abs((py-32)+46)<30&&dashT<=0)perderVida();}
  });
