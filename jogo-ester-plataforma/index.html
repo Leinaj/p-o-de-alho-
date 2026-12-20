@@ -455,7 +455,7 @@ function gerarFase(n){
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
-   if(!bloqueada){const deEstrelas=r()<0.25;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?5:0,bump:0});break;}}}
+   if(!bloqueada){const deEstrelas=r()<0.85;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}} // maioria so estrelas (ate 10); poder bem raro, para nao ficar facil
   // estrelas no chão (poucas: era exagerado; so em trechos alternados)
   if(seg%2===0)for(let i=0;i<3;i++)estrelas.push({x:x+90+i*((larg-180)/2),y:-44,pego:false,fase:r()*6});
   if(respiro){ // RESPIRO: area calma com estrelas apos trecho dificil, sem inimigo
@@ -604,7 +604,7 @@ function gerarFase(n){
      py:nuvemMeio[1],pyBase:nuvemMeio[1],nuvemBonus:true,tiroCD:140,espadaCD:0,espadaT:0,espadaFase:0,dashCD:90});
    }else if(novidadeNuvem===3){ // caixinha ? para cabecear de cima da nuvem
     caixas.push({x:nuvemMeio[0]+nuvemMeio[2]/2,y:nuvemMeio[1]-118,usada:false,
-     nuvemBonus:true,premio:'estrelas',restantes:5,bump:0});
+     nuvemBonus:true,premio:'estrelas',restantes:10,bump:0});
    }else if(novidadeNuvem===4){guardiaoNuvem(-150);guardiaoNuvem(150);
    }else{guardiaoNuvem(0); // guardiao + estrelas em volta do premio
     for(let i=0;i<4;i++){const ang=i/4*6.28;
@@ -693,9 +693,10 @@ function gerarFase(n){
     if(n>=6)bichoSub('plataforma',600,200,542,658);
    }else if(layoutSub===4){ // tijolos quebraveis + caixinha ? alcancavel do chao
     platSub(140,178,72,'tijolo');platSub(222,178,72,'tijolo');platSub(304,178,72,'tijolo');
+    const caixaSubEstrelas=r()<0.85; // maioria so estrelas (ate 10); poder bem raro
     caixas.push({x:ex+520+(variacaoSub?((variacaoSub*47)%61)-30:0),y:132,usada:false,subsolo:true,
-     premio:qtdSubsolos%2?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],
-     restantes:qtdSubsolos%2?5:0,bump:0});
+     premio:caixaSubEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],
+     restantes:caixaSubEstrelas?10:0,bump:0});
     platSub(585,206,120,'bloco');
     estrelasChaoSub([82,464]);premioSub(645,160);
     bichoSub('plataforma',258,178,162,358);bichoSub('chao',470,248,410,545);
@@ -1199,6 +1200,13 @@ function verificarCanoAutomatico(){ // canos sem botao: SO entra/sai pisando EM 
    {dur:22,x1:d.voltaX-76,y1:-96,x2:d.voltaX,y2:0,clip:null,arco:56}]};
   vx=vy=0;noChao=false;invencivel=Math.max(invencivel,110);return true;}
  return false;}
+function atualizarCameraY(chaoY,suavidade){ // camera vertical: na superficie quase nao acompanha para baixo; so no subterraneo desce junto
+ const noSubsolo=((fase&&fase.subsolos)||[]).some(sb=>px>sb.x&&px<sb.x+sb.w&&py>20); // so dentro do tunel; cair em buraco na superficie nao conta
+ const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
+ if(pesTela<H*0.36)camYAlvo=camYF+(H*0.36-pesTela);
+ else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
+ camYAlvo=Math.max(noSubsolo?-380:-70,Math.min(400,camYAlvo)); // superficie: no maximo 70px para baixo
+ camYF+=(camYAlvo-camYF)*suavidade;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);}
 function atualizarAnimCano(){ // congela o resto e anima descer/subir pelo cano
  if(!animCano)return false;
  const chaoY=CHAO();animCano.t++;let acc=0,seg=null,f=1;
@@ -1214,11 +1222,7 @@ function atualizarAnimCano(){ // congela o resto e anima descer/subir pelo cano
  atualizarTrancas(chaoY);
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
  camF+=(camAlvo-camF)*0.22;if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
- const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
- if(pesTela<H*0.36)camYAlvo=camYF+(H*0.36-pesTela);
- else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
- camYAlvo=Math.max(-380,Math.min(400,camYAlvo));
- camYF+=(camYAlvo-camYF)*0.18;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);
+ atualizarCameraY(chaoY,0.18);
  return true;}
 function puloGirando(){ // pulo girando tipo Mario World: gira no proprio eixo vertical (frente/costas), sem cambalhota; quebra tijolos e quica nos inimigos
  initAudio();if(estado!=='jogando'||animCano||giroCD>0||dashT>0)return;
@@ -2896,12 +2900,7 @@ function atualizar(){
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
  camF+=(camAlvo-camF)*(dashando?0.30:0.16);if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
- // CAMERA VERTICAL: acompanha ela subindo (nuvens) e descendo (subsolo)
- const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
- if(pesTela<H*0.36)camYAlvo=camYF+(H*0.36-pesTela);
- else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
- camYAlvo=Math.max(-380,Math.min(400,camYAlvo));
- camYF+=(camYAlvo-camYF)*0.14;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);
+ atualizarCameraY(chaoY,0.14); // sobe nas nuvens; para baixo so acompanha no subterraneo
  // ambiente
  ambT++;const amb=fase.tema.amb;
  if(ambT%260===0){if(amb==='passaro')sfx.passarinho();else if(amb==='grilo')sfx.grilo();else sfx.onda();}
