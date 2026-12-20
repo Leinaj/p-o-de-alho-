@@ -423,7 +423,7 @@ const ATIRADORES=new Set(['plantinha','robo','dragao','chefe','maguinho','esquel
 function gerarFase(n){
  const r=rng(n+3),dif=n/19,comprimento=Math.round(16800+n*1260); // um pouco mais curtas (estavam longas demais)
  const plats=[],estrelas=[],bichos=[],caixas=[],desafios=[],contagemTipos={},itensBonus=[],subsolos=[];
- let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
+ let x=0,ultimoBicho=-900,premioIdx=n,seg=0,ultimoBonusNuvem=-99,ultimoAcessoNuvem='';
  plats.push({x:0,y:0,w:520,chao:true});x=520;
  while(x<comprimento-700){seg++;
   const vao=94+dif*26+r()*(28+dif*20); // buraco max ~168px: desafiador, mas o pulo normal alcancax+=vao; // buraco max ~162px nas fases finais: pulo normal alcanca ~200px, com margem
@@ -478,19 +478,60 @@ function gerarFase(n){
     desafios.push({tipo:td,x:dx,y:0,w:td==='laser'?34:110+dif*55,fase:r()*6.28,dir:1});
    }
   }
-  // BONUS NAS NUVENS (tipo Mario): escadinha de plataformas para subir
-  // ate as nuvens altas, com muitas estrelas e um premio la em cima
-  if(seg%3===1){
-   const bx2=x+larg*0.34;
-   // caminho de subida: degraus alcancaveis um a um ate a primeira nuvem
-   [[bx2-210,-62,120],[bx2-120,-124,120],[bx2-30,-186,120]].forEach(dg=>{
-    plats.push({x:dg[0],y:dg[1],w:dg[2],chao:false,tipo:'bloco',baseX:dg[0],baseY:dg[1],dx:0,dy:0});
-    for(let i=0;i<3;i++)estrelas.push({x:dg[0]+24+i*38,y:dg[1]-34,pego:false,fase:r()*6});});
-   const nuvens=[[bx2+70,-238,300],[bx2+410,-264,280],[bx2+730,-238,300]];
-   nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0});
-    for(let i=0;i<7;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/6),y:nv[1]-36,pego:false,fase:r()*6});});
-   // premio flutuando na nuvem do meio
-   itensBonus.push({x:bx2+550,y:-312,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+  // BONUS NAS NUVENS: nao aparece sempre nem do mesmo jeito. Quando surge,
+  // o acesso e sorteado (escadinha, movel, elevador, blocos, precisao etc.)
+  // e as nuvens mudam de quantidade, tamanho, altura e posicao do premio.
+  if(seg>=3&&seg-ultimoBonusNuvem>=6&&r()<0.20){
+   ultimoBonusNuvem=seg;
+   const bx2=x+larg*(0.30+r()*0.14);
+   const acessos=['escadinha','zigzag','movel','elevador','cai','precisao','tijolos','ponte'];
+   let acesso=acessos[Math.floor(r()*acessos.length)];
+   if(acesso===ultimoAcessoNuvem)acesso=acessos[(acessos.indexOf(acesso)+1+Math.floor(r()*(acessos.length-1)))%acessos.length];
+   ultimoAcessoNuvem=acesso;
+   const addAcesso=(ax,ay,aw,tipo,extra)=>{
+    const plat=Object.assign({x:ax,y:ay,w:aw,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,acessoNuvem:acesso},extra||{});
+    plats.push(plat);
+    const qtdEstrelas=Math.max(2,Math.min(5,Math.floor(aw/38)));
+    for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:ax+22+i*((aw-44)/Math.max(1,qtdEstrelas-1)),y:ay-34,pego:false,fase:r()*6});
+    return plat;};
+   if(acesso==='escadinha'){
+    [[bx2-220,-62,122],[bx2-128,-124,122],[bx2-36,-186,122]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'bloco'));
+   }else if(acesso==='zigzag'){
+    addAcesso(bx2-258,-56,132);addAcesso(bx2-196,-112,122);addAcesso(bx2-258,-168,122);addAcesso(bx2-118,-214,136);
+   }else if(acesso==='movel'){
+    addAcesso(bx2-248,-62,122,'bloco');
+    addAcesso(bx2-158,-128,142,'movel',{amp:52+r()*18,vel:0.014+dif*0.008,fase:r()*6.28});
+    addAcesso(bx2-38,-190,122,'bloco');
+   }else if(acesso==='elevador'){
+    addAcesso(bx2-248,-62,122,'bloco');
+    addAcesso(bx2-102,-150,148,'movelV',{ampY:54+r()*12,vel:0.015+dif*0.008,fase:r()*6.28});
+   }else if(acesso==='cai'){
+    [[bx2-248,-62],[bx2-150,-124],[bx2-52,-186]].forEach(dg=>addAcesso(dg[0],dg[1],132,'cai',{estado:0,timer:0,vy:0}));
+   }else if(acesso==='precisao'){
+    addAcesso(bx2-248,-58,122,'bloco');
+    addAcesso(bx2-158,-122,98,'precisao',{amp:38+r()*16,vel:0.016+dif*0.009,fase:r()*6.28});
+    addAcesso(bx2-58,-186,98,'precisao',{amp:32+r()*14,vel:0.018+dif*0.009,fase:r()*6.28});
+   }else if(acesso==='tijolos'){
+    [[bx2-258,-62,154],[bx2-182,-124,154],[bx2-106,-186,154]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'tijolo'));
+   }else{ // ponte suspensa em dois trechos largos
+    addAcesso(bx2-272,-82,232);addAcesso(bx2-88,-154,176);
+   }
+   // arranjo das nuvens tambem varia; a primeira fica alcancavel pelo acesso sorteado
+   const qtdNuvens=2+Math.floor(r()*3); // 2 a 4 nuvens
+   const nuvens=[];let nuvemX=bx2+64+r()*24,nuvemY=-232-r()*14;
+   for(let i=0;i<qtdNuvens;i++){
+    const nuvemW=232+r()*96;
+    nuvens.push([nuvemX,nuvemY,nuvemW]);
+    nuvemX+=nuvemW+48+r()*48;
+    nuvemY=Math.max(-282,Math.min(-218,nuvemY+(r()*76-38)));
+   }
+   nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0,acessoNuvem:acesso});
+    const qtdEstrelas=5+Math.floor(r()*5);
+    for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/Math.max(1,qtdEstrelas-1)),y:nv[1]-36,pego:false,fase:r()*6});});
+   // premio nem sempre no meio: fica numa nuvem sorteada (as vezes e so chuva de estrelas)
+   const nuvemPremio=nuvens[Math.floor(r()*nuvens.length)];
+   if(r()<0.78)itensBonus.push({x:nuvemPremio[0]+nuvemPremio[2]/2,y:nuvemPremio[1]-76,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+   else for(let i=0;i<9;i++)estrelas.push({x:nuvemPremio[0]+34+i*((nuvemPremio[2]-68)/8),y:nuvemPremio[1]-78-Math.sin(i/8*Math.PI)*34,pego:false,fase:r()*6});
   }
   // BONUS SUBTERRANEO: cano que desce para uma salinha embaixo da terra
   // com estrelas, premio e cano de saida no fim (a partir da fase 2)
