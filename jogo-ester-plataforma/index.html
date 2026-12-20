@@ -26,7 +26,7 @@ canvas{display:block;width:100vw;height:100dvh}
 @keyframes flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes brilhaTitulo{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .card{animation:entraCard .55s ease-out}
-.card h1{background:linear-gradient(90deg,#db2777,#f59e0b,#7c3aed,#db2777);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilhaTitulo 4s ease-in-out infinite}
+.card h1{font-family:"Arial Black","Trebuchet MS",system-ui,sans-serif;letter-spacing:.5px;background:linear-gradient(180deg,#fff7ae 0%,#ffe93b 34%,#ffb52e 62%,#ff7a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #5b21b6;filter:drop-shadow(0 2px 0 #4c1d95) drop-shadow(0 4px 0 #3b1470) drop-shadow(0 7px 5px rgba(30,5,60,.45))}
 .arte{animation:flutua 3.2s ease-in-out infinite}
 #ovBtn{animation:pulsaBtn 1.5s ease-in-out infinite;box-shadow:0 10px 26px rgba(219,39,119,.45)}
 @media (orientation:portrait){.card{max-width:94vw;padding:14px 16px}.arte{max-width:min(440px,86vw)}}
@@ -132,7 +132,6 @@ const sfx={
  onda(){if(!AC||!somLigado)return;const t=AC.currentTime;ruido(t,1.6,0.05,420,'lowpass');},
  tiro(){if(!AC)return;const t=AC.currentTime;nota(96,t,0.18,'square',0.10,sfxG,64,true);ruido(t,0.12,0.10,1800,'bandpass');},
  raio(){if(!AC)return;const t=AC.currentTime;ruido(t,0.4,0.30,3200,'highpass');[104,98,91,84].forEach((n,i)=>nota(n,t+i*0.05,0.22,'sawtooth',0.10,sfxG,n-18,true));},
- congelar(){if(!AC)return;const t=AC.currentTime;[100,103,108,112].forEach((n,i)=>nota(n,t+i*0.08,0.35,'sine',0.16,sfxG,null,true));},
  bolha(){if(!AC)return;const t=AC.currentTime;nota(79,t,0.3,'sine',0.18,sfxG,96,true);nota(88,t+0.12,0.3,'sine',0.14,sfxG,103,true);}
 };
 /* ============ MÚSICA MÁGICA E RICA, MAS LEVE (tudo original) ============
@@ -299,7 +298,7 @@ const TEMAS=[
  {nome:'Céu de Nuvens',decor:'nuvens',ceu:['#4aa8f0','#aee3ff','#ffffff'],sol:'#fff7b0',longe:'#c9ecff',meio:'#9ad4f7',chao:'#e8f7ff',grama:'#ffffff',bicho:'#38bdf8',amb:'passaro'},
  {nome:'Reino das Estrelas',decor:'estrelas',ceu:['#1a0b3d','#4a1e8f','#ff8fab'],sol:'#ffe66d',longe:'#38156e',meio:'#2a0f54',chao:'#4a2b7a',grama:'#c39bff',bicho:'#f43f5e',amb:'grilo'}
 ];
-const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','nuvem','bolha','raio','gelo','capa','triplo','varinha','tornado','lua'];
+const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','nuvem','bolha','raio','capa','triplo','varinha','lua'];
 function rng(seed){let s=seed*7919+13;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
 /* Um tipo NOVO de inimigo estreia em cada fase (indice = fase-1).
    O elenco de cada fase usa so os 6 tipos mais recentes, entao os
@@ -425,7 +424,7 @@ function mostrarFimJogo(titulo,textoBase){
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});}
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
-let nuvem=0,bolha=0,gelo=0,capa=0,triplo=0,tornado=0,lua=0,raios=[];
+let nuvem=0,bolha=0,capa=0,triplo=0,lua=0,raios=[];
 let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
@@ -488,10 +487,8 @@ function atualizarHUD(){
  if(tempoPoder>0)p.push('⏳ Bichos lentos '+Math.ceil(tempoPoder/60)+'s');
  if(nuvem>0)p.push('☁️ Nuvem voadora '+Math.ceil(nuvem/60)+'s');
  if(bolha>0)p.push('🫧 Bolha '+Math.ceil(bolha/60)+'s');
- if(gelo>0)p.push('❄️ Bichos congelados '+Math.ceil(gelo/60)+'s');
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
- if(tornado>0)p.push('🌪️ Tornado '+Math.ceil(tornado/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
 }
@@ -519,7 +516,7 @@ function mostrarInicio(msg){
  +'<ellipse cx="12" cy="-95" rx="3.8" ry="4.8" fill="#fff"/><circle cx="13.2" cy="-95" r="2.3" fill="#2b1608"/><circle cx="14" cy="-96.6" r="0.9" fill="#fff"/>'
  +'<circle cx="12" cy="-84" r="4.6" fill="rgba(255,130,150,.65)"/><path d="M14 -83 Q18 -79 21 -84" fill="none" stroke="#7a2d1d" stroke-width="2"/></g>'
  +'<text x="430" y="146" font-size="34">🐢</text><text x="58" y="146" font-size="30">🌸</text></svg></div>';
- ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Toque em Iniciar: o jogo vira de lado sozinho! 📱↔️')+'<br>São <b>20 fases</b>, cada uma num lugar diferente, cada vez mais difíceis e com música própria!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: monstros novos a cada fase, alguns <b>atiram</b> e tem <b>👑 CHEFE</b> a cada 5 fases! Ao pegar um poder, o nome dele aparece na tela ✨<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>🏆 Derrotar bichinhos dá <b>pontos</b>: quanto mais difícil o bichinho, mais pontos ele vale! E cada ⭐ estrela vale <b>10 pontos</b>!'+(recorde>0?'<br>🏅 Recorde: <b>'+recorde+' pontos</b>':'')+(lerRanking().length?htmlRanking(null,3):'')+'<br>Caixinhas <b>?</b> têm poderes incríveis (um de cada vez: pegou outro, o anterior desliga): 🪽 asas · 🌟 invencível · 🧲 ímã · ☁️ nuvem voadora · 🫧 bolha · ⚡ raio · ❄️ gelo · 🪂 capa · 🦘 pulo triplo · 🪄 varinha mágica · 🌪️ tornado · 🌙 gravidade da lua</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
+ ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Toque em Iniciar: o jogo vira de lado sozinho! 📱↔️')+'<br>São <b>20 fases</b>, cada uma num lugar diferente, cada vez mais difíceis e com música própria!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: monstros novos a cada fase, alguns <b>atiram</b> e tem <b>👑 CHEFE</b> a cada 5 fases! Ao pegar um poder, o nome dele aparece na tela ✨<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>🏆 Derrotar bichinhos dá <b>pontos</b>: quanto mais difícil o bichinho, mais pontos ele vale! E cada ⭐ estrela vale <b>10 pontos</b>!'+(recorde>0?'<br>🏅 Recorde: <b>'+recorde+' pontos</b>':'')+(lerRanking().length?htmlRanking(null,3):'')+'<br>Caixinhas <b>?</b> têm poderes incríveis (um de cada vez: pegou outro, o anterior desliga): 🪽 asas · 🌟 invencível · 🧲 ímã · ☁️ nuvem voadora · 🫧 bolha · ⚡ raio · 🪂 capa · 🦘 pulo triplo · 🪄 varinha mágica · 🌙 gravidade da lua</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});
 }
 async function telaCheia(){try{const el=document.documentElement;
@@ -537,10 +534,10 @@ function ganharEstrela(sx,sy){estrelasTotal++;pontos+=PONTOS_ESTRELA;sfx.estrela
  atualizarHUD();}
 const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencível!',coracao:'Vida extra!',
  ima:'Ímã de estrelas!',escudo:'Escudo!',asas:'Asas!',velocidade:'Rapidinha!',tempo:'Tempo lento!',
- nuvem:'Nuvem voadora',bolha:'Bolha flutuante',raio:'Raio',gelo:'Gelo congelante',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',tornado:'Tornado',lua:'Gravidade da lua'};
+ nuvem:'Nuvem voadora',bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',lua:'Gravidade da lua'};
 function limparPoderes(){ // so UMA habilidade ativa por vez
  poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
- nuvem=bolha=gelo=capa=triplo=tornado=lua=0;escudo=false;}
+ nuvem=bolha=capa=triplo=lua=0;escudo=false;}
 function aplicarPremio(tipo){
  limparPoderes(); // pegou poder novo: o anterior desliga na hora
  if(tipo==='flor'){poderForte=true;aviso('🌸 Flor da força','#ff8fab');}
@@ -554,7 +551,6 @@ function aplicarPremio(tipo){
  if(tipo==='tempo'){tempoPoder=15*60;aviso('⏳ Tempo lento','#fde68a');}
  if(tipo==='nuvem'){nuvem=14*60;sfx.bolha();aviso('☁️ Nuvem voadora','#b8f1ff');}
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
- if(tipo==='gelo'){gelo=8*60;sfx.congelar();aviso('❄️ Gelo congelante','#b8f1ff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
  if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
@@ -567,7 +563,6 @@ function aplicarPremio(tipo){
    const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
    explodir(b.x,CHAO()+by,'#f0abfc',16);explodir(b.x,CHAO()+by-12,'#ffd93b',10);
    if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
- if(tipo==='tornado'){tornado=12*60;aviso('🌪️ Tornado','#a5f3fc');}
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-32,'#ff8fab',30);atualizarHUD();}
 function perderVida(){if(invencivel>0||invPoder>0)return;
@@ -879,7 +874,7 @@ function desenharBicho(c,b,sx,tema){
   c.strokeStyle='#2f9e5f';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(0,-18);c.quadraticCurveTo(-3,-34,0,-46);c.stroke();
   c.fillStyle='#35c759';c.beginPath();c.ellipse(-13,-30,13,6,-0.6,0,6.29);c.fill();
   c.beginPath();c.ellipse(13,-34,13,6,0.6,0,6.29);c.fill();
-  const mirando=b.tiroCD<30&&gelo<=0;
+  const mirando=b.tiroCD<30;
   c.fillStyle='#57cc5e';c.beginPath();c.arc(2,-58,19,0,6.29);c.fill();
   c.fillStyle='#e84393';[[-8,-68],[8,-72],[13,-56]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],3.6,0,6.29);c.fill();});
   // boquinha/tubo que cospe bolinha, abre quando vai atirar (aviso)
@@ -937,7 +932,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#fef3c7';c.beginPath();c.moveTo(14,-46);c.lineTo(10,-60);c.lineTo(22,-50);c.closePath();c.fill();
   c.fillStyle='#dc2626';c.beginPath();c.arc(28,-38,3.6,0,6.29);c.fill();
   c.fillStyle='#fff';c.beginPath();c.arc(29,-39.2,1.2,0,6.29);c.fill();
-  const mirandoD=b.tiroCD<30&&gelo<=0;
+  const mirandoD=b.tiroCD<30;
   c.fillStyle='#7f1d1d';c.beginPath();c.ellipse(38,-28,mirandoD?9:6,mirandoD?7:4,0,0,6.29);c.fill();
   if(mirandoD){c.fillStyle='#ff7b33';c.beginPath();c.arc(44,-28,5+Math.sin(animT*0.6)*1.6,0,6.29);c.fill();
    c.fillStyle='#dc2626';c.font='900 25px system-ui';c.textAlign='center';c.fillText('!',24,-66);}
@@ -1008,7 +1003,7 @@ function desenharBicho(c,b,sx,tema){
   c.quadraticCurveTo(8,-72,16,-57);c.closePath();c.fill(); // chapeu pontudo
   c.fillStyle='#fbbf24';c.beginPath();c.arc(4,-66,3.4,0,6.29);c.fill();
   // varinha com bolinha de fogo crescendo quando vai atirar
-  const mirandoM=b.tiroCD<34&&gelo<=0;
+  const mirandoM=b.tiroCD<34;
   c.save();c.translate(15,-34);c.rotate(mirandoM?-0.5+Math.sin(animT*0.5)*0.1:0.35+Math.sin(animT*0.2+b.fase)*0.08);
   c.strokeStyle='#8a5a2b';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(0,8);c.lineTo(16,-20);c.stroke();
   const fb=mirandoM?7+(34-b.tiroCD)*0.24:4.6+Math.sin(animT*0.4+b.fase)*1.1;
@@ -1057,7 +1052,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#ff5d5d';c.beginPath();c.arc(9,-62,1.8,0,6.29);c.arc(20,-62,1.6,0,6.29);c.fill();
   c.strokeStyle='#a8a29e';c.lineWidth=2;
   [0,6,12].forEach(fx=>{c.beginPath();c.moveTo(fx,-48);c.lineTo(fx,-40);c.stroke();});
-  const mirandoS=b.tiroCD<30&&gelo<=0;
+  const mirandoS=b.tiroCD<30;
   c.fillStyle='#f8fafc';c.beginPath();c.arc(25,-36,6,0,6.29);c.fill(); // ossinho na mao
   c.beginPath();c.arc(20,-41,4,0,6.29);c.arc(30,-31,4,0,6.29);c.fill();
   if(mirandoS){c.fillStyle='#dc2626';c.font='900 25px system-ui';c.textAlign='center';c.fillText('!',3,-88);}
@@ -1080,7 +1075,7 @@ function desenharBicho(c,b,sx,tema){
   c.strokeStyle='#dc2626';c.lineWidth=4;c.beginPath();
   c.moveTo(-12,-76);c.quadraticCurveTo(-28,-72,-32,-60+Math.sin(animT*0.45+b.fase)*4);c.stroke();
   c.fillStyle='#111';c.beginPath();c.arc(8,-66,2.8,0,6.29);c.arc(16,-66,2.8,0,6.29);c.fill();
-  if(b.dashCD<18&&gelo<=0){c.fillStyle='#dc2626';c.font='900 24px system-ui';c.textAlign='center';c.fillText('!',3,-96);}
+  if(b.dashCD<18){c.fillStyle='#dc2626';c.font='900 24px system-ui';c.textAlign='center';c.fillText('!',3,-96);}
  }else if(b.tipo==='bruxa'){
   const ondB=Math.sin(animT*0.16+b.fase)*3;
   c.strokeStyle='#8a5a2b';c.lineWidth=6;c.lineCap='round';
@@ -1097,7 +1092,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#fbbf24';c.fillRect(-8,-74,24,5);
   c.fillStyle='#2e1065';c.beginPath();c.arc(11,-59,2.9,0,6.29);c.arc(19,-59,2.9,0,6.29);c.fill();
   c.strokeStyle='#2e1065';c.lineWidth=2.6;c.beginPath();c.arc(15,-50,5,0.2,1.4);c.stroke();
-  const mirandoB=b.tiroCD<32&&gelo<=0,fbB=mirandoB?8+(32-b.tiroCD)*0.22:5;
+  const mirandoB=b.tiroCD<32,fbB=mirandoB?8+(32-b.tiroCD)*0.22:5;
   c.fillStyle='#ff7b33';c.beginPath();c.arc(29,-28,fbB,0,6.29);c.fill(); // bola de fogo na mao
   c.fillStyle='#ffd93b';c.beginPath();c.arc(29,-28,fbB*0.55,0,6.29);c.fill();
   if(mirandoB){c.fillStyle='#dc2626';c.font='900 25px system-ui';c.textAlign='center';c.fillText('!',4,-116);}
@@ -1142,7 +1137,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='rgba(0,0,0,.55)';c.beginPath();c.roundRect(-42,-140,84,13,6);c.fill();
   c.fillStyle='#ff5d5d';c.beginPath();c.roundRect(-39,-137,78*Math.max(0,b.hp/hpMax),7,4);c.fill();
   c.fillStyle='#fff';c.font='900 13px system-ui';c.textAlign='center';c.fillText('👑 CHEFE',0,-146);
-  if(b.tiroCD<30&&gelo<=0){c.fillStyle='#dc2626';c.font='900 30px system-ui';c.fillText('!',0,-162);}
+  if(b.tiroCD<30){c.fillStyle='#dc2626';c.font='900 30px system-ui';c.fillText('!',0,-162);}
  }else{ // passarinho
   const asa=Math.sin(animT*0.55+b.fase)*0.85;
   c.fillStyle='#6bcbff';c.beginPath();c.ellipse(0,-16,22,15,0,0,6.29);c.fill();
@@ -1155,10 +1150,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#fff';c.beginPath();c.arc(13,-22.2,1.1,0,6.29);c.fill();
   c.fillStyle='rgba(255,130,150,.55)';c.beginPath();c.arc(10,-13,4.4,0,6.29);c.fill();
  }
- if(gelo>0){c.fillStyle='rgba(150,225,255,.38)';c.beginPath();c.roundRect(-30,-82,62,84,16);c.fill();
-  c.strokeStyle='rgba(220,250,255,.95)';c.lineWidth=3;c.stroke();
-  c.fillStyle='#fff';c.font='22px system-ui';c.textAlign='center';c.fillText('❄️',0,-58);}
- if(b.tipo==='robo'&&b.tiroCD<30&&gelo<=0){c.fillStyle='#dc2626';c.font='900 26px system-ui';c.textAlign='center';c.fillText('!',0,-84);}
+ if(b.tipo==='robo'&&b.tiroCD<30){c.fillStyle='#dc2626';c.font='900 26px system-ui';c.textAlign='center';c.fillText('!',0,-84);}
  c.restore();
 }
 function desenharCaixa(c,ca,sx){
@@ -1177,7 +1169,7 @@ function desenharCaixa(c,ca,sx){
  [[-18,-18],[18,-18],[-18,18],[18,18]].forEach(p=>{c.fillStyle='#92400e';c.beginPath();c.arc(p[0],p[1],2.6,0,6.29);c.fill();});
  c.restore();
 }
-const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳',nuvem:'☁️',bolha:'🫧',raio:'⚡',gelo:'❄️',capa:'🪂',triplo:'🦘',varinha:'🪄',tornado:'🌪️',lua:'🌙'};
+const ICONE={flor:'🌸',sapato:'👟',estrela:'🌟',coracao:'❤️',ima:'🧲',escudo:'🛡️',asas:'🪽',velocidade:'💨',tempo:'⏳',nuvem:'☁️',bolha:'🫧',raio:'⚡',capa:'🪂',triplo:'🦘',varinha:'🪄',lua:'🌙'};
 function desenharItem(c,it,sx){
  const sy=CHAO()+it.y+Math.sin(animT*0.12+it.x)*5;
  c.save();c.translate(sx,sy);
@@ -1461,8 +1453,7 @@ function atualizar(){
   if(Math.abs(b.x-px)>900)return;
   if(b.flash>0)b.flash--;
   const lento=tempoPoder>0?0.42:1;
-  if(gelo>0){/* congelado: nao anda nem atira */}
-  else if(b.tipo==='plantinha'){b.dir=px>b.x?1:-1;}
+  if(b.tipo==='plantinha'){b.dir=px>b.x?1:-1;}
   else if(b.tipo==='abelha'&&Math.abs(px-b.x)<390){ // persegue
    b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
    b.baseY+=(((py-54)-b.baseY)*0.012)*lento;b.baseY=Math.max(-280,Math.min(-46,b.baseY));}
@@ -1478,14 +1469,14 @@ function atualizar(){
   else{b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;
    if((b.tipo==='morcego'||b.tipo==='fantasma'||b.tipo==='bruxa')&&Math.abs(px-b.x)<390)b.x+=(px>b.x?1:-1)*0.5*lento; // voa na direcao dela
    if(b.tipo==='cogumelo'&&Math.abs(px-b.x)<320)b.x+=(px>b.x?1:-1)*0.55*lento;} // cogumelo pula atras dela
-  if(b.tipo==='aranha'&&gelo<=0)b.baseY=-190+Math.abs(Math.sin(animT*0.016+b.fase))*128; // desce e sobe pendurada
-  if(b.tipo==='chefe'&&gelo<=0){if(b.py===0&&Math.random()<0.015)b.vy=-9.6;
+  if(b.tipo==='aranha')b.baseY=-190+Math.abs(Math.sin(animT*0.016+b.fase))*128; // desce e sobe pendurada
+  if(b.tipo==='chefe'){if(b.py===0&&Math.random()<0.015)b.vy=-9.6;
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;explodir(b.x,CHAO(),'rgba(255,255,255,.7)',8);}}
-  if(b.tipo==='cavaleiro'&&gelo<=0&&Math.abs(px-b.x)<260){b.dir=px>b.x?1:-1;if(Math.abs(px-b.x)>86)b.x+=b.dir*b.v*0.9*lento;}
-  if((b.tipo==='sapo'||b.tipo==='slime'||b.tipo==='cogumelo')&&gelo<=0){if(b.py===0&&Math.random()<(b.tipo==='slime'?0.028:(b.tipo==='cogumelo'?0.034:0.018)))b.vy=b.tipo==='slime'?-10.4:(b.tipo==='cogumelo'?-11.2:-8.6);
+  if(b.tipo==='cavaleiro'&&Math.abs(px-b.x)<260){b.dir=px>b.x?1:-1;if(Math.abs(px-b.x)>86)b.x+=b.dir*b.v*0.9*lento;}
+  if((b.tipo==='sapo'||b.tipo==='slime'||b.tipo==='cogumelo')){if(b.py===0&&Math.random()<(b.tipo==='slime'?0.028:(b.tipo==='cogumelo'?0.034:0.018)))b.vy=b.tipo==='slime'?-10.4:(b.tipo==='cogumelo'?-11.2:-8.6);
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;}}
   // inimigos que ATIRAM (plantinha e robo), com aviso antes (boca aberta / !)
-  if(ATIRADORES.has(b.tipo)&&gelo<=0){
+  if(ATIRADORES.has(b.tipo)){
    const distT=Math.abs(px-b.x);
    if(distT<650+faseAtual*8&&distT>80){b.tiroCD-=tempoPoder>0?0.45:1;
     if(b.tiroCD<=0){const dif=faseAtual/19;
@@ -1497,7 +1488,7 @@ function atualizar(){
    else if(b.tiroCD<42)b.tiroCD=42;
   }
   // ESPADADA do cavaleiro: levanta a espadinha (aviso) e balanca quando ela chega perto
-  if(b.tipo==='cavaleiro'&&gelo<=0){
+  if(b.tipo==='cavaleiro'){
    if(b.espadaCD>0)b.espadaCD--;
    if(b.espadaFase===0&&b.espadaCD<=0&&Math.abs(px-b.x)<120&&Math.abs(py-b.py)<76){b.espadaFase=1;b.espadaT=16;b.dir=px>b.x?1:-1;}
    else if(b.espadaFase===1){if(--b.espadaT<=0){b.espadaFase=2;b.espadaT=11;sfx.tiro();
@@ -1505,7 +1496,6 @@ function atualizar(){
      if(frente>8&&frente<92&&Math.abs((py-30)-(b.py-34))<56&&dashT<=0&&invPoder<=0)perderVida();}}
    else if(b.espadaFase===2){if(--b.espadaT<=0){b.espadaFase=0;b.espadaCD=Math.max(58,112-faseAtual*4);}}
   }
-  if(tornado>0&&!b.morto&&Math.abs(px-b.x)<98&&Math.abs((py-28)-((VOADORES.has(b.tipo))?b.baseY:b.py-16))<78)derrotar(b);
   const voador=VOADORES.has(b.tipo);
   const by=voador?b.baseY+Math.sin(animT*0.09+b.fase)*16:b.py-16;
   if(Math.abs(px-b.x)<(b.tipo==='chefe'?62:(b.tipo==='golem'?54:44))&&Math.abs((py-28)-by)<(b.tipo==='chefe'?78:(b.tipo==='golem'?66:50))){
@@ -1525,7 +1515,7 @@ function atualizar(){
    perderVida();return false;}
   return true;});
  if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
- if(nuvem>0)nuvem--;if(bolha>0)bolha--;if(gelo>0)gelo--;if(capa>0)capa--;if(triplo>0)triplo--;if(tornado>0)tornado--;if(lua>0)lua--;
+ if(nuvem>0)nuvem--;if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
  if(invencivel>0)invencivel--;
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
@@ -1536,18 +1526,30 @@ function atualizar(){
  if(px>=fase.comprimento-60)completarFase();
 }
 
-// Letra de jogo profissional: reta, alinhada, dourada e magica (sem inclinar)
-function fonteDoce(px){return '900 '+px+'px "Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif';}
+// Letra estilo ARCADE 3D (inspirada na referencia, original): gordinha amarela/laranja,
+// contorno roxo, extrusao roxa embaixo e sombra -- sempre reta/alinhada, sem tortinho.
+function fonteDoce(px){return '900 '+px+'px "Arial Black","Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif';}
 function desenharTextoDoce(c,txt,x,y,fs,cor){
  c.save();c.translate(x,y);
- c.font=fonteDoce(fs);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
- try{c.letterSpacing='1px';}catch(e){}
- c.shadowColor='rgba(40,8,64,.55)';c.shadowBlur=6;c.shadowOffsetY=3;
- c.lineWidth=Math.max(3,fs*0.16);c.strokeStyle='#3b1466';c.strokeText(txt,0,0);
+ c.font=fonteDoce(fs);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.miterLimit=2;
+ try{c.letterSpacing='0.5px';}catch(e){}
+ const prof=Math.max(3,Math.round(fs*0.17)); // profundidade do 3D
+ // sombra macia no chao do texto
+ c.shadowColor='rgba(30,5,60,.45)';c.shadowBlur=5;c.shadowOffsetY=prof+3;
+ c.fillStyle='#2a0a52';c.fillText(txt,0,prof);
  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+ // extrusao roxa (camadas descendo) = efeito 3D arcade
+ c.lineWidth=Math.max(3,fs*0.20);c.strokeStyle='#4c1d95';
+ for(let i=prof;i>=1;i--){c.fillStyle=i===prof?'#2a0a52':'#4c1d95';c.strokeText(txt,0,i);c.fillText(txt,0,i);}
+ // contorno roxo da face
+ c.strokeStyle='#5b21b6';c.strokeText(txt,0,0);
+ // face amarela -> laranja, com faixa de brilho em cima
  const g=c.createLinearGradient(0,-fs*0.55,0,fs*0.55);
- g.addColorStop(0,'#ffffff');g.addColorStop(0.35,'#ffe98a');g.addColorStop(0.62,cor||'#ffd93b');g.addColorStop(1,'#ff9d2e');
+ g.addColorStop(0,'#fffbe0');g.addColorStop(0.30,'#ffe93b');g.addColorStop(0.58,'#ffb52e');g.addColorStop(0.85,cor||'#ff8a1e');g.addColorStop(1,'#ff6a00');
  c.fillStyle=g;c.fillText(txt,0,0);
+ // brilho gloss na metade de cima das letras
+ c.save();c.beginPath();c.rect(-c.measureText(txt).width/2-4,-fs*0.58,c.measureText(txt).width+8,fs*0.42);c.clip();
+ c.globalAlpha=0.35;c.fillStyle='#ffffff';c.fillText(txt,0,-1);c.restore();
  c.restore();}
 function desenhar(){
  const c=ctx,tema=fase?fase.tema:TEMAS[0],chaoY=CHAO();
@@ -1607,11 +1609,6 @@ function desenhar(){
   c.strokeStyle='#fff';c.lineWidth=2;c.stroke();});
  desenharDashEfeitos(c,chaoY);
  desenharEster(c,Math.round(px-cam),Math.round(chaoY+py));
- if(tornado>0){c.save();c.translate(Math.round(px-cam),Math.round(chaoY+py-30));
-  for(let i=0;i<4;i++){const yy=34-i*22,rr=52-i*9,off=Math.sin(animT*0.45+i*1.7)*10;
-   c.strokeStyle='rgba(165,243,252,'+(0.75-i*0.13)+')';c.lineWidth=5-i*0.6;c.lineCap='round';
-   c.beginPath();c.ellipse(off,yy,rr,rr*0.30,0,Math.PI*(0.05+((animT*0.06+i*0.3)%1)),Math.PI*(1.15+((animT*0.06+i*0.3)%1)));c.stroke();}
-  c.restore();}
  // partículas
  particulas=particulas.filter(p=>p.t>0);
  particulas.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.09;p.t--;
