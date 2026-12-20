@@ -1017,7 +1017,7 @@ let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
 /* Trancinhas com fisica (Verlet): balancam com atraso/inercia ao correr, pular e dar dash */
-const TRANCAS_DEF=[[-7,-66,3],[-8,-60,3],[-8,-54,2],[-4,-71,4],[1,-73,4],[5,-70,3]]; // raizes na cabeca (personagem metade) // trancinhas curtinhas, ate a metade do pescoco
+const TRANCAS_DEF=[[-11,-62,3],[-12,-55,3],[-10,-49,2],[-7,-68,4],[-1,-71,4],[4,-68,3],[-13,-69,3]]; // raizes na cabeca (personagem metade) // trancinhas curtinhas, ate a metade do pescoco
 const TRANCA_SEG=4;
 let trancas=[];
 function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map(d=>{
@@ -1524,10 +1524,10 @@ function desenharEster(c,sx,sy){
  c.quadraticCurveTo(-19.5,hy-14,-14,hy-20);
  c.closePath();c.fill();c.stroke();
  if(!costas){
-  c.fillStyle=pele;c.strokeStyle=contorno;c.lineWidth=1.6; // orelhinha
-  c.beginPath();c.ellipse(-5,hy+2,4.6,6.2,0.15,0,6.29);c.fill();c.stroke();
-  c.strokeStyle='rgba(122,45,29,.6)';c.lineWidth=1.7;c.beginPath();
-  c.arc(-5,hy+2,2.8,-1.1,1.5);c.stroke();
+  c.fillStyle=pele;c.strokeStyle=contorno;c.lineWidth=1.5; // orelhinha discreta, cabelo cobre o topo dela
+  c.beginPath();c.ellipse(-3,hy+5,3.9,5.2,0.12,0,6.29);c.fill();c.stroke();
+  c.strokeStyle='rgba(122,45,29,.55)';c.lineWidth=1.5;c.beginPath();
+  c.arc(-3,hy+5,2.2,-1.1,1.5);c.stroke();
   c.fillStyle='rgba(255,140,160,.42)';c.beginPath();c.ellipse(12,hy+11,6.8,4.8,-0.25,0,6.29);c.fill(); // bochecha
   c.fillStyle='rgba(255,200,215,.4)';c.beginPath();c.ellipse(14,hy+9,3.2,2.2,-0.25,0,6.29);c.fill();
   c.strokeStyle='#2b1608';c.lineWidth=2.4;c.lineCap='round';c.beginPath(); // sobrancelha
@@ -1538,23 +1538,38 @@ function desenharEster(c,sx,sy){
   c.closePath();c.fill();
   c.fillStyle='#ffffff';c.beginPath();c.roundRect(15.6,hy+10.7,5.8,3,1.4);c.fill();
   c.fillStyle='rgba(255,150,170,.9)';c.beginPath();c.ellipse(18.4,hy+15.8,2.6,1.6,0,0,6.29);c.fill();}
- // cabelo: couro cabeludo com volume e brilho, raizes das trancinhas
- const cabeloGrd=c.createRadialGradient(-8,hy-20,6,-2,hy-4,36);
+ // cabelo: touquinha completa de cachinhos/trancinhas cobrindo topo,
+ // laterais e tras da cabeca (nada de careca com cabelo so no meio);
+ // so a testinha e o rostinho ficam a mostra, orelhinha sob o cabelo
+ const cabeloGrd=c.createRadialGradient(-8,hy-20,6,-2,hy-4,38);
  cabeloGrd.addColorStop(0,'#4a2c14');cabeloGrd.addColorStop(0.55,'#2b1a0c');cabeloGrd.addColorStop(1,'#180c04');
  c.fillStyle=cabeloGrd;c.beginPath();
- c.ellipse(0,hy-2,23,25.5,0,Math.PI*0.76,Math.PI*2.03);
- c.quadraticCurveTo(14,hy-21,1,hy-18.5); // linha do cabelo, testinha a mostra
- c.quadraticCurveTo(-13,hy-17,-18,hy-4);
- c.quadraticCurveTo(-21,hy+5,-19,hy+12);
- c.quadraticCurveTo(-23,hy-2,-18,hy-16);c.closePath();c.fill();
- c.fillStyle='#38220f';
- [[-18,-16],[-22,-1],[-20,12],[-10,-27],[2,-30],[14,-24]].forEach(pt=>{
-  c.beginPath();c.arc(pt[0],hy+pt[1],6.8,0,6.29);c.fill();}); // raiz das trancinhas
- c.strokeStyle='rgba(255,214,170,.5)';c.lineWidth=2.6;c.lineCap='round';
- [[-13,-27],[1,-31],[13,-26]].forEach(pt=>{c.beginPath();
-  c.moveTo(pt[0]-6,hy+pt[1]+6);c.quadraticCurveTo(pt[0],hy+pt[1]-3,pt[0]+7,hy+pt[1]+4);c.stroke();});
- c.strokeStyle='#241207';c.lineWidth=2.2; // fiozinhos da testa
- [[19,-16],[22,-10]].forEach(pt=>{c.beginPath();c.arc(pt[0],hy+pt[1],4.2,Math.PI*1.1,Math.PI*1.8);c.stroke();});
+ c.moveTo(17.5,hy-13); // linha do cabelo na testa
+ c.quadraticCurveTo(16,hy-24,4,hy-28.5); // topo cheio
+ c.quadraticCurveTo(-12,hy-30,-19.5,hy-19); // tras do topo
+ c.quadraticCurveTo(-24,hy-8,-22,hy+6); // lateral/tras descendo
+ c.quadraticCurveTo(-21,hy+15,-16.5,hy+17); // nuquinha
+ c.quadraticCurveTo(-14,hy+9,-13.5,hy+1); // borda interna da lateral
+ c.quadraticCurveTo(-11,hy-6,-5,hy-11); // por cima da orelhinha
+ c.quadraticCurveTo(4,hy-16,11,hy-15.5);
+ c.quadraticCurveTo(15.5,hy-15,17.5,hy-13);
+ c.closePath();c.fill();
+ // cachinhos em duas fileiras ao redor de toda a cabeca, com volume
+ const cachinhos=[[-19,-16,7.4],[-21,-5,7.6],[-19.5,6,7.2],[-16,14.5,6.4],
+  [-11,-24.5,7.6],[-1,-28,7.8],[9,-25.5,7.4],[15.5,-19,6.6],
+  [-13,-13,6.8],[-14,-2,6.6],[-11,8,6],[-4,-19,6.8],[5,-20,6.6],[12,-15,5.8]];
+ cachinhos.forEach((pt,i)=>{
+  c.fillStyle=i%3===0?'#3d2410':(i%3===1?'#2b1a0c':'#241207');
+  c.beginPath();c.arc(pt[0],hy+pt[1],pt[2],0,6.29);c.fill();
+  c.strokeStyle='rgba(255,214,170,.38)';c.lineWidth=2;c.lineCap='round';
+  c.beginPath();c.arc(pt[0]-1,hy+pt[1]-1,pt[2]*0.58,Math.PI*1.05,Math.PI*1.65);c.stroke();}); // brilho do cachinho
+ // costeleta/cachinho na frente da orelhinha, ligando o cabelo a lateral
+ c.fillStyle='#2b1a0c';c.beginPath();c.arc(-7.5,hy+1,5.6,0,6.29);c.fill();
+ c.beginPath();c.arc(-9,hy+9,5,0,6.29);c.fill();
+ c.strokeStyle='rgba(255,214,170,.45)';c.lineWidth=2.2;c.lineCap='round';
+ c.beginPath();c.arc(-8.5,hy,3.2,Math.PI*1.05,Math.PI*1.65);c.stroke();
+ c.strokeStyle='#241207';c.lineWidth=2.2; // fiozinhos da testa, colados na linha do cabelo
+ [[18.5,-13],[20,-8]].forEach(pt=>{c.beginPath();c.arc(pt[0],hy+pt[1],3.8,Math.PI*1.15,Math.PI*1.85);c.stroke();});
  // COROINHA de princesa prateada, igual a da foto da Ester
  c.save();c.translate(5,hy-27);c.rotate(-0.15);
  const prata=c.createLinearGradient(0,-20,0,6);
@@ -1607,8 +1622,12 @@ function desenharFantasma(c,sx,sy,dir,alpha,cor){
  c.quadraticCurveTo(0,-114,-13,-108);c.fill(); // vestido com cinturinha
  c.lineWidth=11;c.beginPath();c.moveTo(7,-97);c.quadraticCurveTo(-20,-84,-44,-68);c.stroke(); // braco
  c.beginPath();c.ellipse(2,-122,19,22,0,0,6.29);c.fill(); // cabeca maior
- c.beginPath();c.ellipse(0,-124,22,24,0,Math.PI*0.76,Math.PI*2.03);
- c.quadraticCurveTo(13,-143,0,-141);c.quadraticCurveTo(-13,-140,-18,-124);c.closePath();c.fill(); // couro cabeludo
+ c.beginPath();c.moveTo(17,-137);c.quadraticCurveTo(14,-149,2,-152);
+ c.quadraticCurveTo(-14,-153,-20,-142);c.quadraticCurveTo(-24,-130,-21,-114);
+ c.quadraticCurveTo(-16,-108,-13,-116);c.quadraticCurveTo(-10,-128,-2,-134);
+ c.quadraticCurveTo(9,-139,17,-137);c.closePath();c.fill(); // touquinha de cabelo cheia
+ [[-18,-140],[-20,-128],[-17,-116],[-9,-148],[2,-151],[12,-145]].forEach(pt=>{
+  c.beginPath();c.arc(pt[0],pt[1],7,0,6.29);c.fill();}); // cachinhos ao redor
  c.lineWidth=7.4; // trancinhas curtinhas voando para tras no dash
  [[-13,-140],[-17,-128],[-16,-116],[-7,-148],[3,-150]].forEach((pt,i)=>{
   c.beginPath();c.moveTo(pt[0],pt[1]);
