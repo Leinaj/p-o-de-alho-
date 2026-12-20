@@ -420,7 +420,7 @@ function rng(seed){let s=seed*7919+13;return()=>{s=(s*1103515245+12345)%21474836
    O elenco de cada fase usa so os 6 tipos mais recentes, entao os
    fraquinhos aposentam e a dificuldade sobe ate a fase 20. */
 const DESBLOQUEIO_BICHOS=[
- ['tartaruga','sapo','passarinho'],['brotinhoMola','slime'],['cogumeloSonolento','caranguejo','gaivota'],['lesmaEspelho','pedra'],['cogumelo'],
+ ['tartaruga','sapo','passarinho'],['brotinhoMola','slime'],['caranguejo','gaivota'],['lesmaEspelho','pedra'],['cogumelo'],
  ['gosmaIma','plantinha'],['abelha'],['fantasmaTimido','fantasma'],['aranha'],['ladraoEstrelas','ourico'],
  ['cavaleiro','vagaLume'],['ouricoPercussao','escorpiao'],['morcegoLanterna','maguinho'],['morcego','coruja'],['rainhaColmeia','dragao'],
  ['robo','besouro'],['golemConstrutor','esqueleto','falcao'],['ninja'],['dragaoTinta','bruxa'],['golem']];
@@ -2947,6 +2947,7 @@ function atualizar(){
   if(b.morto){if(b.morteT>0)b.morteT--;if(b.esmagado>0)b.esmagado--;return;}
   if(Math.abs(b.x-px)>900)return;
   if(b.flash>0)b.flash--;
+  const xAntesBicho=b.x,dirAntesBicho=b.dir; // p/ desenhar virado p/ onde anda
   const lento=tempoPoder>0?0.42:1;
   if(b.tipo==='plantinha'||b.tipo==='plantaCarnivora'){b.dir=px>b.x?1:-1;}
   else if(b.tipo==='abelha'&&Math.abs(px-b.x)<390){ // persegue
@@ -3008,7 +3009,7 @@ function atualizar(){
    b.x=Math.max(b.min-90,Math.min(b.max+90,b.x));} // sem virar o desenho contra o movimento
   else if(b.tipo==='besouro'){ // anda, para para mirar (canhaozinho) e atira
    if(Math.abs(px-b.x)<520&&(!b.subsolo||py>90))b.dir=px>b.x?1:-1;
-   if(b.tiroCD>=34){b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;}
+   if(b.tiroCD>=34){b.x+=b.dir*b.v*lento;b.x=Math.max(b.min,Math.min(b.max,b.x));}
   }
 
   else if(b.tipo==='brotinhoMola'){ // salta previsivel; de lado vira trampolim
@@ -3041,7 +3042,7 @@ function atualizar(){
    b.x+=b.dir*b.v*(b.roubadas>0?1.65:0.9)*lento;
    if(b.py===0&&Math.random()<0.03)b.vy=-9.6;
    b.vy+=0.5;b.py+=b.vy;if(b.py>0){b.py=0;b.vy=0;}
-   if(b.x<b.min-160||b.x>b.max+160)b.dir*=-1;}
+   b.x=Math.max(b.min-160,Math.min(b.max+160,b.x));}
   else if(b.tipo==='ouricoPercussao'){ // bate no chao em ritmo: pule na batida
    b.x+=b.dir*b.v*0.5*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;
    if(--b.dashCD<=0){b.dashCD=96;explodir(b.x,CHAO()+b.py,'#fbbf24',18);sfx.golpe();
@@ -3049,7 +3050,7 @@ function atualizar(){
   else if(b.tipo==='morcegoLanterna'){ // carrega luz que ilumina o escuro
    b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
    b.baseY+=(((py-150)-b.baseY)*0.025)*lento;b.baseY=Math.max(-270,Math.min(-70,b.baseY));
-   if(b.x<b.min-120||b.x>b.max+120)b.dir*=-1;}
+   b.x=Math.max(b.min-120,Math.min(b.max+120,b.x));}
   else if(b.tipo==='rainhaColmeia'){ // mini-chefe: enxame muda conforme perde vida
    b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
    b.baseY+=(((py-165)-b.baseY)*0.03)*lento;b.baseY=Math.max(-285,Math.min(-80,b.baseY));
@@ -3057,7 +3058,7 @@ function atualizar(){
     const vivas=fase.bichos.filter(o=>o.tipo==='abelha'&&!o.morto&&Math.abs(o.x-b.x)<700).length;
     if(vivas<3)fase.bichos.push({x:b.x,baseY:b.baseY+24,tipo:'abelha',dir:b.dir,min:b.x-320,max:b.x+320,v:1.25+faseAtual*0.03,fase:Math.random()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:1,flash:0,vy:0,py:0,tiroCD:120,espadaCD:0,espadaT:0,espadaFase:0,dashCD:80});}}
   else if(b.tipo==='golemConstrutor'){ // constroi plataformas que ela pode usar
-   b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;
+   b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;b.x=Math.max(b.min,Math.min(b.max,b.x));
    if(--b.dashCD<=0){b.dashCD=330;
     if(b.construidas<3&&Math.abs(px-b.x)<620){b.construidas++;
      fase.plats.push({x:b.x+b.dir*95-60,y:-132-(b.construidas%2)*62,w:124,chao:false,tipo:'bloco'});
@@ -3076,7 +3077,7 @@ function atualizar(){
   else if(b.tipo==='escorpiao'){ // escorpiao: avanca em arrancadas
    const arrancada=0.55+Math.max(0,Math.sin(animT*0.055+b.fase))*1.5;
    if(Math.abs(px-b.x)<360)b.dir=px>b.x?1:-1;
-   b.x+=b.dir*b.v*arrancada*lento;if(b.x<b.min-60||b.x>b.max+60)b.dir*=-1;}
+   b.x+=b.dir*b.v*arrancada*lento;b.x=Math.max(b.min-60,Math.min(b.max+60,b.x));}
   else{
    let mult=1;
    if(b.tipo==='pinguim')mult=0.55+Math.max(0,Math.sin(animT*0.045+b.fase))*1.75; // desliza em arrancadas
@@ -3107,6 +3108,15 @@ function atualizar(){
   if(b.tipo==='cavaleiro'&&Math.abs(px-b.x)<260){b.dir=px>b.x?1:-1;if(Math.abs(px-b.x)>86)b.x+=b.dir*b.v*0.9*lento;}
   if((b.tipo==='sapo'||b.tipo==='slime'||b.tipo==='cogumelo'||b.tipo==='cobra'||b.tipo==='alien')){if(b.py===(b.pyBase||0)&&Math.random()<(b.tipo==='slime'?0.028:(b.tipo==='cogumelo'?0.034:(b.tipo==='cobra'?(Math.abs(px-b.x)<380?0.045:0.012):(b.tipo==='alien'?0.03:0.018))))){b.vy=b.tipo==='slime'?-10.4:(b.tipo==='cogumelo'?-11.2:(b.tipo==='cobra'?-11.8:(b.tipo==='alien'?-9.8:-8.6)));if(b.tipo==='cobra'||b.tipo==='alien')b.dir=px>b.x?1:-1;}
    b.vy+=0.5;b.py+=b.vy;if(b.py>(b.pyBase||0)){b.py=b.pyBase||0;b.vy=0;}}
+  // DIRECAO DO DESENHO = direcao do movimento real, para TODOS os
+  // inimigos: nada de vir de costas/virado para o lado errado. Se a
+  // patrulha virou b.dir no limite, mantem (vai andar para la); se o
+  // corpo se moveu para o lado oposto ao desenho (perseguicao, voo
+  // sobre ela, empurrao), o desenho vira junto. Parado atirando/chefe
+  // fica de frente para ela.
+  const deltaBicho=b.x-xAntesBicho;
+  if(Math.abs(deltaBicho)>0.05&&b.dir===dirAntesBicho)b.dir=deltaBicho>0?1:-1;
+  else if(Math.abs(deltaBicho)<=0.05&&['plantinha','plantaCarnivora','chefe','robo','maguinho','esqueleto','golem','besouro','aranha'].includes(b.tipo))b.dir=px>b.x?1:-1;
   // inimigos que ATIRAM (plantinha e robo), com aviso antes (boca aberta / !)
   if(ATIRADORES.has(b.tipo)){
    const distT=Math.abs(px-b.x);
