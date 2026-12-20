@@ -357,7 +357,7 @@ const VOADORES=new Set(['passarinho','abelha','morcego','fantasma','dragao','ara
 const ATIRADORES=new Set(['plantinha','robo','dragao','chefe','maguinho','esqueleto','bruxa','golem','ninja']); // foguinho, laser, ossinho e shuriken
 function gerarFase(n){
  const r=rng(n+3),dif=n/19,comprimento=Math.round(16800+n*1260); // um pouco mais curtas (estavam longas demais)
- const plats=[],estrelas=[],bichos=[],caixas=[],desafios=[],contagemTipos={};
+ const plats=[],estrelas=[],bichos=[],caixas=[],desafios=[],contagemTipos={},itensBonus=[];
  let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
  plats.push({x:0,y:0,w:520,chao:true});x=520;
  while(x<comprimento-700){seg++;
@@ -413,6 +413,18 @@ function gerarFase(n){
     desafios.push({tipo:td,x:dx,y:0,w:td==='mola'?64:(td==='laser'?34:110+dif*55),fase:r()*6.28,dir:1});
    }
   }
+  // BONUS NAS NUVENS (tipo Mario): mola posicionada embaixo, nuvens altas
+  // com muitas estrelas e um premio esperando la em cima
+  if(seg%3===1){
+   const bx2=x+larg*0.34;
+   desafios.push({tipo:'mola',x:bx2,y:0,w:64,fase:r()*6.28,dir:1}); // mola bem embaixo das nuvens (arrastavel)
+   const nuvens=[[bx2-40,-238,300],[bx2+300,-264,280],[bx2+620,-238,300]];
+   nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0});
+    for(let i=0;i<7;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/6),y:nv[1]-36,pego:false,fase:r()*6});});
+   // premio flutuando na nuvem do meio (so pega subindo pela mola)
+   itensBonus.push({x:bx2+440,y:-312,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
+   for(let i=0;i<5;i++)estrelas.push({x:bx2-10+i*38,y:-150-i*22,pego:false,fase:r()*6}); // trilha de estrelas guiando o pulo da mola
+  }
   // inimigos: TIPO NOVO A CADA FASE; os mais fracos vao saindo de cena,
   // entao a mistura muda de verdade e o desafio sobe ate a ultima fase.
   const qtd=2+(larg>500?1:0)+(n>=3?1:0)+(n>=5?1:0)+(n>=9?1:0)+(n>=12&&larg>600?1:0)+(n>=16?1:0); // bem mais bichinhos // bem mais bichinhos conforme avanca
@@ -448,7 +460,7 @@ function gerarFase(n){
  if(n%5===4)bichos.push({x:comprimento-330,baseY:0,tipo:'chefe',dir:-1,min:comprimento-520,max:comprimento-170,
   v:0.95+n*0.03,fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,hp:8+Math.floor(n/5)*2,flash:0,vy:0,py:0,tiroCD:170,dashCD:0});
  for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
- return {plats,estrelas,bichos,caixas,desafios,comprimento,tema:TEMAS[n],itens:[],tiros:[]};
+ return {plats,estrelas,bichos,caixas,desafios,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[]};
 }
 /* ============ ESTADO ============ */
 let estado='menu',faseAtual=0,fase=null;
@@ -1793,6 +1805,12 @@ function desenhar(){
   const gg=c.createLinearGradient(0,topo,0,topo+18);
   gg.addColorStop(0,tema.grama);gg.addColorStop(1,'rgba(0,0,0,.18)');
   c.fillStyle=gg;c.beginPath();c.roundRect(sx-2,topo-3,p.w+4,19,9);c.fill();
+  if(p.tipo==='nuvemBonus'){ // nuvem fofa da area de bonus
+   c.fillStyle='rgba(255,255,255,.96)';
+   for(let cx2=sx+24;cx2<sx+p.w-10;cx2+=44){c.beginPath();c.arc(cx2,topo+8,26,0,6.29);c.fill();}
+   c.beginPath();c.roundRect(sx,topo-2,p.w,26,13);c.fill();
+   c.fillStyle='rgba(186,230,253,.9)';c.beginPath();c.roundRect(sx+6,topo+16,p.w-12,10,5);c.fill();
+   c.fillStyle='#f59e0b';c.font='900 16px system-ui';c.textAlign='center';c.fillText('☁️ BÔNUS ☁️',sx+p.w/2,topo+13);}
   if(p.tipo==='bloco'||p.tipo==='tijolo'){ // bloco/ tijolo estilo Mario (original)
    c.fillStyle=p.tipo==='tijolo'?'#c2571f':'#e8a13a';c.beginPath();c.roundRect(sx,topo,p.w,30,6);c.fill();
    c.strokeStyle='rgba(90,40,10,.65)';c.lineWidth=2.4;
