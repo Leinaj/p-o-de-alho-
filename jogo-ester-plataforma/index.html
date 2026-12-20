@@ -1026,7 +1026,7 @@ function mostrarFimJogo(titulo,textoBase){
  salvar.addEventListener('click',gravar);
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
 let poderForte=0,puloAlto=0,invPoder=0,ima=0,escudo=0,asas=0,velPoder=0,tempoPoder=0; // poderes comuns: todos com tempo proprio, um por vez
-let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,varinhaTempo=0,varinhaCD=0; // raio/varinha/fada SOMAM com os outros poderes: guardados, duram segundos e podem usar varias vezes
+let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,varinhaTempo=0,varinhaCD=0; // raio/fada SOMAM e nao tem limite de tempo (ate perder vida); varinha soma com tempo proprio
 let plataformaAtual=null;
 let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
@@ -1108,7 +1108,7 @@ const $=id=>document.getElementById(id);
 function atualizarBotaoPoder(){const b=$('btnPoder'),b2=$('btnPoder2');if(!b||!b2)return;
  const mostrarRaio=estado==='jogando'&&raioTempo>0;
  b.style.display=mostrarRaio?'block':'none';
- if(mostrarRaio)b.textContent='⚡ USAR RAIO '+Math.ceil(raioTempo/60)+'s';
+ if(mostrarRaio)b.textContent='⚡ USAR RAIO'; // raio sem limite de tempo: fica ate perder uma vida
  const mostrarVarinha=estado==='jogando'&&varinhaTempo>0;
  b2.style.display=mostrarVarinha?'block':'none';
  if(mostrarVarinha)b2.textContent='🪄 USAR VARINHA '+Math.ceil(varinhaTempo/60)+'s';}
@@ -1125,12 +1125,12 @@ function atualizarHUD(){
  if(asas>0)p.push('🪽 Asas '+Math.ceil(asas/60)+'s');
  if(velPoder>0)p.push('💨 Rapidinha '+Math.ceil(velPoder/60)+'s');
  if(tempoPoder>0)p.push('⏳ Bichos lentos '+Math.ceil(tempoPoder/60)+'s');
- if(fada>0)p.push('🧚 Fada ajudante '+Math.ceil(fada/60)+'s');
+ if(fada>0)p.push('🧚 Fada ajudante'); // sem tempo: ate perder uma vida
  if(bolha>0)p.push('🫧 Bolha '+Math.ceil(bolha/60)+'s');
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
- if(raioTempo>0)p.push('⚡ Raio '+Math.ceil(raioTempo/60)+'s');
+ if(raioTempo>0)p.push('⚡ Raio'); // sem tempo: ate perder uma vida
  if(varinhaTempo>0)p.push('🪄 Varinha '+Math.ceil(varinhaTempo/60)+'s');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
  atualizarBotaoPoder();
@@ -1260,11 +1260,11 @@ function aplicarPremio(tipo){
  if(tipo==='asas'){asas=25*60;aviso('🪽 Asas','#e3c8ff');}
  if(tipo==='velocidade'){velPoder=20*60;aviso('💨 Rapidinha','#a7f3d0');}
  if(tipo==='tempo'){tempoPoder=15*60;aviso('⏳ Tempo lento','#fde68a');}
- if(tipo==='fada'){fada=16*60;fadaCD=20;aviso('🧚 Fada ajudante','#f0abfc');}
+ if(tipo==='fada'){fada=1;fadaCD=20;aviso('🧚 Fada ajudante','#f0abfc');} // fadinha sem limite de tempo: fica direto ate perder uma vida
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
- if(tipo==='raio'){raioTempo=14*60;raioCD=0;aviso('⚡ Raio','#ffe66d');} // 14s usando varias vezes no botao USAR, somando com os outros
+ if(tipo==='raio'){raioTempo=1;raioCD=0;aviso('⚡ Raio','#ffe66d');} // raio sem limite de tempo: botao USAR varias vezes, somando, ate perder uma vida
  if(tipo==='varinha'){varinhaTempo=14*60;varinhaCD=0;aviso('🪄 Varinha mágica','#f0abfc');} // 14s usando varias vezes, somando com os outros
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-60,'#ff8fab',30);atualizarHUD();}
@@ -1279,7 +1279,8 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-62,'#b8f1ff',30);explodir(px,py-62,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo>0){escudo=0;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte>0){poderForte=0;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
- vidas--;sfx.machucar();explodir(px,py-60,'#ff5d5d',22);atualizarHUD();
+ vidas--;fada=fadaCD=0;raioTempo=raioCD=0;atualizarBotaoPoder(); // perdeu uma vida: perde raio e fadinha (varinha continua com o tempo dela)
+ sfx.machucar();explodir(px,py-60,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){sfx.gameOver();mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
   if(sb){px=sb.x+175;py=248;vy=0;vx=0;noChao=true;plataformaAtual=null;olhando=1;teleporteCD=Math.max(teleporteCD,60);} // perdeu vida no subterraneo: renasce DENTRO do tunel, perto da entrada
@@ -1484,11 +1485,13 @@ function desenharEster(c,sx,sy){
   bracoTras(3+swB*22,-64-Math.abs(Math.cos(ciclo))*5,-6+swB*10,-80,peleSombra);}
  else if(!noChao)bracoTras(-24,-84,-16,-92,peleSombra);
  else bracoTras(-16,-62,-13,-80,peleSombra);
- // VESTIDINHO BRANCO rodado, com volume, dobras, renda e faixa na cinturinha
+ // VESTIDINHO rodado (branco; VERMELHO com raio/fadinha ativos), volume, dobras, renda e faixa
  const hem=andando?Math.sin(ciclo*2)*4.6:(dashT>0?-12:Math.sin(animT*0.11)*2.8);
  const onda=i=>Math.sin(animT*0.22+i*1.7)*2.6;
+ const vestidoVermelho=raioTempo>0||fada>0; // pegou raio/fadinha: vestido fica vermelho
  const vg=c.createLinearGradient(-30,-108,34,-34);
- vg.addColorStop(0,'#ffffff');vg.addColorStop(0.5,'#f2f6fd');vg.addColorStop(1,'#cfdef2');
+ if(vestidoVermelho){vg.addColorStop(0,'#f87171');vg.addColorStop(0.5,'#dc2626');vg.addColorStop(1,'#991b1b');}
+ else{vg.addColorStop(0,'#ffffff');vg.addColorStop(0.5,'#f2f6fd');vg.addColorStop(1,'#cfdef2');}
  c.fillStyle=vg;c.strokeStyle=contorno;c.lineWidth=2;c.beginPath();
  c.moveTo(-13,-104); // ombro
  c.quadraticCurveTo(-18,-88,-13,-74); // cinturinha marcada
@@ -1500,14 +1503,14 @@ function desenharEster(c,sx,sy){
  c.quadraticCurveTo(19,-88,14,-104);
  c.quadraticCurveTo(0,-111,-13,-104);c.closePath();c.fill();c.stroke();
  // sombra suave do lado de tras e luz na frente do vestido
- c.fillStyle='rgba(148,180,220,.30)';c.beginPath();
+ c.fillStyle=vestidoVermelho?'rgba(127,29,29,.38)':'rgba(148,180,220,.30)';c.beginPath();
  c.moveTo(-13,-104);c.quadraticCurveTo(-18,-88,-13,-74);
  c.quadraticCurveTo(-30-hem,-58,-35-hem,-40+onda(0));
  c.quadraticCurveTo(-20-hem,-34+onda(1),-8,-52);c.quadraticCurveTo(-12,-80,-6,-106);
  c.closePath();c.fill();
- c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(13,-92,6,16,0.25,0,6.29);c.fill();
+ c.fillStyle=vestidoVermelho?'rgba(254,202,202,.55)':'rgba(255,255,255,.75)';c.beginPath();c.ellipse(13,-92,6,16,0.25,0,6.29);c.fill();
  // dobras da saia
- c.strokeStyle='rgba(130,165,210,.6)';c.lineWidth=2.4;c.lineCap='round';
+ c.strokeStyle=vestidoVermelho?'rgba(127,29,29,.65)':'rgba(130,165,210,.6)';c.lineWidth=2.4;c.lineCap='round';
  [[-19,-68,-25,-42],[0,-68,-2,-38],[18,-68,22,-42]].forEach((d,i)=>{
   c.beginPath();c.moveTo(d[0],d[1]);
   c.quadraticCurveTo(d[0]+onda(i+2),-54,d[2]-hem*0.5,d[3]+onda(i));c.stroke();});
@@ -1547,7 +1550,7 @@ function desenharEster(c,sx,sy){
  c.beginPath();c.moveTo(9,-99);c.lineTo(cotX+2,cotY-2);c.stroke();
  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,golpeando?10:7,0,6.29);c.fill();
  c.strokeStyle=contorno;c.lineWidth=1.4;c.stroke();
- c.fillStyle='#ffffff';c.strokeStyle='rgba(244,164,190,.9)';c.lineWidth=1.8; // manga bufante
+ c.fillStyle=vestidoVermelho?'#dc2626':'#ffffff';c.strokeStyle='rgba(244,164,190,.9)';c.lineWidth=1.8; // manga bufante
  c.beginPath();c.ellipse(7,-99,11,9,0.3,0,6.29);c.fill();c.stroke();
  // pescoco
  c.strokeStyle=pele;c.lineWidth=10;c.lineCap='round';
@@ -3156,7 +3159,7 @@ function atualizar(){
    perderVida();return false;}
   return true;});
  if(poderForte>0)poderForte--;if(escudo>0)escudo--;if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
- if(fada>0){fada--; // FADA AJUDANTE: atira brilho no bichinho mais perto, sozinha
+ if(fada>0){ // FADA AJUDANTE sem limite de tempo (so sai ao perder vida): atira brilho no bichinho mais perto, sozinha
   if(fadaCD>0)fadaCD--;
   else{let alvo=null,distAlvo=360;
    fase.bichos.forEach(b=>{if(b.morto||b.flash>0||(py>90)!==(((VOADORES.has(b.tipo)?b.baseY:b.py))>90))return;
@@ -3165,7 +3168,7 @@ function atualizar(){
     raios.push({x1:px-31,y1:py-71,x2:alvo.x,y2:by,t:16});
     explodir(alvo.x,CHAO()+by,'#f0abfc',14);sfx.estrela();derrotar(alvo);}}}if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
  if(raioCD>0)raioCD--;if(varinhaCD>0)varinhaCD--; // raio e varinha: tempos independentes, somando com os outros poderes
- if(raioTempo>0){raioTempo--;if(raioTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
+ // raio sem limite de tempo: nao conta regressivo, so sai ao perder vida
  if(varinhaTempo>0){varinhaTempo--;if(varinhaTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
  if(invencivel>0)invencivel--;
  if(animT%30===0)atualizarHUD();
