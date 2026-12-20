@@ -481,7 +481,7 @@ function gerarFase(n){
   }
   // BONUS SUBTERRANEO: cano que desce para uma salinha embaixo da terra
   // com estrelas, premio e cano de saida no fim (a partir da fase 2)
-  if(n>=1&&seg%4===2){
+  if(n>=1&&seg%4===2&&x+larg*0.80+860<comprimento-420){
    const ex=x+larg*0.80;
    plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',baseX:ex-38,baseY:-96,dx:0,dy:0});
    desafios.push({tipo:'canoBonus',x:ex,y:0,w:76,fase:r()*6.28,saidaX:ex+760});
@@ -1391,7 +1391,7 @@ function desenharBicho(c,b,sx,tema){
   c.fillStyle='#2e1065';c.beginPath();c.ellipse(20,-50,17,10,0,0,6.29);c.fill();
   c.fillStyle='#fff';[8,17,26].forEach(fx=>{c.beginPath();c.moveTo(fx,-57);c.lineTo(fx+4,-45);c.lineTo(fx+8,-57);c.fill();});
   // barra de vida do chefe
-  const hpMax=7+Math.floor(faseAtual/5)*2;
+  const hpMax=8+Math.floor(faseAtual/5)*2;
   c.fillStyle='rgba(0,0,0,.55)';c.beginPath();c.roundRect(-42,-140,84,13,6);c.fill();
   c.fillStyle='#ff5d5d';c.beginPath();c.roundRect(-39,-137,78*Math.max(0,b.hp/hpMax),7,4);c.fill();
   c.fillStyle='#fff';c.font='900 13px system-ui';c.textAlign='center';c.fillText('👑 CHEFE',0,-146);
@@ -1744,7 +1744,10 @@ function atualizar(){
      sfx.pisar();b.py=batido.topo-6;matarBicho(b);}});
    if(batido.caixa)baterCaixa(batido.caixa);}
  }
- // lateral dos bloquinhos: nao atravessa de lado
+ // lateral solida: bloquinhos e blocos/tijolos nao atravessam de lado
+ fase.plats.forEach(pl=>{if(pl.tipo!=='bloco'&&pl.tipo!=='tijolo')return;
+  if(px+18>pl.x&&px-18<pl.x+pl.w&&py>pl.y+16&&py-70<pl.y+20){
+   px=px<pl.x+pl.w/2?pl.x-18:pl.x+pl.w+18;}});
  fase.caixas.forEach(ca=>{
   if(px+18>ca.x-24&&px-18<ca.x+24&&py>ca.y-14&&py-70<ca.y+14){
    px=px<ca.x?ca.x-42:ca.x+42;}});
@@ -1810,7 +1813,7 @@ function atualizar(){
    const distT=Math.abs(px-b.x);
    if(distT<760+faseAtual*12&&distT>70){b.tiroCD-=tempoPoder>0?0.45:1;
     if(b.tiroCD<=0){const dif=faseAtual/19;
-     const ox=b.x+(px>b.x?26:-26),oy=b.tipo==='plantinha'?b.py-56:(b.tipo==='maguinho'?-64:(b.tipo==='esqueleto'?-58:(b.tipo==='bruxa'?b.baseY-6:(b.tipo==='dragao'?b.baseY+2:(b.tipo==='chefe'?b.py-74:(b.tipo==='golem'?-78:(b.tipo==='ninja'?-48:-36)))))));
+     const ox=b.x+(px>b.x?26:-26),oy=b.tipo==='plantinha'?b.py-56:(b.tipo==='maguinho'?b.py-64:(b.tipo==='esqueleto'?b.py-58:(b.tipo==='bruxa'?b.baseY-6:(b.tipo==='dragao'?b.baseY+2:(b.tipo==='chefe'?b.py-74:(b.tipo==='golem'?-78:(b.tipo==='ninja'?b.py-48:b.py-36)))))));
      const tx=px,ty=py-32,dd=Math.max(60,Math.hypot(tx-ox,ty-oy));
      const velT=(4.6+dif*3.6)*(b.tipo==='robo'?1.65:(b.tipo==='ninja'?1.35:1)); // robo joga LASER rapido
      fase.tiros.push({x:ox,y:oy,vx:(tx-ox)/dd*velT*(b.tipo==='maguinho'?0.82:1),vy:(ty-oy)/dd*velT*(b.tipo==='maguinho'?0.82:1),t:0,laser:b.tipo==='robo',fogo:b.tipo==='maguinho'||b.tipo==='bruxa'||b.tipo==='dragao'||b.tipo==='golem'||b.tipo==='chefe',cor:b.tipo==='plantinha'?'#7bf1a8':(b.tipo==='esqueleto'?'#f8fafc':(b.tipo==='ninja'?'#e2e8f0':(b.tipo==='robo'?'#22d3ee':'#ff7b33')))});
@@ -1839,7 +1842,7 @@ function atualizar(){
   }});
  fase.tiros=fase.tiros.filter(t=>{t.t++;t.x+=t.vx;t.y+=t.vy;
   if(t.t>60*4||t.y>80)return false;
-  if(Math.abs(px-t.x)<(t.fogo?34:26)&&Math.abs((py-32)-t.y)<(t.fogo?48:40)){
+  if((py>90)===(t.y>90)&&Math.abs(px-t.x)<(t.fogo?34:26)&&Math.abs((py-32)-t.y)<(t.fogo?48:40)){
    explodir(t.x,CHAO()+t.y,t.cor,12);
    if(dashT>0||invPoder>0||invencivel>0)return false;
    perderVida();return false;}
