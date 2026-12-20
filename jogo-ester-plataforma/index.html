@@ -1,33 +1,461 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Aventura da Ester</title>
-<style>body{margin:0;font-family:system-ui;background:#87ceeb;text-align:center;touch-action:none}main{max-width:560px;margin:auto;padding:10px}h1{font-size:26px;color:#123}canvas{background:linear-gradient(#87ceeb,#cfefff);border-radius:16px;width:100%;max-width:520px}.hud{font-size:20px;font-weight:800;color:#123;margin:6px}#ctl{display:flex;justify-content:space-between;max-width:520px;margin:8px auto}button{background:#f59e0b;border:0;border-radius:14px;padding:16px 22px;font-size:24px;font-weight:800}</style></head>
-<body><main><h1>🌟 Aventura da Ester</h1><div class="hud">⭐ <span id="est">0</span> &nbsp; ❤️ <span id="vida">3</span></div>
-<canvas id="cv" width="520" height="360"></canvas>
-<div id="ctl"><div><button id="esq">⬅️</button> <button id="dir">➡️</button></div><button id="pulo">⬆️ PULAR</button></div>
-<p style="color:#123;font-weight:700">Ande com as setinhas, pule nas plataformas, pegue as estrelas e chegue na bandeira! 🚩</p></main>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1b2a4a;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  main{max-width:560px;margin:auto;padding:10px}
+  h1{font-size:26px;color:#fff;margin:6px 0;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .hud{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:6px auto;font-size:19px;font-weight:800;color:#fff}
+  .hud .pill{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 14px}
+  #somBtn{background:#f59e0b;border:0;border-radius:999px;padding:6px 14px;font-size:18px;font-weight:800;cursor:pointer}
+  #wrap{position:relative;max-width:520px;margin:auto}
+  canvas{border-radius:16px;width:100%;max-width:520px;display:block;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,20,45,.72);border-radius:16px;color:#fff;padding:20px}
+  #overlay h2{margin:0;font-size:30px}
+  #overlay p{margin:0;font-size:17px;line-height:1.45;font-weight:600}
+  #overlay button{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;border-radius:16px;padding:16px 30px;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(234,88,12,.45)}
+  #ctl{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:12px auto 4px}
+  #ctl .lado{display:flex;gap:12px}
+  #ctl button{background:linear-gradient(180deg,#fbbf24,#f59e0b);border:0;border-radius:20px;width:84px;height:76px;font-size:34px;font-weight:900;color:#7c2d12;cursor:pointer;box-shadow:0 6px 0 #b45309}
+  #ctl button:active{transform:translateY(4px);box-shadow:0 2px 0 #b45309}
+  #pulo{width:130px!important;font-size:22px!important;background:linear-gradient(180deg,#4ade80,#22c55e)!important;color:#052e16!important;box-shadow:0 6px 0 #15803d!important}
+  #pulo:active{box-shadow:0 2px 0 #15803d!important}
+  .dica{color:#dbeafe;font-weight:700;font-size:15px;margin:8px 0 2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🌟 Aventura da Ester</h1>
+  <div class="hud">
+    <span class="pill">🗺️ Fase <span id="fase">1</span>/5</span>
+    <span class="pill">⭐ <span id="est">0</span></span>
+    <span class="pill">❤️ <span id="vida">3</span></span>
+    <button id="somBtn" title="Ligar/desligar som">🔊</button>
+  </div>
+  <div id="wrap">
+    <canvas id="cv" width="520" height="360"></canvas>
+    <div id="overlay">
+      <h2>🌟 Aventura da Ester</h2>
+      <p>Ajude a Ester a atravessar 5 mundos:<br>campo, praia, floresta, neve e castelo!<br>Ande com as setinhas, pule nas plataformas,<br>pegue as estrelas e chegue na bandeira 🚩</p>
+      <button id="startBtn">▶️ Jogar!</button>
+    </div>
+  </div>
+  <div id="ctl">
+    <div class="lado">
+      <button id="esq" aria-label="Esquerda">⬅️</button>
+      <button id="dir" aria-label="Direita">➡️</button>
+    </div>
+    <button id="pulo" aria-label="Pular">⬆️ PULAR</button>
+  </div>
+  <p class="dica">Pule em cima dos bichinhos para espantar eles! 🐢</p>
+</main>
 <script>
-let x=30,y=280,vx=0,vy=0,chao=false,estrelas=0,vidas=3,teclas={},cam=0;
-const plats=[[0,320,700,40],[180,250,120,18],[360,190,120,18],[560,250,120,18],[740,180,140,18],[940,250,160,18],[1150,320,500,40]];
-let stars=[[220,215],[410,155],[610,215],[800,145],[1000,215],[1250,280]].map(s=>({x:s[0],y:s[1],pego:false}));
-let inimigos=[{x:450,dir:1,min:380,max:620},{x:1000,dir:1,min:950,max:1080}];
-function segurar(id,k){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();teclas[k]=true};b.onpointerup=b.onpointerleave=()=>teclas[k]=false}
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=520,H=360;
+
+/* ============ ÁUDIO (WebAudio, sem arquivos) ============ */
+let AC=null,master=null,somLigado=true,musicaTimer=null,notaIdx=0;
+function initAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=somLigado?0.9:0;master.connect(AC.destination);
+  }catch(e){AC=null;}
+}
+function tom(freq,dur,tipo,vol,quando,deslizaPara){
+  if(!AC||!somLigado)return;
+  const t=AC.currentTime+(quando||0);
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=tipo||'sine';o.frequency.setValueAtTime(freq,t);
+  if(deslizaPara)o.frequency.exponentialRampToValueAtTime(deslizaPara,t+dur);
+  g.gain.setValueAtTime(vol||0.18,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02);
+}
+const sfx={
+  pulo(){tom(320,0.22,'square',0.10,0,880);},
+  estrela(){tom(1318,0.12,'sine',0.20);tom(1760,0.28,'sine',0.20,0.09);},
+  moeda(){tom(988,0.10,'square',0.08);tom(1319,0.30,'square',0.08,0.08);},
+  pisar(){tom(520,0.18,'square',0.16,0,140);tom(900,0.12,'sine',0.12,0.05,1400);},
+  machuca(){tom(440,0.35,'sawtooth',0.14,0,110);},
+  fase(){[523,659,784,1047].forEach((f,i)=>tom(f,0.30,'triangle',0.20,i*0.13));},
+  vitoria(){[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tom(f,0.38,'triangle',0.22,i*0.16));},
+  passarinho(){const b=2200+Math.random()*900;tom(b,0.09,'sine',0.05,0,b*1.35);tom(b*1.2,0.09,'sine',0.05,0.13,b*0.9);}
+};
+/* Melodia original alegre em loop (dó maior) + baixo */
+const MELODIA=[523,659,784,659,880,784,659,587,523,659,784,1047,880,784,659,587,
+               523,659,784,659,698,659,587,494,523,587,659,784,659,587,523,0];
+const BAIXO=[131,196,175,196,131,196,147,196,131,196,175,196,147,196,131,196];
+function tocarNota(){
+  if(!AC||!somLigado||estado!=='jogando')return;
+  const f=MELODIA[notaIdx%MELODIA.length];
+  if(f)tom(f,0.20,'triangle',0.11);
+  if(notaIdx%2===0)tom(BAIXO[(notaIdx/2)%BAIXO.length],0.34,'sine',0.13);
+  notaIdx++;
+}
+function iniciarMusica(){if(musicaTimer)clearInterval(musicaTimer);musicaTimer=setInterval(tocarNota,215);}
+document.getElementById('somBtn').addEventListener('click',function(){
+  somLigado=!somLigado;this.textContent=somLigado?'🔊':'🔇';
+  initAudio();if(master)master.gain.value=somLigado?0.9:0;
+});
+/* Sons ambiente: passarinhos de vez em quando */
+setInterval(()=>{if(estado==='jogando'&&Math.random()<0.55)sfx.passarinho();},4200);
+
+/* ============ FASES ============ */
+const TEMAS=[
+ {nome:'Campo Verde',ceu:['#7ec8f7','#dff4ff'],chao:'#8b5a2b',grama:'#3fbf4f',plat:'#a06a35',platTopo:'#3fbf4f',bicho:'#3fae5a',casco:'#2b7a3e',decor:'campo'},
+ {nome:'Praia do Sol',ceu:['#5ec8e6','#e8fbff'],chao:'#e6c87a',grama:'#f7e3a1',plat:'#c99b5f',platTopo:'#f7e3a1',bicho:'#e2693f',casco:'#b34a26',decor:'praia'},
+ {nome:'Floresta Mágica',ceu:['#2e6b4f','#bfe8cf'],chao:'#5b3d22',grama:'#2f9e57',plat:'#6e4a2a',platTopo:'#2f9e57',bicho:'#7a4fd0',casco:'#57339c',decor:'floresta'},
+ {nome:'Neve Fofinha',ceu:['#a8c8ec','#ffffff'],chao:'#dfeefc',grama:'#ffffff',plat:'#b9d4ee',platTopo:'#ffffff',bicho:'#4f8fd0',casco:'#33679c',decor:'neve'},
+ {nome:'Castelo da Ester',ceu:['#3b2a63','#c9a7eb'],chao:'#6b5b8f',grama:'#9d8bc7',plat:'#7d6ba8',platTopo:'#b7a6dd',bicho:'#d04f7a',casco:'#9c3357',decor:'castelo'}
+];
+function rng(seed){let s=seed;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+function gerarFase(n){
+  const r=rng(1234+n*777),comprimento=3000+n*350;
+  const plats=[],estrelas=[],bichos=[];
+  let x=0;
+  plats.push({x:0,y:312,w:620,h:48,chao:true});
+  x=620;
+  while(x<comprimento-520){
+    const vao=68+r()*42;                 // buraco pulável
+    x+=vao;
+    const larg=250+r()*190,topo=312-(r()<0.3?36:0);
+    plats.push({x:x,y:topo,w:larg,h:360-topo,chao:true});
+    // plataforma flutuante sobre o trecho
+    if(r()<0.85){
+      const px=x+30+r()*(larg-150),py=topo-105-r()*45;
+      plats.push({x:px,y:py,w:110,h:18,chao:false});
+      for(let i=0;i<3;i++)estrelas.push({x:px+22+i*34,y:py-26,pego:false});
+    }
+    // arco de estrelas sobre o buraco
+    if(r()<0.7)for(let i=0;i<3;i++)estrelas.push({x:x-vao+12+i*(vao/2),y:238-Math.sin(i/2*Math.PI)*36,pego:false});
+    // bichinho patrulhando o trecho
+    if(larg>280&&r()<0.85)bichos.push({x:x+larg/2,dir:r()<0.5?-1:1,min:x+24,max:x+larg-52,y:topo,vivo:true,achatado:0});
+    if(r()<0.5)estrelas.push({x:x+larg/2,y:topo-34,pego:false});
+    x+=larg;
+  }
+  plats.push({x:comprimento-520,y:312,w:640,h:48,chao:true});
+  for(let i=0;i<4;i++)estrelas.push({x:comprimento-430+i*70,y:272,pego:false});
+  return {plats,estrelas,bichos,bandeiraX:comprimento-190,comprimento};
+}
+
+/* ============ ESTADO DO JOGO ============ */
+let estado='menu',faseAtual=0,fase=null;
+let px=40,py=240,vx=0,vy=0,noChao=false,olhando=1,animT=0,cam=0;
+let estrelasTotal=0,vidas=3,invencivel=0,teclas={};
+const PW=30,PH=52; // largura/altura da Ester
+
+function atualizarHUD(){
+  document.getElementById('fase').textContent=faseAtual+1;
+  document.getElementById('est').textContent=estrelasTotal;
+  document.getElementById('vida').textContent=Math.max(0,vidas);
+}
+function mostrarOverlay(titulo,texto,botao,acao){
+  const ov=document.getElementById('overlay');
+  ov.innerHTML='<h2>'+titulo+'</h2><p>'+texto+'</p><button id="ovBtn">'+botao+'</button>';
+  ov.style.display='flex';
+  document.getElementById('ovBtn').addEventListener('click',()=>{initAudio();ov.style.display='none';acao();});
+}
+function comecarFase(n){
+  faseAtual=n;fase=gerarFase(n);
+  px=40;py=240;vx=0;vy=0;cam=0;invencivel=0;olhando=1;
+  estado='jogando';atualizarHUD();iniciarMusica();
+}
+function novoJogo(){estrelasTotal=0;vidas=3;comecarFase(0);}
+function perderVida(){
+  vidas--;atualizarHUD();sfx.machuca();
+  if(vidas<=0){
+    estado='fim';
+    mostrarOverlay('💪 Não desiste, Ester!','Você pegou '+estrelasTotal+' estrelas.<br>Vamos tentar de novo?','▶️ Jogar de novo',novoJogo);
+  }else{px=40;py=240;vx=0;vy=0;cam=0;invencivel=90;}
+}
+function completarFase(){
+  estado='transicao';sfx.fase();
+  if(faseAtual>=4){
+    estado='fim';setTimeout(()=>sfx.vitoria(),350);
+    mostrarOverlay('🏆 Parabéns, Ester!','Você atravessou os 5 mundos e<br>pegou '+estrelasTotal+' estrelas! 🎉','▶️ Jogar de novo',novoJogo);
+  }else{
+    const prox=TEMAS[faseAtual+1].nome;
+    mostrarOverlay('🎉 Fase completa!','Muito bem, Ester!<br>Próxima fase: <b>'+prox+'</b>','➡️ Continuar',()=>comecarFase(faseAtual+1));
+  }
+}
+
+/* ============ CONTROLES ============ */
+function segurar(id,k){
+  const b=document.getElementById(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();teclas[k]=true;});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>teclas[k]=false));
+}
 segurar('esq','l');segurar('dir','r');
-document.getElementById('pulo').onpointerdown=e=>{e.preventDefault();if(chao){vy=-13;chao=false}};
-function loop(){let c=cv.getContext('2d');
- vx=teclas.l?-3.6:teclas.r?3.6:0;vy+=0.65;x+=vx;y+=vy;chao=false;
- plats.forEach(p=>{if(x+28>p[0]&&x<p[0]+p[2]&&y+40>=p[1]&&y+40<=p[1]+22&&vy>=0){y=p[1]-40;vy=0;chao=true}});
- if(y>420){vidas--;x=30;y=280;vy=0;if(vidas<=0){alert('Fim de jogo! Tente de novo, Ester! 💪');location.reload()}}
- stars.forEach(s=>{if(!s.pego&&Math.abs(x+14-s.x)<34&&Math.abs(y+20-s.y)<40){s.pego=true;estrelas++;document.getElementById('est').textContent=estrelas}});
- inimigos.forEach(i=>{i.x+=i.dir*1.4;if(i.x<i.min||i.x>i.max)i.dir*=-1;
-  if(Math.abs(x-i.x)<30&&Math.abs(y-280)<40){if(vy>2){i.x=-9999;vy=-9}else{vidas--;document.getElementById('vida').textContent=vidas;x=30;y=280;if(vidas<=0){alert('Fim de jogo! Tente de novo, Ester! 💪');location.reload()}}}});
- cam=Math.max(0,Math.min(x-160,1150));
- c.clearRect(0,0,520,360);c.font='34px system-ui';c.fillText('☀️',450,50);c.fillText('☁️',80-cam*0.3,60);c.fillText('☁️',330-cam*0.3,90);
- plats.forEach(p=>{c.fillStyle='#8b5a2b';c.fillRect(p[0]-cam,p[1],p[2],p[3]);c.fillStyle='#22c55e';c.fillRect(p[0]-cam,p[1],p[2],10)});
- c.font='30px system-ui';stars.forEach(s=>{if(!s.pego)c.fillText('⭐',s.x-cam,s.y)});
- inimigos.forEach(i=>c.fillText('🐢',i.x-cam,312));
- c.font='44px system-ui';c.fillText('🚩',1450-cam,320);
- c.fillText('👧',x-cam,y+40);
- if(x>1430){c.fillStyle='rgba(255,255,255,.9)';c.fillRect(60,110,400,120);c.fillStyle='#123';c.font='bold 30px system-ui';c.fillText('🎉 Parabéns, Ester!',110,160);c.font='22px system-ui';c.fillText('Você pegou '+estrelas+' estrelas!',150,200);return}
- requestAnimationFrame(loop)}
-loop();
-</script></body></html>
+function pular(){initAudio();if(estado==='jogando'&&noChao){vy=-13.4;noChao=false;sfx.pulo();}}
+document.getElementById('pulo').addEventListener('pointerdown',e=>{e.preventDefault();pular();});
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')teclas.l=true;
+  if(e.key==='ArrowRight')teclas.r=true;
+  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();if(!e.repeat)pular();}
+});
+addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft')teclas.l=false;
+  if(e.key==='ArrowRight')teclas.r=false;
+});
+document.getElementById('startBtn').addEventListener('click',()=>{
+  initAudio();document.getElementById('overlay').style.display='none';novoJogo();
+});
+
+/* ============ DESENHO DA ESTER (corpo inteiro) ============ */
+function desenharEster(c,sx,sy){
+  const andando=noChao&&Math.abs(vx)>0.3;
+  const passo=andando?Math.sin(animT*0.55):0;
+  const noAr=!noChao;
+  c.save();c.translate(sx+PW/2,sy);c.scale(olhando,1);
+  if(invencivel>0&&Math.floor(invencivel/5)%2===0)c.globalAlpha=0.35;
+  // pernas
+  c.strokeStyle='#f2b98a';c.lineWidth=6;c.lineCap='round';
+  const pe1=noAr?{x:-7,y:PH-8}:{x:passo*11,y:PH-3};
+  const pe2=noAr?{x:9,y:PH-14}:{x:-passo*11,y:PH-3};
+  c.beginPath();c.moveTo(-4,34);c.lineTo(pe1.x,pe1.y);c.stroke();
+  c.beginPath();c.moveTo(4,34);c.lineTo(pe2.x,pe2.y);c.stroke();
+  // sapatinhos
+  c.fillStyle='#e23b3b';
+  c.beginPath();c.ellipse(pe1.x+3,pe1.y+2,7,4,0,0,7);c.fill();
+  c.beginPath();c.ellipse(pe2.x+3,pe2.y+2,7,4,0,0,7);c.fill();
+  // vestido
+  const balanco=andando?passo*2.5:0;
+  c.fillStyle='#ff5f9e';
+  c.beginPath();
+  c.moveTo(-8,14);c.lineTo(8,14);c.lineTo(16+balanco,38);c.lineTo(-16+balanco,38);c.closePath();c.fill();
+  c.fillStyle='#ffd1e3';c.fillRect(-8,14,16,5);            // golinha
+  c.fillStyle='#fff';
+  [[-7,30],[4,26],[0,34]].forEach(p=>{c.beginPath();c.arc(p[0]+balanco*0.6,p[1],2.4,0,7);c.fill();});
+  // braços
+  c.strokeStyle='#f2b98a';c.lineWidth=5.5;
+  const mao1=noAr?{x:-16,y:6}:{x:-13+passo*7,y:30};
+  const mao2=noAr?{x:16,y:2}:{x:13-passo*7,y:30};
+  c.beginPath();c.moveTo(-7,17);c.lineTo(mao1.x,mao1.y);c.stroke();
+  c.beginPath();c.moveTo(7,17);c.lineTo(mao2.x,mao2.y);c.stroke();
+  // cabelo atrás (rabo de cavalo balançando)
+  c.fillStyle='#6b3a1e';
+  c.beginPath();c.ellipse(-13,10+(andando?passo*2:0),6,13,0.35,0,7);c.fill();
+  // cabeça
+  c.fillStyle='#ffd9b3';c.beginPath();c.arc(0,4,12,0,7);c.fill();
+  // cabelo da frente + franja
+  c.fillStyle='#6b3a1e';
+  c.beginPath();c.arc(0,1,12.5,Math.PI*0.95,Math.PI*2.05);c.fill();
+  c.beginPath();c.ellipse(0,-6,12,7,0,Math.PI,0);c.fill();
+  // lacinho
+  c.fillStyle='#ffcf3f';
+  c.beginPath();c.ellipse(9,-11,6,4,-0.5,0,7);c.fill();
+  c.beginPath();c.ellipse(15,-8,6,4,0.6,0,7);c.fill();
+  c.beginPath();c.arc(12,-9,3,0,7);c.fill();
+  // rostinho
+  c.fillStyle='#333';
+  c.beginPath();c.arc(4.5,4,1.8,0,7);c.fill();
+  c.beginPath();c.arc(-3.5,4,1.8,0,7);c.fill();
+  c.strokeStyle='#c2553f';c.lineWidth=1.8;
+  c.beginPath();c.arc(0.5,7.5,4,0.15*Math.PI,0.85*Math.PI);c.stroke();
+  c.fillStyle='rgba(255,130,160,.65)';
+  c.beginPath();c.arc(8,8,3,0,7);c.fill();
+  c.beginPath();c.arc(-7,8,3,0,7);c.fill();
+  c.restore();
+}
+/* Bichinho desenhado (tartaruguinha original) */
+function desenharBicho(c,b,sx,tema){
+  const sy=b.y-30,passo=Math.sin(animT*0.3+b.x*0.05)*3;
+  c.save();c.translate(sx+17,sy+30);c.scale(b.dir,1);
+  if(b.achatado>0)c.scale(1.25,0.35);
+  c.fillStyle='#f2d492'; // pezinhos
+  c.beginPath();c.ellipse(-11+passo,-3,6,4,0,0,7);c.fill();
+  c.beginPath();c.ellipse(11-passo,-3,6,4,0,0,7);c.fill();
+  c.fillStyle=tema.bicho; // corpo/casco
+  c.beginPath();c.ellipse(0,-14,19,15,0,Math.PI,0);c.lineTo(19,-4);c.lineTo(-19,-4);c.closePath();c.fill();
+  c.fillStyle=tema.casco;
+  c.beginPath();c.ellipse(0,-15,12,9,0,Math.PI,0);c.closePath();c.fill();
+  c.fillStyle='rgba(255,255,255,.5)';
+  [[-6,-19],[5,-22],[0,-13]].forEach(p=>{c.beginPath();c.arc(p[0],p[1],3,0,7);c.fill();});
+  c.fillStyle='#ffe3b3'; // cabecinha
+  c.beginPath();c.arc(19,-12,8,0,7);c.fill();
+  c.fillStyle='#333';c.beginPath();c.arc(22,-14,1.8,0,7);c.fill();
+  c.strokeStyle='#a35b2a';c.lineWidth=1.6;
+  c.beginPath();c.arc(21,-9,3.4,0.1*Math.PI,0.7*Math.PI);c.stroke();
+  c.restore();
+}
+function desenharEstrela(c,x,y){
+  const giro=Math.sin(animT*0.12+x*0.02)*0.25,esc=1+Math.sin(animT*0.15+x)*0.08;
+  c.save();c.translate(x,y);c.rotate(giro);c.scale(esc,esc);
+  c.fillStyle='#ffcf3f';c.strokeStyle='#e8a00c';c.lineWidth=2;
+  c.beginPath();
+  for(let i=0;i<10;i++){const r=i%2?6:13,a=-Math.PI/2+i*Math.PI/5;
+    const vx2=Math.cos(a)*r,vy2=Math.sin(a)*r;i?c.lineTo(vx2,vy2):c.moveTo(vx2,vy2);}
+  c.closePath();c.fill();c.stroke();
+  c.fillStyle='#a86e00';c.beginPath();c.arc(-3,-1,1.4,0,7);c.arc(3,-1,1.4,0,7);c.fill();
+  c.restore();
+}
+/* Fundo com parallax por tema */
+let passaros=[{x:80,y:52,v:0.7},{x:330,y:84,v:0.5},{x:480,y:40,v:0.9}];
+function desenharFundo(c,tema){
+  const g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,tema.ceu[0]);g.addColorStop(1,tema.ceu[1]);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  const par=cam*0.35;
+  if(tema.decor==='neve'||tema.decor==='castelo'){
+    c.fillStyle=tema.decor==='neve'?'#fff7cc':'#f5eeda';
+    c.beginPath();c.arc(452,52,26,0,7);c.fill(); // sol / lua
+  }else{
+    c.fillStyle='#ffdf4d';c.beginPath();c.arc(452,52,28,0,7);c.fill();
+    c.strokeStyle='rgba(255,200,40,.7)';c.lineWidth=4;
+    for(let i=0;i<8;i++){const a=i*Math.PI/4+animT*0.004;
+      c.beginPath();c.moveTo(452+Math.cos(a)*36,52+Math.sin(a)*36);
+      c.lineTo(452+Math.cos(a)*46,52+Math.sin(a)*46);c.stroke();}
+  }
+  // nuvens
+  c.fillStyle='rgba(255,255,255,.9)';
+  for(let i=0;i<5;i++){
+    const nx=((i*260-par)%(W+220)+(W+220))%(W+220)-110,ny=36+(i%3)*30;
+    c.beginPath();c.ellipse(nx,ny,38,15,0,0,7);c.ellipse(nx+26,ny+4,28,12,0,0,7);c.fill();
+  }
+  // passarinhos voando
+  c.strokeStyle='rgba(40,60,90,.8)';c.lineWidth=2.4;c.lineCap='round';
+  passaros.forEach(p=>{
+    p.x+=p.v;if(p.x>W+30)p.x=-30;
+    const asa=Math.sin(animT*0.35+p.x)*5;
+    c.beginPath();c.moveTo(p.x-9,p.y-asa);c.quadraticCurveTo(p.x-3,p.y+3,p.x,p.y);
+    c.quadraticCurveTo(p.x+3,p.y+3,p.x+9,p.y-asa);c.stroke();
+  });
+  // elementos do tema (parallax)
+  for(let i=0;i<7;i++){
+    const ex=((i*330-par*1.4)%(W+360)+(W+360))%(W+360)-180;
+    if(tema.decor==='campo'||tema.decor==='floresta'){
+      const alto=tema.decor==='floresta'?150:95;
+      c.fillStyle='#6e4a2a';c.fillRect(ex-7,312-alto+40,14,alto-40);
+      c.fillStyle=tema.decor==='floresta'?'#1e7a45':'#35a852';
+      c.beginPath();c.arc(ex,312-alto+26,44,0,7);c.arc(ex-34,312-alto+52,30,0,7);c.arc(ex+34,312-alto+52,30,0,7);c.fill();
+      if(tema.decor==='campo'){c.fillStyle='#ff8fb3';
+        [[-20,-6],[14,8],[2,-24]].forEach(p=>{c.beginPath();c.arc(ex+p[0],312-alto+26+p[1],4,0,7);c.fill();});}
+    }else if(tema.decor==='praia'){
+      c.fillStyle='rgba(64,180,220,.55)';c.fillRect(0,262,W,50); // mar ao fundo
+      c.strokeStyle='#a97b45';c.lineWidth=9;
+      c.beginPath();c.moveTo(ex,312);c.quadraticCurveTo(ex+12,240,ex+30,196);c.stroke();
+      c.strokeStyle='#2fbf71';c.lineWidth=6;
+      for(let f=0;f<5;f++){const a=-0.4-f*0.55;
+        c.beginPath();c.moveTo(ex+30,196);
+        c.quadraticCurveTo(ex+30+Math.cos(a)*42,196+Math.sin(a)*30-12,ex+30+Math.cos(a)*66,196+Math.sin(a)*34+16);c.stroke();}
+    }else if(tema.decor==='neve'){
+      c.fillStyle='#7a4a26';c.fillRect(ex-6,282,12,30);
+      c.fillStyle='#2e7d5b';
+      [0,1,2].forEach(n=>{c.beginPath();c.moveTo(ex-38+n*8,292-n*34);c.lineTo(ex+38-n*8,292-n*34);c.lineTo(ex,232-n*34);c.closePath();c.fill();});
+      c.fillStyle='#fff';c.beginPath();c.ellipse(ex,208,14,7,0,0,7);c.fill();
+    }else if(tema.decor==='castelo'){
+      c.fillStyle='rgba(70,52,110,.85)';
+      c.fillRect(ex-42,190,84,122);c.fillRect(ex-58,150,30,162);c.fillRect(ex+28,150,30,162);
+      c.fillStyle='rgba(50,36,84,.95)';
+      [-58,28].forEach(dx=>{c.beginPath();c.moveTo(ex+dx-4,150);c.lineTo(ex+dx+15,112);c.lineTo(ex+dx+34,150);c.closePath();c.fill();});
+      c.fillStyle='#ffd76a';
+      [[-46,190],[40,190],[-8,232]].forEach(p=>c.fillRect(ex+p[0],p[1],11,16));
+    }
+  }
+  if(tema.decor==='neve'){ // floquinhos caindo
+    c.fillStyle='rgba(255,255,255,.95)';
+    for(let i=0;i<40;i++){
+      const fx=(i*67+animT*(0.4+(i%3)*0.25))%(W+20)-10;
+      const fy=(i*43+animT*(0.9+(i%4)*0.35))%(H+16)-8;
+      c.beginPath();c.arc(fx,fy,2.4,0,7);c.fill();
+    }
+  }
+}
+
+/* ============ LOOP PRINCIPAL ============ */
+function atualizar(){
+  if(estado!=='jogando')return;
+  const vel=3.9;
+  vx=teclas.l?-vel:teclas.r?vel:0;
+  if(vx<0)olhando=-1;if(vx>0)olhando=1;
+  const yAntes=py;
+  vy+=0.65;if(vy>15)vy=15;
+  px+=vx;py+=vy;
+  if(px<0)px=0;
+  noChao=false;
+  fase.plats.forEach(p=>{
+    if(px+PW>p.x&&px<p.x+p.w){
+      const peAntes=yAntes+PH,peAgora=py+PH;
+      if(vy>=0&&peAntes<=p.y+10&&peAgora>=p.y){py=p.y-PH;vy=0;noChao=true;}
+    }
+  });
+  if(py>H+80){perderVida();return;}
+  if(invencivel>0)invencivel--;
+  // estrelas
+  fase.estrelas.forEach(s=>{
+    if(!s.pego&&Math.abs(px+PW/2-s.x)<32&&Math.abs(py+PH/2-s.y)<42){
+      s.pego=true;estrelasTotal++;atualizarHUD();
+      (estrelasTotal%5===0?sfx.moeda:sfx.estrela)();
+    }
+  });
+  // bichinhos
+  fase.bichos.forEach(b=>{
+    if(!b.vivo){if(b.achatado>0)b.achatado--;return;}
+    b.x+=b.dir*1.25;
+    if(b.x<b.min){b.x=b.min;b.dir=1;}
+    if(b.x>b.max){b.x=b.max;b.dir=-1;}
+    const colide=px+PW-6>b.x&&px+6<b.x+34&&py+PH>b.y-30&&py<b.y-2;
+    if(colide){
+      if(vy>1.5&&py+PH-(b.y-30)<26){
+        b.vivo=false;b.achatado=26;vy=-10.5;sfx.pisar();
+        estrelasTotal++;atualizarHUD();
+      }else if(invencivel<=0){perderVida();}
+    }
+  });
+  if(px>=fase.bandeiraX){completarFase();return;}
+  cam=Math.max(0,Math.min(px-170,fase.comprimento-W+140));
+}
+function desenhar(){
+  const tema=TEMAS[faseAtual];
+  desenharFundo(ctx,tema);
+  if(!fase){requestAnimationFrame(desenhar);return;}
+  // plataformas e chão
+  fase.plats.forEach(p=>{
+    const sx=p.x-cam;if(sx+p.w<-20||sx>W+20)return;
+    ctx.fillStyle=p.chao?tema.chao:tema.plat;
+    ctx.beginPath();ctx.roundRect(sx,p.y,p.w,p.h,8);ctx.fill();
+    ctx.fillStyle=p.chao?tema.grama:tema.platTopo;
+    ctx.beginPath();ctx.roundRect(sx,p.y,p.w,14,7);ctx.fill();
+    if(p.chao){ // florzinhas / brilhinhos no chão
+      ctx.fillStyle=tema.decor==='castelo'?'#ffd76a':'#ff8fb3';
+      for(let fx=sx+26;fx<sx+p.w-10;fx+=86){
+        ctx.beginPath();ctx.arc(fx,p.y+7,3.4,0,7);ctx.fill();
+      }
+    }
+  });
+  // bandeira da chegada
+  const bx=fase.bandeiraX-cam;
+  ctx.fillStyle='#8b5a2b';ctx.fillRect(bx,190,7,122);
+  ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(bx+3.5,186,7,0,7);ctx.fill();
+  const ondula=Math.sin(animT*0.18)*5;
+  ctx.fillStyle='#ff5f9e';
+  ctx.beginPath();ctx.moveTo(bx+7,192);
+  ctx.quadraticCurveTo(bx+34,196+ondula,bx+58,204+ondula);
+  ctx.quadraticCurveTo(bx+34,214+ondula,bx+7,222);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.fillText('★',bx+22,213+ondula*0.6);
+  // estrelas e bichinhos
+  fase.estrelas.forEach(s=>{if(!s.pego){const sx=s.x-cam;if(sx>-30&&sx<W+30)desenharEstrela(ctx,sx,s.y);}});
+  fase.bichos.forEach(b=>{
+    if(b.vivo||b.achatado>0){const sx=b.x-cam;if(sx>-60&&sx<W+60)desenharBicho(ctx,b,sx,tema);}
+  });
+  desenharEster(ctx,px-cam,py);
+  // nome da fase no comecinho
+  if(px<420&&estado==='jogando'){
+    ctx.fillStyle='rgba(10,20,45,.55)';
+    ctx.beginPath();ctx.roundRect(96,14,328,40,14);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 21px system-ui';ctx.textAlign='center';
+    ctx.fillText('Fase '+(faseAtual+1)+' — '+tema.nome,W/2,41);ctx.textAlign='left';
+  }
+}
+function loop(){animT++;atualizar();desenhar();requestAnimationFrame(loop);}
+/* Tela inicial: mostra a fase 1 atrás do menu */
+fase=gerarFase(0);atualizarHUD();loop();
+</script>
+</body>
+</html>
