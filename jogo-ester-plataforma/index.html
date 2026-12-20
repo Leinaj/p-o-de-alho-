@@ -1653,6 +1653,10 @@ function atualizar(){
      if(p.tipo==='cai'&&p.estado===0){p.estado=1;p.timer=Math.max(34,58-faseAtual);}}
    else if(vy<0&&!p.chao&&peY-70<topo+22&&peY-70>topo-8){vy=1;}
   }});
+ // caixinhas ? com fisica: da para FICAR EM CIMA (bater por baixo continua funcionando)
+ fase.caixas.forEach(ca=>{const topo=chaoY+ca.y-24;
+  if(px+18>ca.x-24&&px-18<ca.x+24){const peY=chaoY+py;
+   if(vy>=0&&peAntes<=topo+8&&peY>=topo-4&&peY<=topo+30){py=ca.y-24;vy=0;noChao=true;pulos=0;plataformaAtual=null;}}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
  atualizarTrancas(chaoY);
  if(noChao&&Math.abs(vx)>0.4&&animT%7===0)particulas.push({x:px-olhando*12,y:chaoY+py-2,vx:-olhando*(0.8+Math.random()),vy:-0.5-Math.random()*0.7,t:20,cor:'rgba(255,248,230,.75)',rr:2.6+Math.random()*2});
