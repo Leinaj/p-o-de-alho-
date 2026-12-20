@@ -488,7 +488,7 @@ function gerarFase(n){
   // laser e precisao, destravando conforme as fases avancam.
   if(n>=1&&seg%3===0&&seg%10!==6){ // desafio a cada 3 trechos (nunca no trecho do cano do subterraneo)
    const pool=['escada'];
-   if(n>=2)pool.push('movel','movelV');
+   if(n>=2)pool.push('movelV'); // sem plataforma azul movel (tirada a pedido dele)
    if(n>=3)pool.push('espinhos');
    if(n>=5)pool.push('cai');
    if(n>=7)pool.push('serra');
@@ -531,7 +531,7 @@ function gerarFase(n){
    ultimoBonusNuvem=seg;
    const bx2=x+larg*(0.30+r()*0.14);
    // acesso em rodizio embaralhado: nunca repete o mesmo na mesma fase
-   if(!ordemAcessosNuvem){ordemAcessosNuvem=['escadinha','zigzag','movel','elevador','cai','precisao','ponte'];
+   if(!ordemAcessosNuvem){ordemAcessosNuvem=['escadinha','zigzag','elevador','cai','precisao','ponte']; // sem acesso de plataforma azul
     for(let i=ordemAcessosNuvem.length-1;i>0;i--){const j=Math.floor(r()*(i+1));
      const tmp=ordemAcessosNuvem[i];ordemAcessosNuvem[i]=ordemAcessosNuvem[j];ordemAcessosNuvem[j]=tmp;}
     ordemNovidadesNuvem=[0,1,2,3,4,5];
@@ -552,9 +552,9 @@ function gerarFase(n){
     [[bx2-220,-96,122],[bx2-128,-154,122],[bx2-36,-212,122]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'bloco'));
    }else if(acesso==='zigzag'){ // escadinha limpa: 3 degraus centrados subindo para a nuvem (sem o vai-e-volta baguncado)
     addAcesso(bx2-236,-96,122);addAcesso(bx2-136,-154,122);addAcesso(bx2-36,-212,122);
-   }else if(acesso==='movel'){
+   }else if(acesso==='movel'){ // nao sorteado mais: vira escadinha de blocos
     addAcesso(bx2-248,-96,122,'bloco');
-    addAcesso(bx2-158,-154,142,'movel',{amp:52+r()*18,vel:0.014+dif*0.008,fase:r()*6.28});
+    addAcesso(bx2-148,-154,122,'bloco');
     addAcesso(bx2-38,-212,122,'bloco');
    }else if(acesso==='elevador'){
     addAcesso(bx2-248,-96,122,'bloco');
@@ -692,7 +692,7 @@ function gerarFase(n){
     if(n>=6)bichoSub('chao',662,248,626,700);
    }else if(layoutSub===2){ // plataforma movel sobre espinhos
     platSub(95,198,140,'bloco');
-    platSub(300,176,150,'movel',{amp:55,vel:0.014+dif*0.01,fase:r()*6.28});
+    platSub(300,176,150,'bloco'); // plataforma fixa sobre os espinhos (azul movel saiu)
     platSub(535,198,140,'bloco');
     desafios.push({tipo:'espinhos',x:ex+405+(variacaoSub?((variacaoSub*37)%49)-24:0),y:248,w:130,fase:r()*6.28,subsolo:true});
     estrelasChaoSub([262,692]);premioSub(605,152);
@@ -1021,7 +1021,7 @@ function htmlRanking(destaqueId,limite){
   '<li'+(item.id===destaqueId?' class="destaque"':'')+'>'+(medalhas[i]?medalhas[i]+' ':'')+
   escaparHTML(item.nome||'Ester')+' — <b>'+item.pontos+' pontos</b></li>').join('')+'</ol></div>';}
 function mostrarFimJogo(titulo,textoBase){
- estado='menu';raioTempo=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
+ estado='menu';raioTempo=0;raioReserva=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('aventura-ester-nome')||'';}catch(e){}
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+textoBase+'</p>'+
@@ -1051,7 +1051,7 @@ function mostrarFimJogo(titulo,textoBase){
  salvar.addEventListener('click',gravar);
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
 let poderForte=0,puloAlto=0,invPoder=0,ima=0,escudo=0,asas=0,velPoder=0,tempoPoder=0; // poderes comuns: todos com tempo proprio, um por vez
-let bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0; // raio SOMA com o poder comum e nao tem limite de tempo (ate perder vida)
+let bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,raioReserva=0; // raio soma, sem limite de tempo, atravessa de fase e acumula ate 2 (ativo + reserva)
 let plataformaAtual=null;
 let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
@@ -1151,7 +1151,7 @@ function atualizarHUD(){
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
- if(raioTempo>0)p.push('⚡ Raio'); // sem tempo: ate perder uma vida
+ if(raioTempo>0)p.push('⚡ Raio'+(raioReserva>0?' +1 reserva':'')); // sem tempo; reserva cai nela ao perder vida
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
  atualizarBotaoPoder();
 }
@@ -1161,7 +1161,7 @@ function mostrarOverlay(titulo,texto,botao,acao){
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
 }
 function mostrarInicio(msg){
- estado='menu';raioTempo=0;atualizarBotaoPoder();
+ estado='menu';raioTempo=0;raioReserva=0;atualizarBotaoPoder();
  $('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';ov.classList.add('semCard');
  // Abertura em tela cheia (vertical): so desenho, titulo e botao de iniciar.
@@ -1233,7 +1233,7 @@ function mostrarInicio(msg){
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
-function comecarFase(n){limparPoderes(); // passou de fase: TODOS os poderes desativam, nada vai ativo para a proxima
+function comecarFase(n){limparPoderComum(); // passou de fase: comuns desativam; SO o raio (e a reserva) continua para a proxima
  faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;camY=camYF=0;teleporteCD=0;animCano=null;
  particulas=[];avisos=[];
  invencivel=90;initTrancas();camF=0;dashT=dashCD=giroT=giroCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();if(AC)iniciarMusica();}
@@ -1252,11 +1252,11 @@ function limparPoderComum(){ // poderes comuns: so UM ativo por vez
  poderForte=puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
  bolha=capa=triplo=lua=escudo=0;}
 function limparPoderes(){ // limpa tudo, inclusive os que somam (jogo novo e troca de fase)
- limparPoderComum();raioTempo=raioCD=0;atualizarBotaoPoder();}
+ limparPoderComum();raioTempo=raioCD=raioReserva=0;atualizarBotaoPoder();}
 function ativarPoderGuardado(){ // botao USAR RAIO: varias vezes, sem limite de tempo (ate perder vida)
  if(estado!=='jogando'||raioTempo<=0||raioCD>0)return;
  raioCD=42;atualizarBotaoPoder();
- sfx.raio();aviso('⚡ Raio','#ffe66d');
+ sfx.raio(); // sem nome na tela ao usar: 'Raio' so aparece ao pegar o poder
  // NAO e teleguiado: o raio sai reto para a FRENTE, na direcao que ela
  // esta olhando, e so acerta o primeiro inimigo que estiver de frente
  // com ela (mesma altura, na linha do raio). Atras ou fora da linha, nao pega.
@@ -1288,7 +1288,7 @@ function aplicarPremio(tipo){
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
- if(tipo==='raio'){raioTempo=1;raioCD=0;aviso('⚡ Raio','#ffe66d');} // raio sem limite de tempo: botao USAR varias vezes, somando, ate perder uma vida
+ if(tipo==='raio'){if(raioTempo<=0)raioTempo=1;else if(raioReserva<1)raioReserva=1;raioCD=0;aviso('⚡ Raio','#ffe66d');} // acumulativo ate 2: ativo + reserva; nome so ao pegar
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-60,'#ff8fab',30);atualizarHUD();}
 function baterCaixa(ca){ // cabecada no bloquinho ?
@@ -1302,14 +1302,17 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-62,'#b8f1ff',30);explodir(px,py-62,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo>0){escudo=0;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte>0){poderForte=0;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
- vidas--;raioTempo=raioCD=0;atualizarBotaoPoder(); // perdeu uma vida: perde o raio
+ vidas--;raioCD=0;
+ if(raioReserva>0){raioReserva=0;raioTempo=1;explodir(px,py-70,'#ffe66d',26);} // reserva cai nela: volta de vestido vermelho com raio (tipo flor do Mario)
+ else raioTempo=0;
+ atualizarBotaoPoder();
  sfx.machucar();explodir(px,py-60,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){sfx.gameOver();mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
   if(sb){px=sb.x+175;py=248;vy=0;vx=0;noChao=true;plataformaAtual=null;olhando=1;teleporteCD=Math.max(teleporteCD,60);} // perdeu vida no subterraneo: renasce DENTRO do tunel, perto da entrada
   else{px=Math.max(60,cam+80);py=-120;vy=0;}
   invencivel=130;}}
-function completarFase(){limparPoderes();sfx.fase(); // poder nao atravessa de fase: desativa ja ao completar
+function completarFase(){limparPoderComum();sfx.fase(); // comuns nao atravessam de fase; so o raio continua
  explodir(px,py-80,'#ffd93b',46);explodir(px+40,py-110,'#ff8fab',36);
  if(faseAtual>=19){sfx.vitoria();
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
