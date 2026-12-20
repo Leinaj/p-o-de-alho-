@@ -11,7 +11,17 @@ canvas{display:block;width:100vw;height:100dvh}
 #pill{background:rgba(20,10,40,.45);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 14px;font-size:clamp(12px,2vw,17px)}
 #menuBtn{position:absolute;top:46px;left:12px;z-index:16;background:rgba(20,10,40,.28);color:rgba(255,255,255,.92);border:1.5px solid rgba(255,255,255,.38);border-radius:14px;width:54px;height:50px;font-size:27px;font-weight:900;line-height:1;opacity:.82;text-shadow:0 1px 5px rgba(0,0,0,.55)}
 #menuBox{position:absolute;top:104px;left:12px;z-index:16;display:none;background:rgba(255,255,255,.97);border:3px solid #f9a8d4;border-radius:18px;padding:10px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
-#menuBox button{display:block;width:100%;border:0;border-radius:13px;padding:14px 22px;font-size:19px;font-weight:900;background:#dc2626;color:#fff}
+#menuBox button{display:block;width:100%;border:0;border-radius:13px;padding:14px 22px;font-size:19px;font-weight:900;background:#dc2626;color:#fff;margin-top:8px;white-space:nowrap}
+#menuBox button:first-child{margin-top:0}
+#menuBox #salvarOpt{background:linear-gradient(135deg,#16a34a,#059669)}
+#menuBox #menuInicialOpt{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.menuInicioBtns{position:absolute;z-index:3;left:50%;bottom:5%;transform:translateX(-50%);display:flex;flex-direction:column;gap:12px;align-items:center;width:min(92vw,470px)}
+.menuInicioBtns button{width:100%;cursor:pointer;border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:18px 30px;font-size:clamp(22px,5.4vw,31px);font-weight:900;color:#fff;background:linear-gradient(135deg,#f59e0b,#db2777 60%,#7c3aed);box-shadow:0 14px 34px rgba(20,5,50,.5),inset 0 2px 0 rgba(255,255,255,.55);white-space:nowrap}
+.menuInicioBtns button.principal{animation:pulsaBtn 1.5s ease-in-out infinite}
+.menuInicioBtns button.secundario{background:linear-gradient(135deg,#059669,#2563eb);font-size:clamp(19px,4.6vw,25px);padding:14px 26px}
+.card button.saveOpt{display:block;width:100%;margin:12px 0 0;padding:15px 18px;font-size:19px;line-height:1.35;text-align:left;background:linear-gradient(135deg,#7c3aed,#2563eb)}
+.card button.saveOpt small{font-weight:700;opacity:.92}
+.card button.voltarOpt{background:linear-gradient(135deg,#64748b,#475569);font-size:20px;padding:13px 30px}
 #somBtn{position:absolute;top:44px;right:12px;z-index:6;background:rgba(20,10,40,.24);color:rgba(255,255,255,.92);border:1.5px solid rgba(255,255,255,.34);border-radius:999px;width:46px;height:46px;font-size:22px;opacity:.82;text-shadow:0 1px 5px rgba(0,0,0,.55)}
 .ctl{position:absolute;bottom:14px;z-index:6;display:flex;gap:12px}
 #ctlL{left:14px}#ctlR{right:14px}
@@ -85,7 +95,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <div id="wrap">
 <canvas id="cv"></canvas>
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
-<button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
+<button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="salvarOpt">💾 Salvar jogo</button><button id="menuInicialOpt">🏠 Menu inicial</button><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
 <div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
 <div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR RAIO</button>
 <div id="overlay"></div>
@@ -385,7 +395,17 @@ function agendarMusica(){if(!AC)return;if(proxNota<AC.currentTime+0.03)proxNota=
 function iniciarMusica(){notaIdx=0;proxNota=AC.currentTime+0.08;clearInterval(musTimer);musTimer=setInterval(agendarMusica,90);}
 document.getElementById('menuBtn').addEventListener('click',()=>{const mb=document.getElementById('menuBox');
  mb.style.display=mb.style.display==='block'?'none':'block';});
-document.getElementById('sairOpt').addEventListener('click',async()=>{document.getElementById('menuBox').style.display='none';teclas={};estado='menu';
+document.getElementById('salvarOpt').addEventListener('click',()=>{document.getElementById('menuBox').style.display='none';
+ if(estado==='jogando'&&salvarJogo('manual')){aviso('💾 Jogo salvo! Fase '+(faseAtual+1),'#7bf1a8');if(typeof sfx!=='undefined'&&sfx.poder)sfx.poder();}});
+document.getElementById('menuInicialOpt').addEventListener('click',async()=>{document.getElementById('menuBox').style.display='none';
+ if(estado==='jogando')salvarJogo('auto'); // voltar ao menu nao perde o progresso: fica no recarregar
+ teclas={};estado='menu';
+ try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+ try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
+ mostrarInicio();});
+document.getElementById('sairOpt').addEventListener('click',async()=>{document.getElementById('menuBox').style.display='none';
+ if(estado==='jogando')salvarJogo('auto'); // parar o jogo tambem deixa salvo para recarregar
+ teclas={};estado='menu';
  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
  try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
  mostrarInicio('Você saiu do jogo. Quando quiser, é só iniciar de novo! 😊');});
@@ -1020,6 +1040,80 @@ function htmlRanking(destaqueId,limite){
  return '<div class="ranking"><h2>🏅 Ranking</h2><ol>'+lista.map((item,i)=>
   '<li'+(item.id===destaqueId?' class="destaque"':'')+'>'+(medalhas[i]?medalhas[i]+' ':'')+
   escaparHTML(item.nome||'Ester')+' — <b>'+item.pontos+' pontos</b></li>').join('')+'</ol></div>';}
+/* ============ SAVE (manual + automatico) ============
+   Manual: botao Salvar jogo no menu, salva onde ela esta (ex.: fase 2
+   na metade). Automatico: a cada fase passada (comeco da proxima),
+   ao voltar ao menu inicial/sair e ao fechar/esconder a pagina.
+   A fase e gerada com semente fixa, entao guardar os indices do que ja
+   foi pego/derrotado/usado reconstroi o mesmo ponto do jogo. */
+const CHAVE_SAVE_AUTO='aventura-ester-save-auto',CHAVE_SAVE_MANUAL='aventura-ester-save-manual';
+function montarSave(tipo,extra){
+ const base={v:1,tipo:tipo,quando:Date.now(),fase:faseAtual,px:Math.round(px),py:Math.round(py),
+  olhando:olhando,vidas:vidas,estrelas:estrelasTotal,pontos:pontos,
+  raio:raioTempo>0?1:0,raioReserva:raioReserva>0?1:0,
+  estrelasPegos:[],bichosMortos:[],caixasAlteradas:[],platsQuebradas:[],itensRestantes:[]};
+ if(fase&&!extra){
+  fase.estrelas.forEach((e,i)=>{if(e.pego)base.estrelasPegos.push(i);});
+  fase.bichos.forEach((b,i)=>{if(b.morto)base.bichosMortos.push(i);});
+  fase.caixas.forEach((ca,i)=>{if(ca.usada||(ca.premio==='estrelas'&&ca.restantes<10))
+   base.caixasAlteradas.push([i,ca.usada?1:0,ca.restantes]);});
+  fase.plats.forEach((pl,i)=>{if(pl.quebrado||pl.ativa===false)base.platsQuebradas.push(i);});
+  base.itensRestantes=fase.itens.map(it=>[Math.round(it.x),Math.round(it.y),it.tipo,it.t<-1000?1:0]);
+ }
+ return Object.assign(base,extra||{});}
+function salvarJogo(tipo,extra){
+ if(!extra&&estado!=='jogando')return false;
+ try{localStorage.setItem(tipo==='manual'?CHAVE_SAVE_MANUAL:CHAVE_SAVE_AUTO,
+  JSON.stringify(montarSave(tipo,extra)));return true;}catch(e){return false;}}
+function lerSave(chave){
+ try{const sv=JSON.parse(localStorage.getItem(chave)||'null');
+  if(!sv||typeof sv.fase!=='number'||sv.fase<0||sv.fase>19||typeof sv.px!=='number')return null;
+  return sv;}catch(e){return null;}}
+function lerSaves(){ // lista para escolher no Recarregar jogo
+ const lista=[];const auto=lerSave(CHAVE_SAVE_AUTO),manual=lerSave(CHAVE_SAVE_MANUAL);
+ if(auto)lista.push(auto);if(manual)lista.push(manual);return lista;}
+function carregarSave(sv){
+ if(!sv)return;
+ estrelasTotal=sv.estrelas||0;vidas=Math.max(1,sv.vidas||3);pontos=sv.pontos||0;
+ recordeBatido=false;flutuantes=[];limparPoderes();
+ comecarFase(sv.fase);
+ px=Math.max(40,Math.min(sv.px,fase.comprimento-90));py=typeof sv.py==='number'?sv.py:-60;
+ olhando=sv.olhando<0?-1:1;vx=vy=0;noChao=false;plataformaAtual=null;
+ raioTempo=sv.raio?1:0;raioReserva=sv.raioReserva?1:0;raioCD=0;
+ (sv.estrelasPegos||[]).forEach(i=>{if(fase.estrelas[i])fase.estrelas[i].pego=true;});
+ (sv.bichosMortos||[]).forEach(i=>{const b=fase.bichos[i];if(b){b.morto=true;b.morteT=0;b.esmagado=0;}});
+ (sv.caixasAlteradas||[]).forEach(a=>{const ca=fase.caixas[a[0]];
+  if(ca){ca.usada=!!a[1];ca.restantes=a[2];}});
+ (sv.platsQuebradas||[]).forEach(i=>{const pl=fase.plats[i];if(pl){pl.quebrado=true;pl.ativa=false;}});
+ if(Array.isArray(sv.itensRestantes))
+  fase.itens=sv.itensRestantes.map(a=>({x:a[0],y:a[1],tipo:a[2],vy:0,vx:0,t:a[3]?-99999:0}));
+ camF=cam=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
+ camYF=camY=py>20?-280:0;invencivel=130;initTrancas();
+ atualizarHUD();aviso('💾 Jogo recarregado! Fase '+(faseAtual+1),'#7bf1a8');}
+function textoSave(sv){
+ const quando=sv.quando?new Date(sv.quando).toLocaleString('pt-BR',
+  {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+ return (sv.tipo==='manual'?'💾 Salvo por você':'🤖 Salvamento automático')+
+  ' — Fase '+(sv.fase+1)+' ('+TEMAS[sv.fase].nome+')<br><small>🏆 '+(sv.pontos||0)+
+  ' pontos &nbsp; ⭐ '+(sv.estrelas||0)+' &nbsp; ❤️ '+(sv.vidas||0)+
+  (sv.raio?' &nbsp; ⚡ Raio'+(sv.raioReserva?' + reserva':''):'')+
+  (quando?' &nbsp;·&nbsp; '+quando:'')+'</small>';}
+function mostrarRecarregar(){
+ const saves=lerSaves();if(!saves.length){mostrarInicio();return;}
+ estado='menu';$('menuBtn').style.display='none';$('menuBox').style.display='none';
+ const ov=$('overlay');ov.style.display='flex';ov.classList.remove('semCard');
+ ov.innerHTML='<div class="card"><h1>💾 Recarregar jogo</h1>'+
+  '<p>Escolha onde você salvou para continuar de onde parou:</p>'+
+  saves.map((sv,i)=>'<button class="saveOpt" data-save="'+i+'">'+textoSave(sv)+'</button>').join('')+
+  '<button id="voltarInicio" class="voltarOpt">⬅️ Voltar</button></div>';
+ ov.querySelectorAll('.saveOpt').forEach(btn=>btn.addEventListener('click',()=>{
+  const sv=saves[parseInt(btn.dataset.save,10)];
+  initAudio();telaCheia();ov.style.display='none';carregarSave(sv);}));
+ $('voltarInicio').addEventListener('click',()=>mostrarInicio());}
+// fechar/esconder a pagina no meio do jogo tambem salva automatico
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&estado==='jogando')salvarJogo('auto');});
+addEventListener('pagehide',()=>{if(estado==='jogando')salvarJogo('auto');});
 function mostrarFimJogo(titulo,textoBase){
  estado='menu';raioTempo=0;raioReserva=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';
@@ -1227,9 +1321,14 @@ function mostrarInicio(msg){
  +'<g fill="#fff3b0"><text class="estrelaInicio" x="128" y="560" font-size="26">✦</text><text class="estrelaInicio" style="animation-delay:.7s" x="392" y="620" font-size="22">✦</text><text class="estrelaInicio" style="animation-delay:1.2s" x="300" y="470" font-size="20">✦</text></g>'
  +'</svg>'
  +'<h1 class="tituloInicio">Aventura<br>da Ester</h1>'
- +'<button id="ovBtn" class="btnInicio">▶️ Iniciar o jogo</button>'
+ +(lerSaves().length
+   ?'<div class="menuInicioBtns"><button id="ovBtn" class="principal">▶️ Novo jogo</button>'
+    +'<button id="recarregarBtn" class="secundario">💾 Recarregar jogo</button></div>'
+   :'<div class="menuInicioBtns"><button id="ovBtn" class="principal">▶️ Iniciar o jogo</button></div>')
  +'</div>';
- $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';ov.classList.remove('semCard');novoJogo();});}
+ $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';ov.classList.remove('semCard');novoJogo();});
+ const btnRec=$('recarregarBtn');
+ if(btnRec)btnRec.addEventListener('click',()=>{initAudio();mostrarRecarregar();});}
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
@@ -1314,7 +1413,10 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
   invencivel=130;}}
 function completarFase(){limparPoderComum();sfx.fase(); // comuns nao atravessam de fase; so o raio continua
  explodir(px,py-80,'#ffd93b',46);explodir(px+40,py-110,'#ff8fab',36);
- if(faseAtual>=19){sfx.vitoria();
+ if(faseAtual<19)salvarJogo('auto',{fase:faseAtual+1,px:60,py:-60,olhando:1,
+  estrelasPegos:[],bichosMortos:[],caixasAlteradas:[],platsQuebradas:[],itensRestantes:null});
+ // salvamento automatico a cada fase passada: recarregar comeca na proxima fase
+ if(faseAtual>=19){try{localStorage.removeItem(CHAVE_SAVE_AUTO);}catch(e){}sfx.vitoria();
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
  else mostrarOverlay('🎉 Fase '+(faseAtual+1)+' completa!','Muito bem! 🏆 Pontos até agora: <b>'+pontos+'</b><br>Agora vem a fase '+(faseAtual+2)+': '+TEMAS[faseAtual+1].nome,'Continuar ➡️',()=>comecarFase(faseAtual+1));}
 /* ============ CONTROLES ============ */
