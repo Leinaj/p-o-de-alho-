@@ -491,8 +491,8 @@ function gerarFase(n){
   // DESAFIOS como antes (sem as mecanicas novas de progressao):
   // plataforma movel, espinhos, bloco que cai, serra, lava/agua, cano,
   // laser e precisao, destravando conforme as fases avancam.
-  if(n>=1&&seg%3===0){ // desafio a cada 3 trechos: menos plataformas empilhadas
-   const pool=['escada','tijolos'];
+  if(n>=1&&seg%3===0&&seg%4!==2){ // desafio a cada 3 trechos (nunca no trecho do cano do subterraneo)
+   const pool=['escada'];
    if(n>=2)pool.push('movel','movelV');
    if(n>=3)pool.push('espinhos');
    if(n>=5)pool.push('cai');
@@ -522,9 +522,6 @@ function gerarFase(n){
    }else if(td==='escada'){
     for(let i=0;i<4;i++){addPlat(dx-128+i*64,-46-i*46,64,'bloco');
      estrelas.push({x:dx-96+i*64,y:-84-i*46,pego:false,fase:r()*6});}
-   }else if(td==='tijolos'){
-    for(let i=0;i<4;i++)addPlat(dx-150+i*82,-122,72,'tijolo');
-    estrelasPlat(dx-150,-122,318,5);
    }else if(td==='movelV'){
     addPlat(dx-70-largMec/2,-128,140+largMec,'movelV',{ampY:(62+dif*36)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
     estrelasPlat(dx-70,-176,140,4);
@@ -539,11 +536,11 @@ function gerarFase(n){
   // BONUS NAS NUVENS: nao aparece sempre nem do mesmo jeito. Quando surge,
   // o acesso e sorteado (escadinha, movel, elevador, blocos, precisao etc.)
   // e as nuvens mudam de quantidade, tamanho, altura e posicao do premio.
-  if(seg>=3&&seg-ultimoBonusNuvem>=7&&r()<0.16){
+  if(seg>=3&&seg%4!==2&&seg-ultimoBonusNuvem>=7&&r()<0.16){ // nuvem nunca no trecho do cano
    ultimoBonusNuvem=seg;
    const bx2=x+larg*(0.30+r()*0.14);
    // acesso em rodizio embaralhado: nunca repete o mesmo na mesma fase
-   if(!ordemAcessosNuvem){ordemAcessosNuvem=['escadinha','zigzag','movel','elevador','cai','precisao','tijolos','ponte'];
+   if(!ordemAcessosNuvem){ordemAcessosNuvem=['escadinha','zigzag','movel','elevador','cai','precisao','ponte'];
     for(let i=ordemAcessosNuvem.length-1;i>0;i--){const j=Math.floor(r()*(i+1));
      const tmp=ordemAcessosNuvem[i];ordemAcessosNuvem[i]=ordemAcessosNuvem[j];ordemAcessosNuvem[j]=tmp;}
     ordemNovidadesNuvem=[0,1,2,3,4,5];
@@ -577,8 +574,6 @@ function gerarFase(n){
     addAcesso(bx2-248,-58,122,'bloco');
     addAcesso(bx2-158,-122,98,'precisao',{amp:38+r()*16,vel:0.016+dif*0.009,fase:r()*6.28});
     addAcesso(bx2-58,-186,98,'precisao',{amp:32+r()*14,vel:0.018+dif*0.009,fase:r()*6.28});
-   }else if(acesso==='tijolos'){
-    [[bx2-258,-62,154],[bx2-182,-124,154],[bx2-106,-186,154]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'tijolo'));
    }else{ // ponte suspensa em dois trechos largos
     addAcesso(bx2-272,-82,232);addAcesso(bx2-88,-154,176);
    }
@@ -652,7 +647,7 @@ function gerarFase(n){
    plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',canoBonus:true,baseX:ex-38,baseY:-96,dx:0,dy:0});
    desafios.push({tipo:'canoBonus',x:ex,y:0,w:76,fase:r()*6.28,saidaX:ex+760,layout:layoutSub});
    subsolos.push({x:ex-120,w:1020,layout:layoutSub}); // paredes de pedra nas duas pontas fecham o tunel
-   plats.push({x:ex-120,y:248,w:1020,chao:false,tipo:'subsolo',baseX:ex-120,baseY:248,dx:0,dy:0});
+   plats.push({x:ex-180,y:248,w:1140,chao:false,tipo:'subsolo',baseX:ex-180,baseY:248,dx:0,dy:0}); // piso do tunel inteiro, com margem sob as paredes
    const platSub=(relX,py2,w,tipo,extra)=>{
     const dxVar=variacaoSub?((variacaoSub*53+relX*7)%61)-30:0;
     const dyVar=variacaoSub?(((variacaoSub*29+relX)%3)-1)*12:0;
@@ -741,7 +736,7 @@ function gerarFase(n){
   // inimigos: TIPO NOVO A CADA FASE; os mais fracos vao saindo de cena,
   // entao a mistura muda de verdade e o desafio sobe ate a ultima fase.
   let qtd=2+(larg>500?1:0)+(n>=3?1:0)+(n>=5?1:0)+(n>=9?1:0)+(n>=12&&larg>600?1:0)+(n>=16?1:0); // bem mais bichinhos conforme avanca
-  if(respiro)qtd=0;else if(n===0)qtd=seg<=2?Math.min(qtd,1):1; // FASE 1 LEVE: no maximo 1 bichinho por trecho
+  if(respiro)qtd=0;else if(n===0)qtd=seg<=1?1:2; // FASE 1 LEVE, mas com bichinhos: 1 no comeco, 2 por trecho depois (lentos)
   else if(seg===1)qtd=Math.min(qtd,1);else if(etapa===2&&n>=8)qtd++; // respiro calmo, comeco leve, fim sob pressao; da 2a fase em diante aperta
   const desbloqueados=[];
   DESBLOQUEIO_BICHOS.forEach((lista,i)=>{if(i<=n)desbloqueados.push(...lista);});
@@ -755,7 +750,7 @@ function gerarFase(n){
   const estreia=DESBLOQUEIO_BICHOS[n][DESBLOQUEIO_BICHOS[n].length-1]; // o tipo novo desta fase
   for(let bi=0;bi<qtd;bi++){
    const bx=x+170+bi*(larg-330)/Math.max(1,qtd-0.001)+(r()*56-28);
-   if(bx-ultimoBicho<275-dif*125)continue; // espacados, mas bem mais juntinhos no fim
+   if(bx-ultimoBicho<(n===0?185:275-dif*125))continue; // espacados, mas bem mais juntinhos no fim (fase 1: cabem os 2 por trecho)
    // a estreia da fase aparece de verdade (1o bicho de varios trechos), o resto e sorteado do elenco atual
    let tipo=(n>0&&bi===0&&seg%4===1)?estreia:sortearTipo();
    const tetoPorTipo=Math.max(7,Math.ceil(comprimento/650*0.34)); // nenhum tipo domina a fase
@@ -782,7 +777,7 @@ function gerarFase(n){
    outono:['cobra','coruja'],gelo:['pinguim','bonecoNeve'],pirata:['aveMergulho','falcao'],doces:['lesma','vagaLume'],nuvens:['aveMergulho','cometa','falcao'],
    espaco:['alien','cometa','meteoro'],estrelas:['alien','cometa','meteoro'],caverna:['alien','meteoro','coruja'],castelo:['cometa','alien','coruja']
   }[TEMAS[n].decor];
-  if(bichosAmbiente&&seg%4===3&&!respiro){
+  if(bichosAmbiente&&(n===0?seg%3===2:seg%4===3)&&!respiro){ // fase 1: lesminha de ambiente aparece mais
    const tipo=n===0?'lesma':bichosAmbiente[Math.floor(r()*bichosAmbiente.length)]; // fase 1: so lesminha lenta de ambiente
    const bx=x+larg*0.72;
    const dados={
@@ -800,6 +795,9 @@ function gerarFase(n){
   x+=larg;
  }
  plats.push({x:x,y:0,w:comprimento-x+500,chao:true});
+ // CHAO FECHADO sobre o subterraneo: o buraco na superficie que dava
+ // no tunel (sem fisica) nao existe mais; entrada so pelo cano.
+ subsolos.forEach(sb=>plats.push({x:sb.x,y:0,w:sb.w,chao:true}));
  if(n%5===4){
   const variante=n===19?'final':(n===4?'rei':(n===9?'roboChefe':'gelo'));
   const hpChefe=n===19?17:(8+Math.floor(n/5)*2);
@@ -2508,7 +2506,7 @@ function atualizar(){
    p.dx=nx-p.x;p.dy=ny-p.y;p.x=nx;p.y=ny;
   }else if(p.tipo==='cai'){
    if(p.estado===1){p.timer--;if(p.timer<=0)p.estado=2;}
-   else if(p.estado===2){p.vy+=0.55;p.dy=p.vy;p.y+=p.vy;if(p.y>260){p.estado=3;p.timer=170;}}
+   else if(p.estado===2){p.vy+=0.55;p.dy=p.vy;p.y+=p.vy;if(p.y>(p.subsolo?246:260)){p.estado=3;p.timer=170;}}
    else if(p.estado===3){if(--p.timer<=0){p.x=p.baseX;p.y=p.baseY;p.vy=0;p.estado=0;}}}});
  if(plataformaAtual){
   if(['movel','movelV','precisao','cai'].includes(plataformaAtual.tipo)){
@@ -2520,8 +2518,10 @@ function atualizar(){
  px=Math.max(24,px);
  // PAREDES DO SUBSOLO: pedra/argila fechando atras (e na frente), ela
  // nao cai no precipicio andando para tras dentro do tunel
- (fase.subsolos||[]).forEach(sb=>{if(py>70&&px>sb.x-70&&px<sb.x+sb.w+70)
+ (fase.subsolos||[]).forEach(sb=>{if(py>70&&px>sb.x-70&&px<sb.x+sb.w+70){
   px=Math.max(sb.x+54,Math.min(sb.x+sb.w-54,px));
+  if(py>248){py=248;if(vy>0)vy=0;} // CHAO DO TUNEL SOLIDO em todo o percurso: andando para frente nunca cai no limbo
+ }
   // TETO SOLIDO do subterraneo (parte de baixo do teto em py=64 visual):
   // quem esta la dentro (pes abaixo de 100) e esta subindo bate a cabeca
   // no teto e volta, sem atravessar a parede para a superficie.
@@ -2551,6 +2551,7 @@ function atualizar(){
    if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-30&&py-70<=s2.fundo+4&&py-70>=s2.fundo-62){
     if(!batido||s2.fundo>batido.fundo)batido=s2;}});
   if(batido){py=batido.fundo+70;vy=1.4;
+   if(py>248&&(fase.subsolos||[]).some(sb=>px>sb.x&&px<sb.x+sb.w))py=248; // no tunel, nunca abaixo do piso
    // CABECADA mata inimigo EM CIMA do bloco/plataforma (tipo Mario),
    // mesmo se a plataforma se mexeu um pouco ou ele esta na beirinha
    fase.bichos.forEach(b=>{if(b.morto||VOADORES.has(b.tipo))return;
@@ -2575,6 +2576,7 @@ function atualizar(){
   if(animT%3===0)explodir(px+(Math.random()*44-22),chaoY+py-24-Math.random()*44,'#fdba74',2);}
  atualizarTrancas(chaoY);
  if(noChao&&Math.abs(vx)>0.4&&animT%7===0)particulas.push({x:px-olhando*12,y:chaoY+py-2,vx:-olhando*(0.8+Math.random()),vy:-0.5-Math.random()*0.7,t:20,cor:'rgba(255,248,230,.75)',rr:2.6+Math.random()*2});
+ (fase.subsolos||[]).forEach(sb=>{if(px>sb.x+30&&px<sb.x+sb.w-30&&py>248){py=248;if(vy>0)vy=0;noChao=true;}}); // piso do tunel solido, sem limbo
  if(py>430){perderVida('queda');if(estado==='jogando'){px=Math.max(60,cam+90);py=-140;vy=0;}}
  fase.caixas.forEach(ca=>{if(ca.bump>0)ca.bump--;});
  // desafios: espinhos, lava, agua, serra, cano, laser e bonus
@@ -2625,7 +2627,7 @@ function atualizar(){
     const zig=b.tipo==='vagaLume'?Math.sin(animT*0.16+b.fase)*64:0;
     const alvoX=mesmoAndar&&Math.abs(px-b.x)<560?px+zig:b.x+b.dir*120;
     const alvoY=Math.max(topo,Math.min(fundo-66,(mesmoAndar?py:0)-cfg.hover));
-    b.dir=alvoX>b.x?1:-1;
+    if(Math.abs(alvoX-b.x)>22)b.dir=alvoX>b.x?1:-1; // histerese: so vira de lado com distancia, sem espelhar a cada frame
     b.x+=Math.max(-b.v*1.7,Math.min(b.v*1.7,(alvoX-b.x)*0.045))*lento;
     b.baseY+=(alvoY-b.baseY)*0.04*lento;
     if(b.dashCD<=0&&mesmoAndar&&Math.abs(px-b.x)<335&&Math.abs(px-b.x)>72){
@@ -2639,7 +2641,8 @@ function atualizar(){
    if(b.espadaT>0){b.espadaT--;b.x+=b.dir*6.4*lento;b.baseY+=5.2*lento;
     if(b.baseY>-58||b.espadaT<=0){b.espadaT=0;b.dashCD=Math.max(105,175-faseAtual*4);}}
    else{
-    b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
+    if(Math.abs(px-b.x)>30)b.dir=px>b.x?1:-1; // histerese: nao vira de lado a cada frame sobre ela
+    b.x+=b.dir*b.v*lento;
     b.baseY+=((-212)-b.baseY)*0.035*lento;
     if(b.dashCD<=0&&Math.abs(px-b.x)<360&&Math.abs(px-b.x)>90){b.espadaT=34;b.dir=px>b.x?1:-1;}
    }
@@ -2650,7 +2653,7 @@ function atualizar(){
    if(b.espadaT>0){b.espadaT--;b.x+=b.dir*7.0*lento;b.baseY+=4.6*lento;
     if(animT%3===0)particulas.push({x:b.x-b.dir*26,y:CHAO()+b.baseY-14,vx:-b.dir*1.6,vy:-0.4,t:24,cor:'rgba(165,243,252,.85)',rr:3.4});
     if(b.baseY>-62||b.espadaT<=0){b.espadaT=0;b.dashCD=Math.max(110,180-faseAtual*4);}}
-   else{b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
+   else{if(Math.abs(px-b.x)>30)b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
     b.baseY+=((-198)-b.baseY)*0.04*lento;
     if(b.dashCD<=0&&Math.abs(px-b.x)<370&&Math.abs(px-b.x)>95){b.espadaT=32;b.dir=px>b.x?1:-1;}}
    if(b.x<b.min-90||b.x>b.max+90)b.dir*=-1;}
