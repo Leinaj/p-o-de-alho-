@@ -50,12 +50,25 @@ canvas{display:block;width:100vw;height:100dvh}
 #overlay.semCard{background:none}
 .inicio{position:absolute;inset:0;overflow:hidden}
 .inicio svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tituloInicio{position:absolute;top:5.5%;left:0;right:0;margin:0;text-align:center;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:900;font-size:clamp(48px,13vw,86px);line-height:1.02;letter-spacing:.5px;background:linear-gradient(180deg,#fff7cc,#ffd93b 45%,#ff8fab);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(76,29,149,.85)) drop-shadow(0 8px 16px rgba(20,5,50,.45));animation:entraCard .7s ease-out}
+.tituloInicio{position:absolute;top:3%;left:0;right:0;margin:0;text-align:center;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:900;font-size:clamp(42px,11.5vw,74px);line-height:1.02;letter-spacing:.5px;background:linear-gradient(180deg,#fff7cc,#ffd93b 45%,#ff8fab);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(76,29,149,.85)) drop-shadow(0 8px 16px rgba(20,5,50,.45));animation:entraCard .7s ease-out}
 .btnInicio{position:absolute;z-index:3;left:50%;bottom:6.5%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:20px 52px;font-size:clamp(24px,6vw,34px);font-weight:900;color:#fff;background:linear-gradient(135deg,#f59e0b,#db2777 60%,#7c3aed);box-shadow:0 14px 34px rgba(20,5,50,.5),inset 0 2px 0 rgba(255,255,255,.55);animation:pulsaInicio 1.5s ease-in-out infinite;white-space:nowrap}
 @keyframes pulsaInicio{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
 #ovBtn.btnInicio{animation:pulsaInicio 1.5s ease-in-out infinite}
 .tituloInicio{z-index:2;pointer-events:none}
-.esterFrente{animation:flutua 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.esterFrente{animation:esterBalanca 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 88%}
+@keyframes esterBalanca{0%,100%{translate:0 0;rotate:-1.15deg}50%{translate:0 -11px;rotate:1.15deg}}
+.bracoAcenaDir{animation:acenaDir .82s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:7% 90%}
+.bracoAcenaEsq{animation:acenaEsq 1.15s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:93% 90%}
+@keyframes acenaDir{from{rotate:-7deg}to{rotate:15deg}}
+@keyframes acenaEsq{from{rotate:5deg}to{rotate:-8deg}}
+.olhosEster{animation:piscaEster 4.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes piscaEster{0%,91%,100%{scale:1 1}94%,97%{scale:1 .08}}
+.trancaInicioEsq{animation:trancaBalancaEsq 1.7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 4%}
+.trancaInicioDir{animation:trancaBalancaDir 1.7s ease-in-out -.85s infinite alternate;transform-box:fill-box;transform-origin:50% 4%}
+@keyframes trancaBalancaEsq{from{rotate:4deg}to{rotate:-5deg}}
+@keyframes trancaBalancaDir{from{rotate:-4deg}to{rotate:5deg}}
+.lacoEster{animation:lacoBalanca 1.7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes lacoBalanca{from{rotate:-4deg;translate:0 0}to{rotate:4deg;translate:0 -3px}}
 .esterInicio{animation:correInicio .55s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
 @keyframes correInicio{from{translate:0 0}to{translate:0 -12px}}
 .nuvemInicio{animation:nuvemInicio 9s ease-in-out infinite alternate}
@@ -582,10 +595,12 @@ function mostrarFimJogo(titulo,textoBase){
   '<label for="nomeJogador" style="font-weight:900">✍️ Coloque seu nome no ranking:</label><br>'+
   '<input id="nomeJogador" type="text" maxlength="14" autocomplete="off" placeholder="Seu nome" value="'+escaparHTML(nomeSalvo)+'"><br>'+
   '<button id="salvarBtn">Salvar no ranking 🏅</button>'+
-  '<div id="rankingBox">'+htmlRanking(null,5)+'</div>'+
-  '<button id="ovBtn">Jogar de novo ▶️</button></div>';
+  '<p style="font-weight:800">Ao salvar, você volta para a tela inicial. 😊</p>'+
+  '<div id="rankingBox">'+htmlRanking(null,5)+'</div></div>';
  const input=$('nomeJogador'),salvar=$('salvarBtn');
- const gravar=()=>{
+ let salvando=false;
+ const gravar=async()=>{
+  if(salvando)return;salvando=true;
   const nome=(input.value||'').trim().slice(0,14)||'Ester';
   const entrada={id:Date.now(),nome:nome,pontos:pontos,estrelas:estrelasTotal,fase:faseAtual+1};
   const lista=lerRanking();lista.push(entrada);
@@ -594,11 +609,14 @@ function mostrarFimJogo(titulo,textoBase){
       localStorage.setItem('aventura-ester-nome',nome);}catch(e){}
   $('rankingBox').innerHTML=htmlRanking(entrada.id,5);
   input.value=nome;input.disabled=true;salvar.disabled=true;
-  salvar.textContent='✅ Salvo no ranking!';salvar.style.opacity='0.75';};
+  salvar.textContent='✅ Salvo! Voltando...';salvar.style.opacity='0.75';
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  teclas={};
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
+  mostrarInicio();};
  salvar.addEventListener('click',gravar);
- input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});
-
- $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});}
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
 let nuvem=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],poderGuardado=null,poderTempo=0,poderCD=0; // raio/varinha: guardados, duram segundos e podem usar varias vezes
 let plataformaAtual=null;
@@ -713,42 +731,40 @@ function mostrarInicio(msg){
  +'<path d="M150 960 Q250 842 330 796 Q410 842 470 960Z" fill="#f2c879"/>'
  +'<g font-size="30"><text x="34" y="852">🌸</text><text x="96" y="902">🌼</text><text x="452" y="884">🌸</text><text x="492" y="820">🌷</text><text x="18" y="930">🌷</text></g>'
  +'<text x="66" y="790" font-size="44">🐢</text><text x="452" y="742" font-size="34">🦋</text><text x="92" y="640" font-size="30">🦋</text>'
- // Ester grande correndo, de perfil, trancinhas curtinhas com micangas
- +'<g class="esterFrente" transform="translate(270,818) scale(1.18)">'
- +'<ellipse cx="0" cy="10" rx="92" ry="15" fill="rgba(0,0,0,.22)"/>'
- // perninhas de frente e sapatinhos
- +'<path d="M-24 -86 L-34 -18" stroke="#9c5a33" stroke-width="27" stroke-linecap="round"/><path d="M28 -86 L42 -20" stroke="#b06c3e" stroke-width="27" stroke-linecap="round"/>'
- +'<ellipse cx="-42" cy="-10" rx="31" ry="14" fill="#e63946"/><ellipse cx="50" cy="-12" rx="31" ry="14" fill="#e63946"/><path d="M-68 -16 Q-42 -26 -16 -16" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 -18 Q50 -28 76 -18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>'
- // vestido rodado com brilho e bolinhas
- +'<path d="M-38 -214 Q-92 -128 -104 -82 Q0 -52 104 -82 Q92 -128 38 -214 Q0 -230 -38 -214Z" fill="url(#vestidoInicio)"/>'
- +'<path d="M-104 -82 Q0 -52 104 -82 L96 -60 Q0 -32 -96 -60Z" fill="#ffd93b"/>'
- +'<circle cx="-48" cy="-132" r="10" fill="#fff"/><circle cx="34" cy="-164" r="10" fill="#ffd93b"/><circle cx="8" cy="-104" r="9" fill="#fff"/><circle cx="-16" cy="-184" r="8" fill="#ffe3ee"/>'
- +'<path d="M-38 -214 Q0 -196 38 -214 L30 -188 Q0 -176 -30 -188Z" fill="#fff"/>'
- // bracinhos abertos acenando, olhando para quem joga
- +'<path d="M-34 -202 Q-92 -188 -118 -238" fill="none" stroke="#9c5a33" stroke-width="23" stroke-linecap="round"/>'
- +'<path d="M34 -202 Q92 -214 116 -262" fill="none" stroke="#b06c3e" stroke-width="23" stroke-linecap="round"/>'
- +'<circle cx="-122" cy="-244" r="16" fill="#9c5a33"/><circle cx="120" cy="-268" r="16" fill="#b06c3e"/>'
- // pescoco e rostinho de frente, maior
- +'<rect x="-15" y="-242" width="30" height="34" rx="12" fill="#9c5a33"/>'
- +'<circle cx="-58" cy="-282" r="15" fill="#b06c3e"/><circle cx="58" cy="-282" r="15" fill="#b06c3e"/>'
- +'<ellipse cx="0" cy="-286" rx="62" ry="66" fill="#b06c3e"/>'
- // trancinhas curtinhas dos dois lados, com micangas
- +'<g stroke="#241207" stroke-width="17" stroke-linecap="round" fill="none">'
- +'<path d="M-52 -330 Q-78 -300 -74 -258"/><path d="M-34 -344 Q-62 -316 -60 -272"/><path d="M52 -330 Q78 -300 74 -258"/><path d="M34 -344 Q62 -316 60 -272"/></g>'
- +'<g><circle cx="-74" cy="-250" r="11" fill="#ff5d8f"/><circle cx="-60" cy="-264" r="11" fill="#ffd93b"/><circle cx="74" cy="-250" r="11" fill="#38bdf8"/><circle cx="60" cy="-264" r="11" fill="#a78bfa"/></g>'
- // cabelo no topo e laco
- +'<path d="M-62 -292 Q-58 -356 0 -358 Q58 -356 62 -292 Q34 -326 0 -324 Q-34 -326 -62 -292Z" fill="#241207"/>'
- +'<ellipse cx="-26" cy="-362" rx="27" ry="15" fill="#ffd93b" transform="rotate(-24 -26 -362)"/><ellipse cx="26" cy="-362" rx="27" ry="15" fill="#ffd93b" transform="rotate(24 26 -362)"/><circle cx="0" cy="-360" r="12" fill="#ff5d8f"/>'
- // olhos grandes olhando para a tela, cilios, bochechas e sorriso
- +'<ellipse cx="-24" cy="-292" rx="12" ry="16" fill="#fff"/><ellipse cx="24" cy="-292" rx="12" ry="16" fill="#fff"/>'
- +'<circle cx="-24" cy="-290" r="7.5" fill="#3a1c08"/><circle cx="24" cy="-290" r="7.5" fill="#3a1c08"/>'
- +'<circle cx="-21" cy="-294" r="2.8" fill="#fff"/><circle cx="27" cy="-294" r="2.8" fill="#fff"/>'
- +'<path d="M-38 -306 Q-24 -314 -10 -306 M10 -306 Q24 -314 38 -306" fill="none" stroke="#241207" stroke-width="5" stroke-linecap="round"/>'
- +'<path d="M-36 -300 l-8 -6 M36 -300 l8 -6" stroke="#241207" stroke-width="4" stroke-linecap="round"/>'
- +'<ellipse cx="0" cy="-270" rx="6" ry="4" fill="#8a4f2a"/>'
- +'<circle cx="-40" cy="-262" r="13" fill="rgba(255,130,150,.72)"/><circle cx="40" cy="-262" r="13" fill="rgba(255,130,150,.72)"/>'
- +'<path d="M-18 -252 Q0 -234 18 -252 Q10 -240 0 -240 Q-10 -240 -18 -252Z" fill="#7a2d1d"/><path d="M-10 -246 Q0 -238 10 -246" stroke="#ff8fab" stroke-width="5" fill="none" stroke-linecap="round"/>'
- +'</g>'
+ // Ester bem aproximada, de frente e so da barriga para cima (sem pernas/pes)
+ +'<defs><clipPath id="corteEsterInicio"><rect x="-230" y="-410" width="460" height="532"/></clipPath></defs>'
+ +'<g class="esterFrente" transform="translate(270,598) scale(1.38)">'
+ +'<g clip-path="url(#corteEsterInicio)">'
+ // tronco/vestido ate a barriga; a parte de baixo some atras da nuvem da abertura
+ +'<path d="M-58 -88 Q-104 -8 -112 122 L112 122 Q104 -8 58 -88 Q0 -112 -58 -88Z" fill="url(#vestidoInicio)"/>'
+ +'<path d="M-58 -88 Q0 -66 58 -88 L48 -52 Q0 -36 -48 -52Z" fill="#fff"/>'
+ +'<path d="M-96 72 Q0 94 96 72 L100 104 Q0 128 -100 104Z" fill="#ffd93b"/>'
+ +'<circle cx="-52" cy="8" r="11" fill="#fff"/><circle cx="42" cy="-22" r="11" fill="#ffd93b"/><circle cx="8" cy="38" r="10" fill="#fff"/><circle cx="-18" cy="-48" r="9" fill="#ffe3ee"/><circle cx="66" cy="34" r="9" fill="#fff"/>'
+ +'<path d="M-34 -78 Q0 -58 34 -78" fill="none" stroke="#ffd93b" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="-62" r="10" fill="#ffd93b"/><text x="-9" y="-54" font-size="17">⭐</text>'
+ // bracos: esquerdo balancando e direito acenando para quem joga
+ +'<g class="bracoAcenaEsq"><path d="M-52 -72 Q-116 -58 -142 -118" fill="none" stroke="#9c5a33" stroke-width="30" stroke-linecap="round"/><circle cx="-146" cy="-126" r="19" fill="#9c5a33"/><path d="M-158 -140 l-8 -17 M-146 -146 l-1 -20 M-133 -141 l8 -17" stroke="#9c5a33" stroke-width="9" stroke-linecap="round"/></g>'
+ +'<g class="bracoAcenaDir"><path d="M52 -72 Q118 -92 138 -158" fill="none" stroke="#b06c3e" stroke-width="30" stroke-linecap="round"/><circle cx="142" cy="-166" r="19" fill="#b06c3e"/><path d="M128 -180 l-7 -18 M141 -186 l1 -21 M154 -180 l9 -17" stroke="#b06c3e" stroke-width="9" stroke-linecap="round"/></g>'
+ // pescoco, orelhas e rosto grande olhando para a tela
+ +'<rect x="-18" y="-126" width="36" height="48" rx="15" fill="#9c5a33"/>'
+ +'<circle cx="-74" cy="-188" r="18" fill="#b06c3e"/><circle cx="74" cy="-188" r="18" fill="#b06c3e"/>'
+ +'<ellipse cx="0" cy="-194" rx="78" ry="82" fill="#b06c3e"/>'
+ // trancinhas curtinhas dos dois lados, balancando, com micangas coloridas
+ +'<g class="trancaInicioEsq"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M-64 -238 Q-94 -204 -90 -154"/><path d="M-43 -254 Q-76 -222 -73 -170"/><path d="M-22 -262 Q-52 -232 -52 -184"/></g><circle cx="-90" cy="-145" r="12" fill="#ff5d8f"/><circle cx="-73" cy="-161" r="12" fill="#ffd93b"/><circle cx="-52" cy="-175" r="12" fill="#38bdf8"/></g>'
+ +'<g class="trancaInicioDir"><g stroke="#241207" stroke-width="20" stroke-linecap="round" fill="none"><path d="M64 -238 Q94 -204 90 -154"/><path d="M43 -254 Q76 -222 73 -170"/><path d="M22 -262 Q52 -232 52 -184"/></g><circle cx="90" cy="-145" r="12" fill="#38bdf8"/><circle cx="73" cy="-161" r="12" fill="#a78bfa"/><circle cx="52" cy="-175" r="12" fill="#ff5d8f"/></g>'
+ // cabelo no topo e laco animado
+ +'<path d="M-78 -202 Q-72 -282 0 -284 Q72 -282 78 -202 Q42 -242 0 -240 Q-42 -242 -78 -202Z" fill="#241207"/>'
+ +'<g class="lacoEster"><ellipse cx="-31" cy="-286" rx="32" ry="17" fill="#ffd93b" transform="rotate(-24 -31 -286)"/><ellipse cx="31" cy="-286" rx="32" ry="17" fill="#ffd93b" transform="rotate(24 31 -286)"/><circle cx="0" cy="-284" r="14" fill="#ff5d8f"/></g>'
+ // olhos grandes com piscada, cilios, bochechas e sorriso
+ +'<g class="olhosEster"><ellipse cx="-30" cy="-200" rx="15" ry="20" fill="#fff"/><ellipse cx="30" cy="-200" rx="15" ry="20" fill="#fff"/><circle cx="-30" cy="-197" r="9.5" fill="#3a1c08"/><circle cx="30" cy="-197" r="9.5" fill="#3a1c08"/><circle cx="-26" cy="-202" r="3.5" fill="#fff"/><circle cx="34" cy="-202" r="3.5" fill="#fff"/></g>'
+ +'<path d="M-47 -218 Q-30 -227 -13 -218 M13 -218 Q30 -227 47 -218" fill="none" stroke="#241207" stroke-width="6" stroke-linecap="round"/>'
+ +'<path d="M-45 -209 l-10 -7 M45 -209 l10 -7" stroke="#241207" stroke-width="5" stroke-linecap="round"/>'
+ +'<ellipse cx="0" cy="-174" rx="7" ry="5" fill="#8a4f2a"/>'
+ +'<circle cx="-50" cy="-164" r="16" fill="rgba(255,130,150,.72)"/><circle cx="50" cy="-164" r="16" fill="rgba(255,130,150,.72)"/>'
+ +'<path d="M-23 -152 Q0 -128 23 -152 Q13 -137 0 -137 Q-13 -137 -23 -152Z" fill="#7a2d1d"/><path d="M-13 -144 Q0 -134 13 -144" stroke="#ff8fab" stroke-width="6" fill="none" stroke-linecap="round"/>'
+ +'</g></g>'
+ // nuvem fofa na frente esconde o corte na barriga, sem mostrar pernas nem pes
+ +'<g fill="rgba(255,255,255,.96)"><ellipse cx="52" cy="792" rx="112" ry="54"/><ellipse cx="170" cy="764" rx="112" ry="62"/><ellipse cx="292" cy="786" rx="122" ry="58"/><ellipse cx="420" cy="762" rx="112" ry="62"/><ellipse cx="520" cy="794" rx="104" ry="52"/><rect x="0" y="792" width="540" height="168"/></g>'
+ +'<g fill="rgba(255,214,232,.72)"><ellipse cx="128" cy="812" rx="76" ry="24"/><ellipse cx="382" cy="810" rx="84" ry="25"/></g>'
  +'<g fill="#fff3b0"><text class="estrelaInicio" x="128" y="560" font-size="26">✦</text><text class="estrelaInicio" style="animation-delay:.7s" x="392" y="620" font-size="22">✦</text><text class="estrelaInicio" style="animation-delay:1.2s" x="300" y="470" font-size="20">✦</text></g>'
  +'</svg>'
  +'<h1 class="tituloInicio">Aventura<br>da Ester</h1>'
