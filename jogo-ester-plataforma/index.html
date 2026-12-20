@@ -962,7 +962,7 @@ function mostrarFimJogo(titulo,textoBase){
   mostrarInicio();};
  salvar.addEventListener('click',gravar);
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
-let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
+let poderForte=0,puloAlto=0,invPoder=0,ima=0,escudo=0,asas=0,velPoder=0,tempoPoder=0; // poderes comuns: todos com tempo proprio, um por vez
 let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,varinhaTempo=0,varinhaCD=0; // raio/varinha/fada SOMAM com os outros poderes: guardados, duram segundos e podem usar varias vezes
 let plataformaAtual=null;
 let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
@@ -1027,7 +1027,8 @@ function atualizarHUD(){
  $('hudR').textContent='🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
  $('hudR').style.color='#fff';
  const p=[];
- if(poderForte)p.push('🌸 Forte');
+ if(poderForte>0)p.push('🌸 Forte '+Math.ceil(poderForte/60)+'s');
+ if(escudo>0)p.push('🛡️ Escudo '+Math.ceil(escudo/60)+'s');
  if(puloAlto>0)p.push('👟 Pulo alto '+Math.ceil(puloAlto/60)+'s');
  if(invPoder>0)p.push('🌟 Invencível '+Math.ceil(invPoder/60)+'s');
  if(ima>0)p.push('🧲 Ímã '+Math.ceil(ima/60)+'s');
@@ -1137,8 +1138,8 @@ const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencíve
  ima:'Ímã de estrelas!',escudo:'Escudo!',asas:'Asas!',velocidade:'Rapidinha!',tempo:'Tempo lento!',
  fada:'Fada ajudante',bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',lua:'Gravidade da lua'};
 function limparPoderComum(){ // poderes comuns: so UM ativo por vez
- poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
- bolha=capa=triplo=lua=0;escudo=false;}
+ poderForte=puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
+ bolha=capa=triplo=lua=escudo=0;}
 function limparPoderes(){ // jogo novo: limpa tudo, inclusive os que somam
  limparPoderComum();fada=fadaCD=0;raioTempo=raioCD=varinhaTempo=varinhaCD=0;atualizarBotaoPoder();}
 function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate acabar o tempo do poder
@@ -1158,13 +1159,13 @@ function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate
    if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
  atualizarHUD();}
 function aplicarPremio(tipo){
- if(tipo!=='fada'&&tipo!=='raio'&&tipo!=='varinha')limparPoderComum(); // comum novo desliga o comum anterior; fada/raio/varinha somam e nao sao desligados
- if(tipo==='flor'){poderForte=true;aviso('🌸 Flor da força','#ff8fab');}
+ if(tipo!=='fada'&&tipo!=='raio'&&tipo!=='varinha'&&tipo!=='coracao')limparPoderComum(); // comum novo desliga o comum anterior; fada/raio/varinha somam com tempo proprio; coracao e vida instantanea e nao desliga poder
+ if(tipo==='flor'){poderForte=20*60;aviso('🌸 Flor da força','#ff8fab');}
  if(tipo==='sapato'){puloAlto=20*60;aviso('👟 Pulo alto','#7bf1a8');}
  if(tipo==='estrela'){invPoder=8*60;aviso('🌟 Invencível','#ffe66d');}
  if(tipo==='coracao'){vidas++;aviso('❤️ Vida extra','#ff8fab');}
  if(tipo==='ima'){ima=25*60;aviso('🧲 Ímã de estrelas','#8ecbff');}
- if(tipo==='escudo'){escudo=true;aviso('🛡️ Escudo','#b8f1ff');}
+ if(tipo==='escudo'){escudo=20*60;aviso('🛡️ Escudo','#b8f1ff');}
  if(tipo==='asas'){asas=25*60;aviso('🪽 Asas','#e3c8ff');}
  if(tipo==='velocidade'){velPoder=20*60;aviso('💨 Rapidinha','#a7f3d0');}
  if(tipo==='tempo'){tempoPoder=15*60;aviso('⏳ Tempo lento','#fde68a');}
@@ -1185,8 +1186,8 @@ function baterCaixa(ca){ // cabecada no bloquinho ?
  }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}
 function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-34,'#b8f1ff',30);explodir(px,py-34,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
- if(escudo){escudo=false;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
- if(poderForte){poderForte=false;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
+ if(escudo>0){escudo=0;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
+ if(poderForte>0){poderForte=0;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
  vidas--;sfx.machucar();explodir(px,py-32,'#ff5d5d',22);atualizarHUD();
  if(vidas<=0){sfx.gameOver();mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
@@ -1290,7 +1291,7 @@ function dash(){initAudio();if(estado!=='jogando'||animCano||dashCD>0)return;
  for(let i=0;i<16;i++)particulas.push({x:px-dashDir*10,y:CHAO()+py-8-Math.random()*58,
   vx:-dashDir*(3+Math.random()*5),vy:(Math.random()-0.5)*1.6,t:22+Math.random()*16,
   cor:['#a5f3fc','#fff','#ff8fab','#c39bff'][i%4],rr:2+Math.random()*3.2});}
-function derrotar(b){const dano=poderForte?2:1;if(b.hp>dano){if(b.flash>0)return;b.hp-=dano;b.flash=36;sfx.caixa();}
+function derrotar(b){const dano=poderForte>0?2:1;if(b.hp>dano){if(b.flash>0)return;b.hp-=dano;b.flash=36;sfx.caixa();}
  else matarBicho(b);}
 /* ============ DESENHO: PERSONAGEM DE PERFIL DETALHADA ============ */
 function desenharEster(c,sx,sy){
@@ -1318,10 +1319,10 @@ function desenharEster(c,sx,sy){
  else if(andando)c.rotate(0.11+Math.sin(ciclo*2)*0.022); // inclinacao correndo, respirando com a passada
  else if(!noChao)c.rotate(vy<0?-0.05:0.07);
  if(invencivel>0&&Math.floor(animT/4)%2===0)c.globalAlpha=0.35;
- if(poderForte){c.strokeStyle='rgba(255,120,170,.9)';c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.2)*2,0,6.29);c.stroke();}
+ if(poderForte>0){c.strokeStyle='rgba(255,120,170,.9)';c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.2)*2,0,6.29);c.stroke();}
  if(invPoder>0){const cores=['#ff5d5d','#ffb84d','#ffe66d','#7bf1a8','#6bcbff','#c39bff'];
   c.strokeStyle=cores[Math.floor(animT/5)%6];c.lineWidth=4;c.beginPath();c.arc(0,-42,40+Math.sin(animT*0.3)*3,0,6.29);c.stroke();}
- if(escudo){c.strokeStyle='rgba(140,220,255,.85)';c.lineWidth=3;c.beginPath();c.arc(0,-42,38,0,6.29);c.stroke();
+ if(escudo>0){c.strokeStyle='rgba(140,220,255,.85)';c.lineWidth=3;c.beginPath();c.arc(0,-42,38,0,6.29);c.stroke();
   c.fillStyle='rgba(140,220,255,.14)';c.fill();}
  if(asas>0){const bate=Math.sin(animT*0.5)*0.5;c.fillStyle='rgba(255,255,255,.92)';
   c.save();c.translate(-12,-58);c.rotate(-0.5-bate);c.beginPath();c.ellipse(-16,0,20,8,-0.4,0,6.29);c.fill();c.restore();}
@@ -2977,7 +2978,7 @@ function atualizar(){
    else if(invPoder>0){matarBicho(b);}
    else if(pisando&&b.tipo==='ourico'){perderVida();vy=-9;aviso('🦔 Ouriço tem espinhos! Use o DASH 💨','#fca5a5');}
    else if(pisando&&b.tipo==='plantaCarnivora'){perderVida();vy=-9;aviso('🌺 Planta carnívora morde! Use o DASH 💨','#fca5a5');}
-   else if(pisando){if(b.hp>(poderForte?2:1)){if(b.flash<=0){b.hp-=(poderForte?2:1);b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
+   else if(pisando){if(b.hp>(poderForte>0?2:1)){if(b.flash<=0){b.hp-=(poderForte>0?2:1);b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
     else{vy=-10.4;noChao=false;sfx.pisar();matarBicho(b);}}
    else if(vy<-0.8&&py>by+18&&py-70<by+38&&py-70>by-46){
     // CABECADA DIRETA: pulou e bateu a cabeca no inimigo por baixo -> ele morre
@@ -2996,7 +2997,7 @@ function atualizar(){
    if(dashT>0||giroT>0||invPoder>0||invencivel>0)return false;
    perderVida();return false;}
   return true;});
- if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
+ if(poderForte>0)poderForte--;if(escudo>0)escudo--;if(puloAlto>0)puloAlto--;if(invPoder>0)invPoder--;if(ima>0)ima--;if(asas>0)asas--;if(velPoder>0)velPoder--;if(tempoPoder>0)tempoPoder--;
  if(fada>0){fada--; // FADA AJUDANTE: atira brilho no bichinho mais perto, sozinha
   if(fadaCD>0)fadaCD--;
   else{let alvo=null,distAlvo=360;
