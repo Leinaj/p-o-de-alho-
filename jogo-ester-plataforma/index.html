@@ -527,7 +527,7 @@ function gerarFase(n){
   // BONUS NAS NUVENS: nao aparece sempre nem do mesmo jeito. Quando surge,
   // o acesso e sorteado (escadinha, movel, elevador, blocos, precisao etc.)
   // e as nuvens mudam de quantidade, tamanho, altura e posicao do premio.
-  if(seg>=3&&seg%10!==6&&seg%3!==0&&seg-ultimoBonusNuvem>=7&&r()<0.16){ // nuvem nunca no trecho do cano nem do desafio (acesso sobre a escadinha travava o caminho: playtest)
+  if(seg>=3&&seg%10!==6&&seg%3!==0&&seg!==ultimaRotaAlta&&seg-ultimoBonusNuvem>=7&&r()<0.16){ // nuvem nunca no trecho do cano, do desafio nem da rota alta (empilhava plataforma sobre plataforma)
    ultimoBonusNuvem=seg;
    const bx2=x+larg*(0.30+r()*0.14);
    // acesso em rodizio embaralhado: nunca repete o mesmo na mesma fase
@@ -550,8 +550,8 @@ function gerarFase(n){
     return plat;};
    if(acesso==='escadinha'){
     [[bx2-220,-62,122],[bx2-128,-124,122],[bx2-36,-186,122]].forEach(dg=>addAcesso(dg[0],dg[1],dg[2],'bloco'));
-   }else if(acesso==='zigzag'){
-    addAcesso(bx2-258,-56,132);addAcesso(bx2-196,-112,122);addAcesso(bx2-258,-168,122);addAcesso(bx2-118,-214,136);
+   }else if(acesso==='zigzag'){ // escadinha limpa: 3 degraus centrados subindo para a nuvem (sem o vai-e-volta baguncado)
+    addAcesso(bx2-236,-56,122);addAcesso(bx2-136,-114,122);addAcesso(bx2-36,-172,122);
    }else if(acesso==='movel'){
     addAcesso(bx2-248,-62,122,'bloco');
     addAcesso(bx2-158,-128,142,'movel',{amp:52+r()*18,vel:0.014+dif*0.008,fase:r()*6.28});
@@ -820,6 +820,32 @@ function gerarFase(n){
   const duplicada=desafiosPlatMantidas.some(q=>sobreX(pl,q)>44&&Math.abs(pl.y-q.y)<96);
   if(duplicada)pl.remover=true;else desafiosPlatMantidas.push(pl);});
  for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);
+ // SEM MEIO MUNDO DE PLATAFORMAS: numa janela de 560px ficam no maximo 4
+ // plataformas da superficie (a escadinha que da para subir, com a nuvem
+ // no topo). A que sobra e a redundante/penultima: primeiro a simples,
+ // depois a da rota alta, depois o degrau da escada; acesso a nuvem,
+ // desafio movel e cano ficam. As estrelas da plataforma removida somem junto.
+ const prioridadeRemover=pl=>(!pl.tipo&&!pl.acessoNuvem)?0:(pl.tipo==='rotaAlta'?1:((pl.tipo==='bloco'&&!pl.acessoNuvem)?2:99));
+ let desempilhou=true;
+ while(desempilhou){desempilhou=false;
+  const surf=plats.filter(pl=>!pl.remover&&!pl.chao&&!pl.subsolo&&pl.y<0&&pl.tipo!=='cano');
+  for(const centroPlat of surf){
+   const centro=centroPlat.x+centroPlat.w/2;
+   const grupo=surf.filter(pl=>Math.abs(pl.x+pl.w/2-centro)<=280);
+   if(grupo.length<=4)continue;
+   const candidatos=grupo.filter(pl=>prioridadeRemover(pl)<99).sort((a,b)=>{
+    const pa=prioridadeRemover(a),pb=prioridadeRemover(b);
+    if(pa!==pb)return pa-pb;
+    const perto=pl=>Math.min(...grupo.filter(q=>q!==pl).map(q=>
+     Math.abs(q.x+q.w/2-(pl.x+pl.w/2))+Math.abs(q.y-pl.y)));
+    return perto(a)-perto(b);}); // a mais colada nas outras e a que sobra
+   if(!candidatos.length)continue;
+   candidatos[0].remover=true;desempilhou=true;break;}}
+ const platsRemovidas=plats.filter(pl=>pl.remover);
+ if(platsRemovidas.length){
+  for(let i=estrelas.length-1;i>=0;i--){const st=estrelas[i];
+   if(platsRemovidas.some(pl=>st.x>=pl.x-6&&st.x<=pl.x+pl.w+6&&st.y>pl.y-54&&st.y<pl.y-16))estrelas.splice(i,1);}
+  for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);}
  // CAIXINHA ? SEMPRE ALCANCAVEL: validacao final, depois de todas as
  // plataformas/desafios (tijolos, escada, nuvem, cano...) ja gerados.
  // Precisa de chao firme embaixo para pular e coluna livre: nenhuma
@@ -2410,11 +2436,19 @@ function desenharEstrela(c,x,y,esc,faseEstrela){
  // sorrisinho animado no centro. Mesmo tamanho de sempre (pontas 14.5).
  // Rotacao so pelo tempo + fase fixa: balanco devagar, sem girar ao andar.
  const fe=faseEstrela||0;
- c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.028+fe)*0.14);c.scale(esc||1,esc||1);
+ c.save();c.translate(x,y);c.scale(esc||1,esc||1);
+ // halo dourado suave atras: destaca do cenario (verde/azul) sem contorno preto
+ const pulso=0.5+0.5*Math.sin(animT*0.07+fe*2.3);
+ const halo=c.createRadialGradient(0,0,2,0,0,23);
+ halo.addColorStop(0,'rgba(255,224,102,'+(0.50+pulso*0.22)+')');
+ halo.addColorStop(0.55,'rgba(255,190,60,'+(0.22+pulso*0.12)+')');
+ halo.addColorStop(1,'rgba(255,170,40,0)');
+ c.fillStyle=halo;c.beginPath();c.arc(0,0,23,0,6.29);c.fill();
+ c.rotate(Math.sin(animT*0.028+fe)*0.14);
  const pts=[];for(let i=0;i<10;i++){const r=i%2?6.6:14.5,a=-Math.PI/2+i*Math.PI/5;
   pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
  // facetas: cada triangulo do centro a um lado, com seu tom de ouro
- const tons=['#ffe98a','#ffd93b','#f7b731','#ffcf4d','#f59e0b','#ffc93c','#e8930c','#ffd93b','#f7b731','#ffe066'];
+ const tons=['#fff3a6','#ffe14d','#ffb52e','#ffd93b','#ff9f1a','#ffc93c','#f58a07','#ffe14d','#ffb52e','#fff0a0']; // ouro mais vivo, sem misturar com o fundo
  for(let i=0;i<10;i++){const a=pts[i],b=pts[(i+1)%10];
   c.fillStyle=tons[i];c.beginPath();c.moveTo(0,0);c.lineTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.closePath();c.fill();}
  // sem contorno escuro: so as facetas douradas e o filete claro
@@ -2425,6 +2459,11 @@ function desenharEstrela(c,x,y,esc,faseEstrela){
  const br=c.createLinearGradient(-12,-14,6,4);
  br.addColorStop(0,'rgba(255,255,255,.65)');br.addColorStop(0.5,'rgba(255,255,255,.12)');br.addColorStop(1,'rgba(255,255,255,0)');
  c.fillStyle=br;c.fillRect(-15,-15,30,20);c.restore();
+ // brilhinho branco na pontinha de cima, cintilando no ritmo de cada estrela
+ const cintila=0.35+0.65*Math.max(0,Math.sin(animT*0.09+fe*3.1));
+ c.save();c.translate(5.5,-11.5);c.globalAlpha=cintila;c.fillStyle='#ffffff';
+ c.beginPath();c.moveTo(0,-4.6);c.quadraticCurveTo(0.9,-0.9,4.6,0);c.quadraticCurveTo(0.9,0.9,0,4.6);
+ c.quadraticCurveTo(-0.9,0.9,-4.6,0);c.quadraticCurveTo(-0.9,-0.9,0,-4.6);c.fill();c.restore();
  // rostinho no centro: bochechas, olhinhos piscando e sorriso animado
  c.fillStyle='rgba(255,138,171,.5)';c.beginPath();
  c.arc(-4.4,1.6,1.5,0,6.29);c.arc(4.4,1.6,1.5,0,6.29);c.fill();
@@ -3165,17 +3204,17 @@ function desenhar(){
   if(p.tipo==='rotaAlta'){c.strokeStyle='rgba(255,190,40,.95)';c.lineWidth=4;
    c.beginPath();c.roundRect(sx,topo-5,p.w,12,6);c.stroke();} // borda dourada: rota de recompensa
   c.strokeStyle=tema.grama;c.lineWidth=3.6;c.lineCap='round';
-  for(let wx=Math.max(p.x+10,cam-60);wx<Math.min(p.x+p.w-8,cam+W+60);wx+=52){const fx=Math.round(wx-cam),sway=Math.sin(animT*0.07+wx)*3;
+  const iniGrama=Math.max(p.x+10,cam-60);for(let wx=iniGrama+(((10-iniGrama)%52)+52)%52;wx<Math.min(p.x+p.w-8,cam+W+60);wx+=52){const fx=Math.round(wx-cam),sway=Math.sin(animT*0.07+wx)*3; // grade fixa no mundo: grama parada no cenario
    c.beginPath();c.moveTo(fx,topo-3);c.quadraticCurveTo(fx+sway,topo-15,fx+sway*1.8,topo-23);c.stroke();
    c.beginPath();c.moveTo(fx+7,topo-3);c.quadraticCurveTo(fx+9+sway,topo-12,fx+13+sway*1.6,topo-18);c.stroke();}
-  if(!['neve','gelo','mar','espaco','caverna','vulcao'].includes(fase.tema.decor))for(let wx=Math.max(p.x+40,cam-60);wx<Math.min(p.x+p.w-20,cam+W+60);wx+=150){const fx=Math.round(wx-cam);
+  if(!['neve','gelo','mar','espaco','caverna','vulcao'].includes(fase.tema.decor)){const iniFlor=Math.max(p.x+40,cam-60);for(let wx=iniFlor+(((40-iniFlor)%150)+150)%150;wx<Math.min(p.x+p.w-20,cam+W+60);wx+=150){const fx=Math.round(wx-cam); // flor fixa no mundo (parallax certo): nao anda junto com a personagem
    const bal=Math.sin(animT*0.06+wx)*2.2;
    c.strokeStyle='#2f8f4e';c.lineWidth=3;c.lineCap='round';
    c.beginPath();c.moveTo(fx,topo-2);c.quadraticCurveTo(fx+bal*0.5,topo-12,fx+bal,topo-20);c.stroke();
    c.fillStyle=['#ff5d8f','#ffd93b','#c39bff','#ff8fab'][(wx>>4)%4];
    for(let pt=0;pt<6;pt++){const a=pt/6*6.29;c.beginPath();
     c.ellipse(fx+bal+Math.cos(a)*6.4,topo-24+Math.sin(a)*6.4,5.6,4,a,0,6.29);c.fill();}
-   c.fillStyle='#fff3b0';c.beginPath();c.arc(fx+bal,topo-24,4.2,0,6.29);c.fill();}
+   c.fillStyle='#fff3b0';c.beginPath();c.arc(fx+bal,topo-24,4.2,0,6.29);c.fill();}}
   c.globalAlpha=1;
  });
  // bandeira de chegada
