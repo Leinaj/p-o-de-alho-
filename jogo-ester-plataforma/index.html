@@ -100,18 +100,27 @@ addEventListener('resize',resize);resize();
 const CHAO=()=>H-92; // topo do chão na tela
 /* ============ ÁUDIO RICO (WebAudio, tudo original) ============ */
 let AC=null,master,musG,sfxG,delaySend,ruidoBuf,somLigado=true,notaIdx=0,proxNota=0,musTimer=null,ventoG;
+/* Anti-estalo: teto de vozes simultaneas (musica tem limite menor que
+   os efeitos), ataques suaves e ganhos mais baixos sem clipping. */
+let vozesAte=[];const ultSfx={};
+function reservarVoz(t,dur,limite){if(!AC)return false;
+ vozesAte=vozesAte.filter(f=>f>AC.currentTime);
+ if(vozesAte.length>=(limite||30))return false;
+ vozesAte.push(t+dur+0.12);return true;}
+function podeSfx(nome,ms){if(!AC)return false;const agora=AC.currentTime*1000;
+ if(ultSfx[nome]&&agora-ultSfx[nome]<ms)return false;ultSfx[nome]=agora;return true;}
 function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}
  AC=new (window.AudioContext||window.webkitAudioContext)();
- const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.connect(AC.destination);
- master=AC.createGain();master.gain.value=0.9;master.connect(comp);
- musG=AC.createGain();musG.gain.value=0.64;musG.connect(master);
- sfxG=AC.createGain();sfxG.gain.value=0.9;sfxG.connect(master);
+ const comp=AC.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=18;comp.ratio.value=8;comp.attack.value=0.003;comp.release.value=0.24;comp.connect(AC.destination);
+ master=AC.createGain();master.gain.value=0.72;master.connect(comp);
+ musG=AC.createGain();musG.gain.value=0.50;musG.connect(master);
+ sfxG=AC.createGain();sfxG.gain.value=0.74;sfxG.connect(master);
  // eco/reverb simples com delay + filtro
- const dl=AC.createDelay(1);dl.delayTime.value=0.27;const fb=AC.createGain();fb.gain.value=0.34;
+ const dl=AC.createDelay(1);dl.delayTime.value=0.27;const fb=AC.createGain();fb.gain.value=0.24;
  const df=AC.createBiquadFilter();df.type='lowpass';df.frequency.value=2400;
- delaySend=AC.createGain();delaySend.gain.value=0.22;
+ delaySend=AC.createGain();delaySend.gain.value=0.15;
  delaySend.connect(dl);dl.connect(df);df.connect(fb);fb.connect(dl);
- const wet=AC.createGain();wet.gain.value=0.16;df.connect(wet);wet.connect(master);
+ const wet=AC.createGain();wet.gain.value=0.10;df.connect(wet);wet.connect(master);
  // sem reverb pesado: so um ecozinho leve, para nao engasgar no celular
  ruidoBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
  const d=ruidoBuf.getChannelData(0);let ult=0;
@@ -126,28 +135,35 @@ function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function nota(m,t,dur,tipo,vol,dest,desliza,eco){
  const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(mf(m),t);
+ if(!reservarVoz(t,dur,44))return o; // teto de vozes: descarta o excesso em vez de estalar
  if(desliza)o.frequency.exponentialRampToValueAtTime(mf(desliza),t+dur);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.015);
+ const at=Math.max(0.012,Math.min(0.03,dur*0.2)); // ataque suave, sem clique
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);
  g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
  o.connect(g);g.connect(dest||sfxG);if(eco)g.connect(delaySend);
+ o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};
  o.start(t);o.stop(t+dur+0.05);return o;}
 function notaVib(m,t,dur,vol){const o=nota(m,t,dur,'triangle',vol,musG,null,true);
  const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.4;lg.gain.value=4;
  l.connect(lg);lg.connect(o.detune);l.start(t+0.08);l.stop(t+dur);}
-function ruido(t,dur,vol,freq,tipo){const s=AC.createBufferSource();s.buffer=ruidoBuf;s.loop=true;
+function ruido(t,dur,vol,freq,tipo){if(!reservarVoz(t,dur,44))return;
+ const s=AC.createBufferSource();s.buffer=ruidoBuf;s.loop=true;
  const f=AC.createBiquadFilter();f.type=tipo||'bandpass';f.frequency.value=freq;
- const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
- s.connect(f);f.connect(g);g.connect(sfxG);s.start(t);s.stop(t+dur+0.05);}
+ const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.012);
+ g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+ s.connect(f);f.connect(g);g.connect(sfxG);
+ s.onended=()=>{try{s.disconnect();f.disconnect();g.disconnect();}catch(e){}};
+ s.start(t);s.stop(t+dur+0.05);}
 const sfx={
  pulo(){if(!AC)return;const t=AC.currentTime;nota(64,t,0.24,'sine',0.30,sfxG,88);nota(76,t,0.18,'triangle',0.10,sfxG,100);ruido(t,0.16,0.05,1400,'highpass');},
  pulo2(){if(!AC)return;const t=AC.currentTime;nota(72,t,0.22,'sine',0.28,sfxG,96);nota(84,t+0.03,0.16,'triangle',0.12,sfxG,108);},
- estrela(){if(!AC)return;const t=AC.currentTime;nota(93,t,0.14,'sine',0.20,sfxG,null,true);nota(100,t+0.06,0.22,'sine',0.18,sfxG,null,true);},
+ estrela(){if(!AC||!podeSfx('estrela',75))return;const t=AC.currentTime;nota(93,t,0.14,'sine',0.20,sfxG,null,true);nota(100,t+0.06,0.22,'sine',0.18,sfxG,null,true);},
  moeda(){if(!AC)return;const t=AC.currentTime;[88,93,100].forEach((n,i)=>nota(n,t+i*0.06,0.16,'square',0.07,sfxG,null,true));},
- pisar(){if(!AC)return;const t=AC.currentTime; // BOING engracado: mola descendo e subindo + pop
+ pisar(){if(!AC||!podeSfx('pisar',85))return;const t=AC.currentTime; // BOING engracado: mola descendo e subindo + pop
   nota(84,t,0.22,'sine',0.34,sfxG,52);nota(52,t+0.10,0.26,'sine',0.30,sfxG,96,true);
   nota(96,t+0.20,0.16,'triangle',0.20,sfxG,79,true);ruido(t,0.08,0.16,900);
   nota(72,t+0.30,0.12,'square',0.07,sfxG,84,true);},
- caixa(){if(!AC)return;const t=AC.currentTime;ruido(t,0.09,0.16,900);nota(67,t,0.14,'square',0.10,sfxG,79);},
+ caixa(){if(!AC||!podeSfx('caixa',65))return;const t=AC.currentTime;ruido(t,0.09,0.16,900);nota(67,t,0.14,'square',0.10,sfxG,79);},
  poder(){if(!AC)return;const t=AC.currentTime;[72,76,79,84,88].forEach((n,i)=>nota(n,t+i*0.07,0.3,'triangle',0.2,sfxG,null,true));ruido(t,0.5,0.04,3200,'highpass');},
  vida(){if(!AC)return;const t=AC.currentTime;[76,79,84,88,91,96].forEach((n,i)=>nota(n,t+i*0.09,0.42,'triangle',0.22,sfxG,null,true));},
  dash(){if(!AC)return;const t=AC.currentTime;
@@ -155,10 +171,10 @@ const sfx={
   nota(64,t,0.32,'sine',0.30,sfxG,103,true);nota(88,t+0.04,0.26,'triangle',0.20,sfxG,112,true);
   nota(52,t,0.2,'sine',0.34,sfxG,40);[96,100,104].forEach((n,i)=>nota(n,t+0.1+i*0.045,0.18,'sine',0.13,sfxG,null,true));},
  giro(){if(!AC)return;const t=AC.currentTime;nota(72,t,0.34,'sine',0.30,sfxG,108,true);nota(84,t+0.05,0.3,'triangle',0.18,sfxG,120,true);ruido(t,0.3,0.16,1800,'bandpass');},
- quebrar(){if(!AC)return;const t=AC.currentTime;ruido(t,0.28,0.42,650,'lowpass');ruido(t+0.03,0.2,0.3,1500,'bandpass');nota(52,t,0.22,'square',0.22,sfxG,36);[76,69,62].forEach((n,i)=>nota(n,t+0.04+i*0.05,0.14,'triangle',0.14,sfxG,n-10,true));},
+ quebrar(){if(!AC||!podeSfx('quebrar',90))return;const t=AC.currentTime;ruido(t,0.28,0.42,650,'lowpass');ruido(t+0.03,0.2,0.3,1500,'bandpass');nota(52,t,0.22,'square',0.22,sfxG,36);[76,69,62].forEach((n,i)=>nota(n,t+0.04+i*0.05,0.14,'triangle',0.14,sfxG,n-10,true));},
  cano(){if(!AC)return;const t=AC.currentTime;nota(88,t,0.42,'sine',0.30,sfxG,44,true);nota(76,t+0.08,0.36,'triangle',0.18,sfxG,40,true);ruido(t,0.3,0.10,700,'lowpass');},
- golpe(){if(!AC)return;const t=AC.currentTime;ruido(t,0.2,0.3,1100,'bandpass');ruido(t+0.03,0.16,0.2,2600,'bandpass');nota(88,t,0.18,'sine',0.34,sfxG,50);nota(64,t+0.02,0.14,'triangle',0.2,sfxG,44);},
- morte(){if(!AC)return;const t=AC.currentTime;nota(88,t,0.4,'square',0.10,sfxG,52,true);ruido(t,0.35,0.14,600,'lowpass');
+ golpe(){if(!AC||!podeSfx('golpe',90))return;const t=AC.currentTime;ruido(t,0.2,0.3,1100,'bandpass');ruido(t+0.03,0.16,0.2,2600,'bandpass');nota(88,t,0.18,'sine',0.34,sfxG,50);nota(64,t+0.02,0.14,'triangle',0.2,sfxG,44);},
+ morte(){if(!AC||!podeSfx('morte',90))return;const t=AC.currentTime;nota(88,t,0.4,'square',0.10,sfxG,52,true);ruido(t,0.35,0.14,600,'lowpass');
    [96,100,103].forEach((n,i)=>nota(n,t+0.05+i*0.07,0.2,'sine',0.14,sfxG,null,true));},
  machucar(){if(!AC)return;const t=AC.currentTime;nota(70,t,0.3,'sawtooth',0.16,sfxG,52);ruido(t,0.2,0.1,500);},
  fase(){if(!AC)return;const t=AC.currentTime;[72,76,79,84].forEach((n,i)=>{nota(n,t+i*0.13,0.5,'triangle',0.24,sfxG,null,true);nota(n-12,t+i*0.13,0.5,'sine',0.14,sfxG);});},
@@ -167,7 +183,7 @@ const sfx={
    for(let i=0;i<3;i++)nota(b+((i%2)?4:0),t+i*0.11,0.09,'sine',0.035,sfxG,b+7,true);},
  grilo(){if(!AC||!somLigado)return;const t=AC.currentTime;for(let i=0;i<5;i++)nota(96,t+i*0.08,0.045,'sine',0.016);},
  onda(){if(!AC||!somLigado)return;const t=AC.currentTime;ruido(t,1.6,0.05,420,'lowpass');},
- tiro(){if(!AC)return;const t=AC.currentTime;nota(96,t,0.18,'square',0.10,sfxG,64,true);ruido(t,0.12,0.10,1800,'bandpass');},
+ tiro(){if(!AC||!podeSfx('tiro',130))return;const t=AC.currentTime;nota(96,t,0.18,'square',0.10,sfxG,64,true);ruido(t,0.12,0.10,1800,'bandpass');},
  raio(){if(!AC)return;const t=AC.currentTime;ruido(t,0.4,0.30,3200,'highpass');[104,98,91,84].forEach((n,i)=>nota(n,t+i*0.05,0.22,'sawtooth',0.10,sfxG,n-18,true));},
  bolha(){if(!AC)return;const t=AC.currentTime;nota(79,t,0.3,'sine',0.18,sfxG,96,true);nota(88,t+0.12,0.3,'sine',0.14,sfxG,103,true);}
 };
@@ -176,9 +192,9 @@ const sfx={
    segunda metade, harpa em todos os passos, colchao harmonico, baixo
    tum-pa-pa e chocalho discreto. Sem reverb pesado e com poucos
    osciladores por vez, para nao engasgar no celular. Uma trilha por fase. */
-function tomMus(m,t,dur,vol,tipo,ataque,eco,vibrato){ // 1 oscilador so; eco/vibrato sao opcionais e leves
+function tomMus(m,t,dur,vol,tipo,ataque,eco,vibrato){if(!reservarVoz(t,dur,26))return;
  const o=AC.createOscillator(),g=AC.createGain();o.type=tipo||'sine';o.frequency.value=mf(m);
- const at=ataque==null?0.03:ataque;
+ const at=Math.max(0.012,ataque==null?0.03:ataque);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);
  g.gain.setValueAtTime(vol,t+Math.max(at,dur-0.09));
  g.gain.linearRampToValueAtTime(0.0001,t+dur+0.05);
@@ -187,23 +203,24 @@ function tomMus(m,t,dur,vol,tipo,ataque,eco,vibrato){ // 1 oscilador so; eco/vib
   l.frequency.value=5.1;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(4.5,t+0.28);
   l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+0.1);}
  o.start(t);o.stop(t+dur+0.1);}
-function bumbo(t,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+function bumbo(t,vol){if(!reservarVoz(t,0.2,28))return;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.13);
- g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+0.17);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0008,t+0.17);
  o.connect(g);g.connect(musG);o.start(t);o.stop(t+0.2);}
-function caixaBat(t,vol){const src=AC.createBufferSource();src.buffer=ruidoBuf;src.loop=true;
+function caixaBat(t,vol){if(!reservarVoz(t,0.14,28))return;const src=AC.createBufferSource();src.buffer=ruidoBuf;src.loop=true;
  const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1900;f.Q.value=0.8;
- const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
+ const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
  src.connect(f);f.connect(g);g.connect(musG);src.start(t);src.stop(t+0.14);}
-function chocalho(t,vol){ // percussao levissima: 1 fonte de ruido curtinha, sem pesar
+function chocalho(t,vol){if(!reservarVoz(t,0.08,28))return;
  const src=AC.createBufferSource();src.buffer=ruidoBuf;src.loop=true;
  const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=6500;
- const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0006,t+0.055);
+ const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0006,t+0.055);
  src.connect(f);f.connect(g);g.connect(musG);src.start(t);src.stop(t+0.08);}
 /* Instrumentos sintetizados com harmônicos e filtros, para soarem como
    instrumentos de verdade (piano, cordas, flauta, metais, baixo), mas
    ainda leves: no máximo 3 osciladores por nota e sem reverb pesado. */
 function vozInst(m,t,dur,vol,tipo,ataque,eco,vibrato,filtroHz,deslizaFiltro){
+ if(!reservarVoz(t,dur,26))return; // musica nunca passa do teto de vozes
  const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.value=mf(m);
  let destino=g;
  if(filtroHz){const f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=0.7;
@@ -211,7 +228,7 @@ function vozInst(m,t,dur,vol,tipo,ataque,eco,vibrato,filtroHz,deslizaFiltro){
   if(deslizaFiltro)f.frequency.exponentialRampToValueAtTime(deslizaFiltro,t+Math.min(dur,0.28));
   o.connect(f);f.connect(g);}
  else o.connect(g);
- const at=ataque==null?0.02:ataque;
+ const at=Math.max(0.009,ataque==null?0.02:ataque); // ataque nunca abrupto
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);
  g.gain.setValueAtTime(vol*0.82,t+Math.max(at,dur*0.55));
  g.gain.exponentialRampToValueAtTime(0.0006,t+dur+0.08);
@@ -219,15 +236,15 @@ function vozInst(m,t,dur,vol,tipo,ataque,eco,vibrato,filtroHz,deslizaFiltro){
  if(vibrato&&dur>0.3){const l=AC.createOscillator(),lg=AC.createGain();
   l.frequency.value=5.3;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(5,t+0.26);
   l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+0.1);}
+ o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};
  o.start(t);o.stop(t+dur+0.12);}
-function piano(m,t,dur,vol){ // piano: fundamental + harmônicos que apagam rápido
- vozInst(m,t,Math.max(dur,0.55),vol,'triangle',0.004,true,false,5200);
- vozInst(m+12,t,Math.min(dur,0.42),vol*0.34,'sine',0.003,true,false);
- vozInst(m+19,t,Math.min(dur,0.24),vol*0.12,'sine',0.003,false,false);}
+function piano(m,t,dur,vol){ // piano: fundamental + oitava suave (leve, sem estalo)
+ vozInst(m,t,Math.max(dur,0.5),vol,'triangle',0.009,true,false,5200);
+ vozInst(m+12,t,Math.min(dur,0.36),vol*0.30,'sine',0.009,true,false);}
 function cordas(m,t,dur,vol){ // cordas: dois arcos levemente desafinados atrás de filtro
  vozInst(m,t,dur,vol*0.72,'sawtooth',0.10,true,true,1900);
  if(vol<0.04)return; // colchao bem baixinho: 1 arco so, para nao pesar
- const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+ if(!reservarVoz(t,dur,26))return;const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
  o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=7;
  f.type='lowpass';f.frequency.value=1700;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*0.55,t+0.11);
@@ -238,20 +255,20 @@ function cordas(m,t,dur,vol){ // cordas: dois arcos levemente desafinados atrás
 function flauta(m,t,dur,vol){ // flauta: fundamental limpa + oitava suave + vibrato
  vozInst(m,t,dur,vol,'sine',0.045,true,true);
  if(dur>0.25)vozInst(m+12,t,dur,vol*0.16,'triangle',0.05,true,true);}
-function harpa(m,t,vol){ // harpa dedilhada (2 osciladores, leve)
- vozInst(m,t,0.85,vol*0.82,'triangle',0.005,true,false,5200);
- vozInst(m+12,t,0.4,vol*0.26,'sine',0.004,true,false);}
-function celesta(m,t,vol){vozInst(m,t,1.0,vol,'sine',0.005,true,false);
- vozInst(m+24,t,0.5,vol*0.22,'sine',0.004,true,false);}   // celesta brilhante
+function harpa(m,t,vol){ // harpa dedilhada curta (nao acumula vozes)
+ vozInst(m,t,0.55,vol*0.82,'triangle',0.009,true,false,5200);
+ vozInst(m+12,t,0.3,vol*0.24,'sine',0.009,true,false);}
+function celesta(m,t,vol){vozInst(m,t,0.75,vol,'sine',0.009,true,false);
+ vozInst(m+24,t,0.4,vol*0.20,'sine',0.009,true,false);}   // celesta brilhante
 function metais(m,t,dur,vol){ // metais/trompete: serra com filtro que abre no ataque
  vozInst(m,t,dur,vol,'sawtooth',0.035,true,true,850,2600);
  vozInst(m-12,t,dur,vol*0.30,'square',0.04,true,false,900);}
 function pizz(m,t,vol){ // baixo acústico pizzicato
  vozInst(m,t,0.42,vol,'sine',0.008,false,false);
  vozInst(m+12,t,0.26,vol*0.30,'triangle',0.006,false,false,1600);}
-function timpano(m,t,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+function timpano(m,t,vol){if(!reservarVoz(t,0.75,28))return;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
  o.frequency.setValueAtTime(mf(m),t);o.frequency.exponentialRampToValueAtTime(mf(m-7),t+0.45);
- g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+0.65);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.014);g.gain.exponentialRampToValueAtTime(0.0008,t+0.65);
  o.connect(g);g.connect(musG);o.start(t);o.stop(t+0.75);}
 /* Temas ORIGINAIS por ambiente, no espírito das trilhas orquestrais de
    galáxia: cada fase tem um MOTIVO próprio e memorável (não repete o
@@ -309,7 +326,8 @@ TRILHAS.forEach(tr=>{ // monta o tema completo: apresenta, sequencia, responde, 
  const resp=tr.motivo.map(g=>g+4);resp[resp.length-1]=7;por(4,resp,tr.ritmo);  // resposta mais alta (clímax)
  const fimR=tr.ppb===6?[3,2,2,2,3]:[4,3,3,2,4];
  por(6,[tr.motivo[0]+4,5,4,2,0],fimR);});                                      // descida e resolução na tônica
-function agendarMusica(){if(!AC)return;const tr=TRILHAS[faseAtual%20];
+function agendarMusica(){if(!AC)return;if(proxNota<AC.currentTime+0.03)proxNota=AC.currentTime+0.05; // celular travou: pula o atraso, sem rajada de notas
+ const tr=TRILHAS[faseAtual%20];
  const spb=30/tr.bpm; // passo = colcheia
  while(proxNota<AC.currentTime+0.4){const t=proxNota,p=notaIdx%tr.total;
   if(somLigado&&estado==='jogando'){
@@ -376,7 +394,7 @@ document.getElementById('sairOpt').addEventListener('click',async()=>{document.g
  try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}
  mostrarInicio('Você saiu do jogo. Quando quiser, é só iniciar de novo! 😊');});
 document.getElementById('somBtn').addEventListener('click',function(){somLigado=!somLigado;this.textContent=somLigado?'🔊':'🔇';
- if(master)master.gain.value=somLigado?0.9:0;});
+ if(master)master.gain.value=somLigado?0.72:0;});
 /* ============ FASES (longas, inimigos espaçados) ============ */
 const TEMAS=[
  {nome:'Campo Verde',decor:'campo',ceu:['#3a9bdc','#aee3ff','#e8fbff'],sol:'#fff3b0',longe:'#7ec8a9',meio:'#4caf7d',chao:'#8b5a2b',grama:'#35c759',bicho:'#3fae5a',amb:'passaro'},
@@ -428,10 +446,13 @@ function gerarFase(n){
   plats.push({x:x,y:0,w:larg,chao:true});
   // plataforma flutuante alta com fileira de estrelas
   const px=x+80+r()*(larg-320),py=-100-r()*(18+dif*8); // max 126px acima do chao: pulo sobe ~150px
-  plats.push({x:px,y:py,w:190,chao:false});
-  for(let i=0;i<6;i++)estrelas.push({x:px+16+i*32,y:py-34,pego:false,fase:r()*6});
-  if(r()<0.75){const px2=Math.max(x+30,Math.min(px+150,x+larg-190));plats.push({x:px2,y:py-96-r()*22,w:150,chao:false}); // degrau alcancavel a partir da plataforma de baixo
-   for(let i=0;i<4;i++)estrelas.push({x:px2+18+i*36,y:py-140,pego:false,fase:r()*6});}
+  if(r()<0.58){ // plataforma flutuante so as vezes: cenario limpo, sem empilhar
+   plats.push({x:px,y:py,w:190,chao:false});
+   for(let i=0;i<6;i++)estrelas.push({x:px+16+i*32,y:py-34,pego:false,fase:r()*6});
+   if(r()<0.30){ // segundo degrau raro e DESLOCADO de lado, nunca em cima da outra
+    const px2=Math.max(x+30,Math.min(px+(r()<0.5?-205:225),x+larg-180));
+    plats.push({x:px2,y:py-96-r()*22,w:150,chao:false});
+    for(let i=0;i<4;i++)estrelas.push({x:px2+18+i*36,y:py-140,pego:false,fase:r()*6});}}
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
@@ -441,7 +462,7 @@ function gerarFase(n){
   // DESAFIOS como antes (sem as mecanicas novas de progressao):
   // plataforma movel, espinhos, bloco que cai, serra, lava/agua, cano,
   // laser e precisao, destravando conforme as fases avancam.
-  if(n>=1&&seg%2===0){
+  if(n>=1&&seg%3===0){ // desafio a cada 3 trechos: menos plataformas empilhadas
    const pool=['escada','tijolos'];
    if(n>=2)pool.push('movel','movelV');
    if(n>=3)pool.push('espinhos');
@@ -482,7 +503,7 @@ function gerarFase(n){
   // BONUS NAS NUVENS: nao aparece sempre nem do mesmo jeito. Quando surge,
   // o acesso e sorteado (escadinha, movel, elevador, blocos, precisao etc.)
   // e as nuvens mudam de quantidade, tamanho, altura e posicao do premio.
-  if(seg>=3&&seg-ultimoBonusNuvem>=6&&r()<0.20){
+  if(seg>=3&&seg-ultimoBonusNuvem>=7&&r()<0.16){
    ultimoBonusNuvem=seg;
    const bx2=x+larg*(0.30+r()*0.14);
    const acessos=['escadinha','zigzag','movel','elevador','cai','precisao','tijolos','ponte'];
@@ -540,7 +561,7 @@ function gerarFase(n){
    const ex=x+larg*0.80;
    plats.push({x:ex-38,y:-96,w:76,chao:false,tipo:'cano',baseX:ex-38,baseY:-96,dx:0,dy:0});
    desafios.push({tipo:'canoBonus',x:ex,y:0,w:76,fase:r()*6.28,saidaX:ex+760});
-   subsolos.push({x:ex-120,w:1020});
+   subsolos.push({x:ex-120,w:1020}); // paredes de pedra nas duas pontas fecham o tunel
    plats.push({x:ex-120,y:248,w:1020,chao:false,tipo:'subsolo',baseX:ex-120,baseY:248,dx:0,dy:0});
    plats.push({x:ex+150,y:176,w:170,chao:false,tipo:'bloco',baseX:ex+150,baseY:176,dx:0,dy:0});
    plats.push({x:ex+430,y:150,w:170,chao:false,tipo:'bloco',baseX:ex+430,baseY:150,dx:0,dy:0});
@@ -614,6 +635,16 @@ function gerarFase(n){
    hp:hpChefe,hpMax:hpChefe,etapa:1,flash:0,vy:0,py:0,tiroCD:170,dashCD:120,espadaCD:0,espadaT:0,espadaFase:0});
  }
  for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
+ // LIMPEZA: plataforma simples empilhada/sobreposta a outra some
+ // (desafio, acesso de nuvem e subsolo ficam; visual limpo e alcancavel)
+ const sobreX=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+ const bloqueadoras=plats.filter(pl=>!pl.chao&&(pl.tipo||pl.acessoNuvem));
+ const simplesMantidas=[];
+ plats.forEach(pl=>{if(pl.chao||pl.tipo||pl.acessoNuvem)return;
+  const empilhada=bloqueadoras.concat(simplesMantidas).some(q=>
+   sobreX(pl,q)>pl.w*0.45&&Math.abs(pl.y-q.y)<145);
+  if(empilhada)pl.remover=true;else simplesMantidas.push(pl);});
+ for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);
  // nenhuma caixinha fica com plataforma por cima bloqueando a cabecada
  for(let i=caixas.length-1;i>=0;i--){const ca=caixas[i];
   if(plats.some(pl=>!pl.chao&&ca.x>pl.x-30&&ca.x<pl.x+pl.w+30&&pl.y<ca.y-24&&pl.y+30>ca.y-175))caixas.splice(i,1);}
@@ -2016,6 +2047,10 @@ function atualizar(){
  const peAntes=py,cabecaAntes=py-70;
  px+=vx;py+=vy;
  px=Math.max(24,px);
+ // PAREDES DO SUBSOLO: pedra/argila fechando atras (e na frente), ela
+ // nao cai no precipicio andando para tras dentro do tunel
+ (fase.subsolos||[]).forEach(sb=>{if(py>70&&px>sb.x-70&&px<sb.x+sb.w+70)
+  px=Math.max(sb.x+54,Math.min(sb.x+sb.w-54,px));});
  const antes=noChao;noChao=false;plataformaAtual=null;
  /* FISICA SOLIDA de verdade (plataformas E bloquinhos ?, antes e depois
     de bater): pousa em cima, bate a cabeca por baixo e nao atravessa. */
@@ -2035,13 +2070,15 @@ function atualizar(){
  }else{ // subindo: cabecada por baixo
   let batido=null;
   solidos.forEach(s2=>{if(s2.plat&&s2.plat.chao)return;
-   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-12&&py-70<=s2.fundo+2&&py-70>=s2.fundo-46){
+   if(sobrepoeX(s2)&&cabecaAntes>=s2.fundo-30&&py-70<=s2.fundo+4&&py-70>=s2.fundo-62){
     if(!batido||s2.fundo>batido.fundo)batido=s2;}});
-  if(batido){py=batido.fundo+70;vy=1.2;
-   // inimigo EM CIMA do bloco/plataforma morre com a cabecada (tipo Mario)
+  if(batido){py=batido.fundo+70;vy=1.4;
+   // CABECADA mata inimigo EM CIMA do bloco/plataforma (tipo Mario),
+   // mesmo se a plataforma se mexeu um pouco ou ele esta na beirinha
    fase.bichos.forEach(b=>{if(b.morto||VOADORES.has(b.tipo))return;
-    if(b.x>batido.x1-14&&b.x<batido.x2+14&&b.py<=batido.topo+6&&b.py>=batido.topo-72){
-     sfx.pisar();b.py=batido.topo-6;matarBicho(b);}});
+    if(b.x>batido.x1-28&&b.x<batido.x2+28&&b.py<=batido.topo+42&&b.py>=batido.topo-92){
+     sfx.pisar();explodir(b.x,CHAO()+b.py-24,'#ffd93b',16);
+     if(b.tipo==='chefe'||b.tipo==='golem')derrotar(b);else matarBicho(b);}});
    if(batido.caixa)baterCaixa(batido.caixa);}
  }
  // lateral solida: bloquinhos e blocos/tijolos nao atravessam de lado
@@ -2191,6 +2228,10 @@ function atualizar(){
    else if(pisando&&b.tipo==='plantaCarnivora'){perderVida();vy=-9;aviso('🌺 Planta carnívora morde! Use o DASH 💨','#fca5a5');}
    else if(pisando){if(b.hp>(poderForte?2:1)){if(b.flash<=0){b.hp-=(poderForte?2:1);b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
     else{vy=-10.4;noChao=false;sfx.pisar();matarBicho(b);}}
+   else if(vy<-0.8&&py>by+18&&py-70<by+38&&py-70>by-46){
+    // CABECADA DIRETA: pulou e bateu a cabeca no inimigo por baixo -> ele morre
+    sfx.pisar();explodir(b.x,CHAO()+by,'#ffd93b',18);vy=1.4;noChao=false;
+    if(b.tipo==='chefe'||b.tipo==='golem')derrotar(b);else matarBicho(b);}
    else perderVida();
   }});
  fase.tiros=fase.tiros.filter(t=>{t.t++;const freio=tempoPoder>0?0.45:1;t.x+=t.vx*freio;t.y+=t.vy*freio;
@@ -2257,7 +2298,16 @@ function desenhar(){
   c.strokeStyle='rgba(255,190,120,.20)';c.lineWidth=2.4;
   for(let wy=y0+26;wy<y1;wy+=34){c.beginPath();c.moveTo(sx,wy);c.lineTo(sx+sb.w,wy);c.stroke();
    for(let wx=sx+((wy/34)%2)*36;wx<sx+sb.w;wx+=72){c.beginPath();c.moveTo(wx,wy-34);c.lineTo(wx,wy);c.stroke();}}
-  c.fillStyle='#3b1d0d';c.fillRect(sx,y0,sb.w,16);c.fillRect(sx,y0,16,y1-y0);c.fillRect(sx+sb.w-16,y0,16,y1-y0);
+  c.fillStyle='#3b1d0d';c.fillRect(sx,y0,sb.w,16);
+  // paredes laterais de pedra/argila bem visiveis, fechando o tunel
+  [sx,sx+sb.w-36].forEach(wx=>{const pg=c.createLinearGradient(wx,0,wx+36,0);
+   pg.addColorStop(0,'#6b4a2f');pg.addColorStop(0.5,'#8a6548');pg.addColorStop(1,'#54371f');
+   c.fillStyle=pg;c.fillRect(wx,y0,36,y1-y0);
+   c.strokeStyle='rgba(30,16,6,.55)';c.lineWidth=2.2;
+   for(let wy=y0+24;wy<y1;wy+=32){c.beginPath();c.moveTo(wx,wy);c.lineTo(wx+36,wy);c.stroke();
+    c.beginPath();c.moveTo(wx+18,wy-32);c.lineTo(wx+18,wy);c.stroke();}
+   c.fillStyle='rgba(255,214,160,.35)';
+   c.fillRect(wx===sx?wx+33:wx,y0,3,y1-y0);});
   for(let tx=sx+110;tx<sx+sb.w-60;tx+=230){ // tochas
    c.fillStyle='#8a5a2b';c.fillRect(tx-3,y0+44,6,26);
    c.fillStyle='#ff7b33';c.beginPath();c.arc(tx,y0+36,10+Math.sin(animT*0.4+tx)*2,0,6.29);c.fill();
