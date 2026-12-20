@@ -176,6 +176,12 @@ const sfx={
  machucar(){if(!AC)return;const t=AC.currentTime;nota(70,t,0.3,'sawtooth',0.16,sfxG,52);ruido(t,0.2,0.1,500);},
  fase(){if(!AC)return;const t=AC.currentTime;[72,76,79,84].forEach((n,i)=>{nota(n,t+i*0.13,0.5,'triangle',0.24,sfxG,null,true);nota(n-12,t+i*0.13,0.5,'sine',0.14,sfxG);});},
  vitoria(){if(!AC)return;const t=AC.currentTime;[72,76,79,84,79,84,88,91,96].forEach((n,i)=>nota(n,t+i*0.16,0.6,'triangle',0.24,sfxG,null,true));},
+ gameOver(){if(!AC||!somLigado)return;const t=AC.currentTime+0.28; // musiquinha original de game over: melodia tristinha descendo
+  [[76,0,0.42],[74,0.42,0.42],[72,0.84,0.42],[69,1.26,0.72],[67,2.08,0.42],[64,2.50,1.15]].forEach(([n,dt,dur])=>{
+   nota(n,t+dt,dur,'triangle',0.26,sfxG,null,true);
+   nota(n-12,t+dt,dur,'sine',0.13,sfxG,null,true);});
+  [[52,0],[50,0.84],[45,1.26],[40,2.50]].forEach(([n,dt])=>nota(n,t+dt,0.85,'sine',0.20,sfxG,null,true));
+  nota(88,t+3.05,0.7,'sine',0.07,sfxG,null,true);},
  passarinho(){if(!AC||!somLigado)return;const t=AC.currentTime;const b=88+Math.floor(Math.random()*7);
    for(let i=0;i<3;i++)nota(b+((i%2)?4:0),t+i*0.11,0.09,'sine',0.035,sfxG,b+7,true);},
  grilo(){if(!AC||!somLigado)return;const t=AC.currentTime;for(let i=0;i<5;i++)nota(96,t+i*0.08,0.045,'sine',0.016);},
@@ -1145,7 +1151,7 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(escudo){escudo=false;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte){poderForte=false;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
  vidas--;sfx.machucar();explodir(px,py-32,'#ff5d5d',22);atualizarHUD();
- if(vidas<=0){mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
+ if(vidas<=0){sfx.gameOver();mostrarFimJogo('💪 Tenta de novo, Ester!','Você pegou ⭐ '+estrelasTotal+' estrelas.<br>'+finalizarPontuacao()+'<br>Não desiste!');}
  else{const sb=((fase&&fase.subsolos)||[]).find(s=>px>s.x&&px<s.x+s.w&&py>20);
   if(sb){px=sb.x+175;py=248;vy=0;vx=0;noChao=true;plataformaAtual=null;olhando=1;teleporteCD=Math.max(teleporteCD,60);} // perdeu vida no subterraneo: renasce DENTRO do tunel, perto da entrada
   else{px=Math.max(60,cam+80);py=-120;vy=0;}
@@ -1245,7 +1251,7 @@ function dash(){initAudio();if(estado!=='jogando'||animCano||dashCD>0)return;
  for(let i=0;i<16;i++)particulas.push({x:px-dashDir*10,y:CHAO()+py-8-Math.random()*58,
   vx:-dashDir*(3+Math.random()*5),vy:(Math.random()-0.5)*1.6,t:22+Math.random()*16,
   cor:['#a5f3fc','#fff','#ff8fab','#c39bff'][i%4],rr:2+Math.random()*3.2});}
-function derrotar(b){const dano=poderForte?2:1;if(b.hp>dano){if(b.flash>0)return;b.hp-=dano;b.flash=36;sfx.caixa();aviso(b.tipo==='chefe'?'👑 O CHEFE aguentou! Faltam '+b.hp+' golpes!':'💪 Ele aguentou! De novo!','#cbd5e1');}
+function derrotar(b){const dano=poderForte?2:1;if(b.hp>dano){if(b.flash>0)return;b.hp-=dano;b.flash=36;sfx.caixa();}
  else matarBicho(b);}
 /* ============ DESENHO: PERSONAGEM DE PERFIL DETALHADA ============ */
 function desenharEster(c,sx,sy){
