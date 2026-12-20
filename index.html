@@ -358,10 +358,38 @@ function recuperarDoHistorico(){
   });
   localStorage.setItem("controle-producao-dias",JSON.stringify(dias));
 }
+// Pedido mais recente lançado antes deste dia (nos dias guardados ou no
+// histórico), para o pedido continuar valendo nos dias seguintes.
+function pedidoAnterior(p,i,data){
+  let melhor="",valor=0;
+  const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
+  Object.keys(dias).forEach(d=>{
+    const it=dias[d]&&dias[d][i];
+    if(d<data&&it&&+it.ped>0&&d>melhor){melhor=d;valor=+it.ped}
+  });
+  const hist=JSON.parse(localStorage.getItem("controle-producao-hist")||"[]");
+  hist.forEach(h=>{
+    const partes=(h.fab||"").split("/");if(partes.length!==3)return;
+    const iso=`${partes[2]}-${partes[1]}-${partes[0]}`;
+    const det=(h.detalhes||[]).find(x=>x.nome===p.name);
+    if(iso<data&&det&&+det.pedido>0&&iso>melhor){melhor=iso;valor=+det.pedido}
+  });
+  return valor;
+}
 function carregarDia(data){
   const dias=JSON.parse(localStorage.getItem("controle-producao-dias")||"{}");
   const items=dias[data];
   PRODUCTS.forEach((p,i)=>{$("ped"+i).value=items?(items[i].ped||""):"";$("pro"+i).value=items?(items[i].pro||""):""});
+  // Enquanto o produto estiver no estoque, o pedido continua nos outros
+  // dias: sem isso o dia novo abria com pedido zerado e a barrinha de
+  // porcentagem sumia, mesmo com estoque acumulado. O produzido do dia
+  // continua em branco, e é só trocar o pedido quando começar outro.
+  PRODUCTS.forEach((p,i)=>{
+    if(!+$("ped"+i).value&&!+$("pro"+i).value&&acumuladoProduto(p,0)>0){
+      const ant=pedidoAnterior(p,i,data);
+      if(ant)$("ped"+i).value=ant;
+    }
+  });
 }
 function load(){
   try{const d=JSON.parse(localStorage.getItem("controle-producao")||"null");
