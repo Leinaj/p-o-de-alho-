@@ -440,27 +440,27 @@ function gerarFase(n){
   vao=Math.round(Math.max(34,Math.min(n===0?92:168,vao))); // fase 1 leve: buraco maximo bem menor
   const inicioVao=x;x+=vao;
   if(n===0&&seg===1)plats.push({x:inicioVao-30,y:118,w:vao+90,chao:false,tipo:'bloco'}); // 1o buraco tem chao embaixo: cair nao mata
-  for(let i=0;i<6;i++)estrelas.push({x:inicioVao+8+i*(vao/5),y:-120-Math.sin(i/5*Math.PI)*62,pego:false,fase:r()*6});
+  for(let i=0;i<3;i++)estrelas.push({x:inicioVao+10+i*(vao/2),y:-120-Math.sin(i/2*Math.PI)*62,pego:false,fase:r()*6});
   const larg=(560+r()*480-dif*140)+(respiro?150:0);
   plats.push({x:x,y:0,w:larg,chao:true});
   // plataforma flutuante alta com fileira de estrelas
   const px=x+80+r()*(larg-320),py=-100-r()*(18+dif*8); // max 126px acima do chao: pulo sobe ~150px
   if(r()<0.58){ // plataforma flutuante so as vezes: cenario limpo, sem empilhar
    plats.push({x:px,y:py,w:190,chao:false});
-   for(let i=0;i<6;i++)estrelas.push({x:px+16+i*32,y:py-34,pego:false,fase:r()*6});
+   for(let i=0;i<2;i++)estrelas.push({x:px+42+i*104,y:py-34,pego:false,fase:r()*6});
    if(r()<0.30){ // segundo degrau raro e DESLOCADO de lado, nunca em cima da outra
     const px2=Math.max(x+30,Math.min(px+(r()<0.5?-205:225),x+larg-180));
     plats.push({x:px2,y:py-96-r()*22,w:150,chao:false});
-    for(let i=0;i<4;i++)estrelas.push({x:px2+18+i*36,y:py-140,pego:false,fase:r()*6});}}
+    for(let i=0;i<2;i++)estrelas.push({x:px2+36+i*72,y:py-140,pego:false,fase:r()*6});}}
   // caixa de bônus: trecho livre, sem plataforma por cima, altura de cabecear pulando do chão
   if(r()<0.9){for(let tent=0;tent<12;tent++){const cx=x+120+r()*(larg-240);
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
-   if(!bloqueada){const deEstrelas=r()<0.4;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}}
-  // estrelas no chão
-  for(let i=0;i<6;i++)estrelas.push({x:x+60+i*((larg-120)/5),y:-44,pego:false,fase:r()*6});
+   if(!bloqueada){const deEstrelas=r()<0.25;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?5:0,bump:0});break;}}}
+  // estrelas no chão (poucas: era exagerado; so em trechos alternados)
+  if(seg%2===0)for(let i=0;i<3;i++)estrelas.push({x:x+90+i*((larg-180)/2),y:-44,pego:false,fase:r()*6});
   if(respiro){ // RESPIRO: area calma com estrelas apos trecho dificil, sem inimigo
    desafios.push({tipo:'respiro',x:x+90,y:0,w:60,fase:r()*6.28});
-   for(let i=0;i<9;i++)estrelas.push({x:x+150+i*((larg-300)/8),y:-86-Math.sin(i/8*Math.PI)*54,pego:false,fase:r()*6});}
+   for(let i=0;i<5;i++)estrelas.push({x:x+150+i*((larg-300)/4),y:-86-Math.sin(i/4*Math.PI)*54,pego:false,fase:r()*6});}
   // ROTA ALTERNATIVA ocasional: caminho alto dificil com mais recompensa;
   // o caminho baixo pelo chao continua seguro (dificuldade opcional)
   if(seg>=5&&!respiro&&seg%3!==0&&seg-ultimaRotaAlta>=8&&r()<0.16){
@@ -469,7 +469,7 @@ function gerarFase(n){
    desafios.push({tipo:'rotaAlta',x:rx-46,y:0,w:60,fase:r()*6.28});
    [[0,-132,122],[152,-188,106],[298,-244,94]].forEach(dg=>{
     plats.push({x:rx+dg[0],y:dg[1],w:dg[2],chao:false,tipo:'rotaAlta',baseX:rx+dg[0],baseY:dg[1],dx:0,dy:0});
-    for(let i=0;i<4;i++)estrelas.push({x:rx+dg[0]+18+i*((dg[2]-36)/3),y:dg[1]-34,pego:false,fase:r()*6});});
+    for(let i=0;i<2;i++)estrelas.push({x:rx+dg[0]+30+i*(dg[2]-60),y:dg[1]-34,pego:false,fase:r()*6});});
    itensBonus.push({x:rx+345,y:-316,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
   }
   // DESAFIOS como antes (sem as mecanicas novas de progressao):
@@ -502,13 +502,13 @@ function gerarFase(n){
     addPlat(dx-aw/2,td==='precisao'?-150:-118,aw,td,
      {amp:td==='movel'?(90+dif*70)*[0.6,1,1.15][nivelMec]:0,vel:(0.012+dif*0.014)*velMec,fase:r()*6.28,estado:0,timer:0,vy:0,
       tempoCai:[86,62,42][nivelMec],ensino:nivelMec===0});
-    estrelasPlat(dx-aw/2,td==='precisao'?-150:-118,aw,4);
+    estrelasPlat(dx-aw/2,td==='precisao'?-150:-118,aw,2);
    }else if(td==='escada'){
     for(let i=0;i<4;i++){addPlat(dx-128+i*64,-46-i*46,64,'bloco');
-     estrelas.push({x:dx-96+i*64,y:-84-i*46,pego:false,fase:r()*6});}
+     if(i%2===1)estrelas.push({x:dx-96+i*64,y:-84-i*46,pego:false,fase:r()*6});}
    }else if(td==='movelV'){
     addPlat(dx-70-largMec/2,-128,140+largMec,'movelV',{ampY:(62+dif*36)*[0.6,1,1.15][nivelMec],vel:(0.016+dif*0.016)*velMec,fase:r()*6.28,ensino:nivelMec===0});
-    estrelasPlat(dx-70,-176,140,4);
+    estrelasPlat(dx-70,-176,140,2);
    }else{
     desafios.push({tipo:td,x:dx,y:0,w:td==='laser'?34:(110+dif*55)*perigoMec,fase:r()*6.28,dir:1,ensino:nivelMec===0});
    }
@@ -534,7 +534,7 @@ function gerarFase(n){
     const ay=ay0+(((qtdBonusNuvem*17+n*11)%3)-1)*8;
     const plat=Object.assign({x:ax,y:ay,w:aw,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,acessoNuvem:acesso},extra||{});
     plats.push(plat);
-    const qtdEstrelas=Math.max(2,Math.min(5,Math.floor(aw/38)));
+    const qtdEstrelas=2;
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:ax+22+i*((aw-44)/Math.max(1,qtdEstrelas-1)),y:ay-34,pego:false,fase:r()*6});
     return plat;};
    if(acesso==='escadinha'){
@@ -567,12 +567,12 @@ function gerarFase(n){
     nuvemY=Math.max(-282,Math.min(-218,nuvemY+(r()*76-38)));
    }
    nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0,acessoNuvem:acesso});
-    const qtdEstrelas=5+Math.floor(r()*5);
+    const qtdEstrelas=3+Math.floor(r()*2);
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/Math.max(1,qtdEstrelas-1)),y:nv[1]-36,pego:false,fase:r()*6});});
    // premio nem sempre no meio: fica numa nuvem sorteada (as vezes e so chuva de estrelas)
    const nuvemPremio=nuvens[Math.floor(r()*nuvens.length)];
    if(r()<0.78)itensBonus.push({x:nuvemPremio[0]+nuvemPremio[2]/2,y:nuvemPremio[1]-76,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
-   else for(let i=0;i<9;i++)estrelas.push({x:nuvemPremio[0]+34+i*((nuvemPremio[2]-68)/8),y:nuvemPremio[1]-78-Math.sin(i/8*Math.PI)*34,pego:false,fase:r()*6});
+   else for(let i=0;i<5;i++)estrelas.push({x:nuvemPremio[0]+34+i*((nuvemPremio[2]-68)/4),y:nuvemPremio[1]-78-Math.sin(i/4*Math.PI)*34,pego:false,fase:r()*6});
    // NOVIDADE da nuvenzinha (rodizio, nunca a mesma na mesma fase):
    // guardiao voador que mergulha, chuva de estrelas, inimigo na nuvem,
    // caixinha ? na nuvem, dois voadores ou atirador guardando o premio.
@@ -590,8 +590,8 @@ function gerarFase(n){
      nuvemBonus:true,tiroCD:140,espadaCD:0,espadaT:0,espadaFase:0,dashCD:90+Math.floor(r()*70)});};
    if(novidadeNuvem===0){guardiaoNuvem(0);
    }else if(novidadeNuvem===1){ // arco de estrelas sobre as nuvens
-    for(let i=0;i<11;i++)estrelas.push({x:nuvens[0][0]+30+i*((nuvens[nuvens.length-1][0]+nuvens[nuvens.length-1][2]-nuvens[0][0]-60)/10),
-     y:nuvemMeio[1]-104-Math.sin(i/10*Math.PI)*44,pego:false,fase:r()*6});
+    for(let i=0;i<6;i++)estrelas.push({x:nuvens[0][0]+30+i*((nuvens[nuvens.length-1][0]+nuvens[nuvens.length-1][2]-nuvens[0][0]-60)/5),
+     y:nuvemMeio[1]-104-Math.sin(i/5*Math.PI)*44,pego:false,fase:r()*6});
    }else if(novidadeNuvem===2){ // inimigo andando sobre a nuvem do meio
     const tiposNuvem=['tartaruga','lesma','plantinha','ourico','maguinho','besouro','esqueleto','robo']
      .filter(tipo=>({tartaruga:0,lesma:1,plantinha:5,ourico:9,maguinho:12,besouro:15,esqueleto:16,robo:15}[tipo]||0)<=n);
@@ -604,10 +604,10 @@ function gerarFase(n){
      py:nuvemMeio[1],pyBase:nuvemMeio[1],nuvemBonus:true,tiroCD:140,espadaCD:0,espadaT:0,espadaFase:0,dashCD:90});
    }else if(novidadeNuvem===3){ // caixinha ? para cabecear de cima da nuvem
     caixas.push({x:nuvemMeio[0]+nuvemMeio[2]/2,y:nuvemMeio[1]-118,usada:false,
-     nuvemBonus:true,premio:'estrelas',restantes:10,bump:0});
+     nuvemBonus:true,premio:'estrelas',restantes:5,bump:0});
    }else if(novidadeNuvem===4){guardiaoNuvem(-150);guardiaoNuvem(150);
    }else{guardiaoNuvem(0); // guardiao + estrelas em volta do premio
-    for(let i=0;i<7;i++){const ang=i/7*6.28;
+    for(let i=0;i<4;i++){const ang=i/4*6.28;
      estrelas.push({x:nuvemPremio[0]+nuvemPremio[2]/2+Math.cos(ang)*62,
       y:nuvemPremio[1]-76+Math.sin(ang)*34,pego:false,fase:r()*6});}}
   }
@@ -634,7 +634,7 @@ function gerarFase(n){
     const ax=ex+relX+dxVar,ay=Math.max(158,Math.min(214,py2+dyVar));
     const plat=Object.assign({x:ax,y:ay,w:w,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,subsolo:true},extra||{});
     plats.push(plat);platsSubGeradas.push({relX:relX,py2:py2,w:w,ax:ax,ay:ay});
-    const qtdEst=Math.max(2,Math.min(5,Math.floor(w/36)));
+    const qtdEst=Math.max(2,Math.min(3,Math.floor(w/52)));
     for(let i=0;i<qtdEst;i++)estrelas.push({x:ax+20+i*((w-40)/Math.max(1,qtdEst-1)),y:ay-34,pego:false,fase:r()*6});
     return plat;};
    const estrelasChaoSub=lista=>lista.forEach(relX=>
@@ -667,12 +667,12 @@ function gerarFase(n){
      espadaCD:0,espadaT:0,espadaFase:0,dashCD:80+Math.floor(r()*80)});};
    if(layoutSub===0){ // escadinha de blocos/tijolo
     platSub(110,208,130,'bloco');platSub(285,176,150,'tijolo');platSub(480,208,130,'bloco');
-    estrelasChaoSub([10,55,258,456,642,688]);premioSub(545,162);
+    estrelasChaoSub([55,456,688]);premioSub(545,162);
     bichoSub('plataforma',360,176,302,418);bichoSub('chao',662,248,626,700);
     if(n>=6)bichoSub('voador',520,150,432,618);
    }else if(layoutSub===1){ // zigue-zague alto com voador sobrevoando
     platSub(90,192,150,'bloco');platSub(300,160,150,'bloco');platSub(510,192,150,'bloco');
-    estrelasChaoSub([20,268,478,690]);premioSub(375,114);
+    estrelasChaoSub([268,690]);premioSub(375,114);
     bichoSub('voador',375,138,282,478);bichoSub('plataforma',585,192,528,642);
     if(n>=6)bichoSub('chao',662,248,626,700);
    }else if(layoutSub===2){ // plataforma movel sobre espinhos
@@ -680,7 +680,7 @@ function gerarFase(n){
     platSub(300,176,150,'movel',{amp:55,vel:0.014+dif*0.01,fase:r()*6.28});
     platSub(535,198,140,'bloco');
     desafios.push({tipo:'espinhos',x:ex+405+(variacaoSub?((variacaoSub*37)%49)-24:0),y:248,w:130,fase:r()*6.28,subsolo:true});
-    estrelasChaoSub([20,262,502,692]);premioSub(605,152);
+    estrelasChaoSub([262,692]);premioSub(605,152);
     bichoSub('plataforma',165,198,112,218);bichoSub('chao',665,248,628,702);
     if(n>=6)bichoSub('voador',405,140,318,500);
    }else if(layoutSub===3){ // plataformas que caem + serra no chao
@@ -688,16 +688,16 @@ function gerarFase(n){
     platSub(315,172,140,'cai',{estado:0,timer:0,vy:0});
     platSub(525,200,150,'bloco');
     desafios.push({tipo:'serra',x:ex+488+(variacaoSub?((variacaoSub*31)%41)-20:0),y:248,w:90,fase:r()*6.28,subsolo:true});
-    estrelasChaoSub([20,278,692]);premioSub(600,154);
+    estrelasChaoSub([278,692]);premioSub(600,154);
     bichoSub('voador',385,142,300,478);bichoSub('chao',665,248,628,702);
     if(n>=6)bichoSub('plataforma',600,200,542,658);
    }else if(layoutSub===4){ // tijolos quebraveis + caixinha ? alcancavel do chao
     platSub(140,178,72,'tijolo');platSub(222,178,72,'tijolo');platSub(304,178,72,'tijolo');
     caixas.push({x:ex+520+(variacaoSub?((variacaoSub*47)%61)-30:0),y:132,usada:false,subsolo:true,
      premio:qtdSubsolos%2?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],
-     restantes:qtdSubsolos%2?10:0,bump:0});
+     restantes:qtdSubsolos%2?5:0,bump:0});
     platSub(585,206,120,'bloco');
-    estrelasChaoSub([20,82,420,464]);premioSub(645,160);
+    estrelasChaoSub([82,464]);premioSub(645,160);
     bichoSub('plataforma',258,178,162,358);bichoSub('chao',470,248,410,545);
     if(n>=6)bichoSub('voador',520,150,438,612);
    }else{ // elevador + precisao sobre lava
@@ -705,7 +705,7 @@ function gerarFase(n){
     platSub(320,178,105,'precisao',{amp:42,vel:0.016+dif*0.01,fase:r()*6.28});
     platSub(535,200,150,'bloco');
     desafios.push({tipo:'lava',x:ex+470+(variacaoSub?((variacaoSub*43)%49)-24:0),y:248,w:105,fase:r()*6.28,subsolo:true});
-    estrelasChaoSub([20,278,692]);premioSub(372,132);
+    estrelasChaoSub([278,692]);premioSub(372,132);
     bichoSub('voador',372,140,292,462);bichoSub('chao',665,248,628,702);
     if(n>=6)bichoSub('plataforma',610,200,552,668);
    }
@@ -785,7 +785,7 @@ function gerarFase(n){
    v:(0.95+n*0.03)*(n===19?1.18:1),fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
    hp:hpChefe,hpMax:hpChefe,etapa:1,flash:0,vy:0,py:0,tiroCD:170,dashCD:120,espadaCD:0,espadaT:0,espadaFase:0});
  }
- for(let i=0;i<10;i++)estrelas.push({x:comprimento-560+i*46,y:-52,pego:false,fase:i});
+ for(let i=0;i<5;i++)estrelas.push({x:comprimento-520+i*92,y:-52,pego:false,fase:i});
  // LIMPEZA: plataforma simples empilhada/sobreposta a outra some
  // (desafio, acesso de nuvem e subsolo ficam; visual limpo e alcancavel)
  const sobreX=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
@@ -858,7 +858,14 @@ function gerarFase(n){
   if(vaoBicho>vaoMaximoBicho){
    const qtdInserir=Math.floor(vaoBicho/vaoMaximoBicho);
    for(let k=1;k<=qtdInserir;k++)inserirBicho(pontosBicho[i-1]+vaoBicho*k/(qtdInserir+1));}}
- return {plats,estrelas,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[],pocas:[]};
+ // estrela escondida atras de bloco/tijolo/cano/caixinha confunde (parecia
+ // uma estrela branca sem utilidade): essas somem, so fica a visivel e pegavel
+ const estrelasVisiveis=estrelas.filter(s2=>{
+  const dentroBloco=plats.some(pl=>!pl.chao&&['bloco','tijolo','cano'].includes(pl.tipo)&&
+   s2.x>pl.x-16&&s2.x<pl.x+pl.w+16&&s2.y>pl.y-18&&s2.y<pl.y+86);
+  const dentroCaixa=caixas.some(ca=>Math.abs(s2.x-ca.x)<40&&Math.abs(s2.y-ca.y)<44);
+  return !dentroBloco&&!dentroCaixa;});
+ return {plats,estrelas:estrelasVisiveis,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[],pocas:[]};
 }
 /* ============ ESTADO ============ */
 let estado='menu',faseAtual=0,fase=null;
@@ -2259,11 +2266,11 @@ function desenharItem(c,it,sx){
 function desenharEstrela(c,x,y,esc){
  c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.07+x)*0.35);c.scale(esc||1,esc||1);
  
- const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#fff6b0');g.addColorStop(1,'#ffb703');
+ const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#ffe66d');g.addColorStop(0.55,'#ffd93b');g.addColorStop(1,'#f59e0b');
  c.fillStyle=g;c.beginPath();
  for(let i=0;i<10;i++){const r=i%2?6.4:14.5,a=-Math.PI/2+i*Math.PI/5;
   i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
- c.closePath();c.fill();
+ c.closePath();c.fill();c.strokeStyle='#b45309';c.lineWidth=2;c.lineJoin='round';c.stroke();
  c.fillStyle='#8a5a00';c.beginPath();c.arc(-3.4,-1.6,1.5,0,6.29);c.arc(3.4,-1.6,1.5,0,6.29);c.fill();
  c.strokeStyle='#8a5a00';c.lineWidth=1.6;c.beginPath();c.arc(0,1.6,3.6,0.25,Math.PI-0.25);c.stroke();
  c.restore();
@@ -2282,7 +2289,8 @@ function colina(c,base,amp,cor,vel,seed){
    Leve: poucas dezenas de desenhos simples por quadro. */
 function desenharCosmos(c,decor,chao){
  const noturno=decor==='espaco'||decor==='caverna'||decor==='estrelas'||decor==='castelo';
- const forca=noturno?1:(decor==='mar'||decor==='nuvens'?0.55:0.32);
+ if(!noturno)return; // planeta, nebulosa e estrela cadente SO a noite/no espaco (nada na praia de dia)
+ const forca=1;
  // nebulosa: manchas de cor bem suaves atras de tudo
  const neb=[['rgba(168,85,247,',0.14,0.20,0.42],['rgba(236,72,153,',0.10,0.72,0.30],['rgba(56,189,248,',0.10,0.48,0.16]];
  neb.forEach((nb,i)=>{
@@ -2333,7 +2341,7 @@ function desenharFundo(c,tema){
  c.fillStyle=g;c.fillRect(0,0,W,H);
  desenharCosmos(c,decor,chao);
  const noturno=decor==='espaco'||decor==='caverna'||decor==='estrelas'||decor==='castelo';
- if(noturno||decor==='mar'){ // estrelas / brilhos ao fundo
+ if(noturno){ // estrelas / brilhos ao fundo, so a noite
   c.fillStyle='rgba(255,255,255,.9)';
   for(let i=0;i<46;i++){const sx=Math.round((i*173+40-cam*0.05)%(W+20)),sy=(i*67)%Math.max(120,chao-140);
    const r=(i%3===0)?2.4:1.4;c.globalAlpha=0.45+((i*7)%10)/18;
