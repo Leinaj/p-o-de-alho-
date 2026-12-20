@@ -18,6 +18,7 @@ canvas{display:block;width:100vw;height:100dvh}
 .ctl button{width:84px;height:76px;border-radius:22px;border:2px solid rgba(255,255,255,.75);background:rgba(245,158,11,.82);color:#fff;font-size:32px;font-weight:900;}
 #btnPulo{width:132px;font-size:20px;background:rgba(219,39,119,.85)}
 #btnGolpe{width:96px;font-size:20px;background:rgba(124,58,237,.88)}
+#btnPoder{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:2px solid rgba(255,255,255,.85);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,#f59e0b,#db2777);box-shadow:0 8px 22px rgba(219,39,119,.5);animation:pulsaBtn 1.2s ease-in-out infinite}
 .ctl button:active{transform:scale(.94);filter:brightness(1.2)}
 #overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(90,40,140,.55),rgba(219,39,119,.38),rgba(8,8,32,.85));background-size:220% 220%;animation:fundoInicio 9s ease-in-out infinite}
 @keyframes fundoInicio{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
@@ -26,7 +27,7 @@ canvas{display:block;width:100vw;height:100dvh}
 @keyframes flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes brilhaTitulo{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .card{animation:entraCard .55s ease-out}
-.card h1{font-family:"Arial Black","Trebuchet MS",system-ui,sans-serif;letter-spacing:.5px;background:linear-gradient(180deg,#fff7ae 0%,#ffe93b 34%,#ffb52e 62%,#ff7a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #5b21b6;filter:drop-shadow(0 2px 0 #4c1d95) drop-shadow(0 4px 0 #3b1470) drop-shadow(0 7px 5px rgba(30,5,60,.45))}
+.card h1{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:900;letter-spacing:.3px;background:linear-gradient(180deg,#7c3aed,#db2777 58%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(124,58,237,.35))}
 .arte{animation:flutua 3.2s ease-in-out infinite}
 #ovBtn{animation:pulsaBtn 1.5s ease-in-out infinite;box-shadow:0 10px 26px rgba(219,39,119,.45)}
 @media (orientation:portrait){.card{max-width:94vw;padding:14px 16px}.arte{max-width:min(440px,86vw)}}
@@ -46,6 +47,19 @@ canvas{display:block;width:100vw;height:100dvh}
 .arte{border-radius:20px;overflow:hidden;border:3px solid #fff;margin:0 auto 8px;max-width:440px}
 .arte svg{display:block;width:100%;height:auto}
 #ovBtn{font-size:27px;padding:18px 48px}
+#overlay.semCard{background:none}
+.inicio{position:absolute;inset:0;overflow:hidden}
+.inicio svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tituloInicio{position:absolute;top:5.5%;left:0;right:0;margin:0;text-align:center;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:900;font-size:clamp(48px,13vw,86px);line-height:1.02;letter-spacing:.5px;background:linear-gradient(180deg,#fff7cc,#ffd93b 45%,#ff8fab);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(76,29,149,.85)) drop-shadow(0 8px 16px rgba(20,5,50,.45));animation:entraCard .7s ease-out}
+.btnInicio{position:absolute;left:50%;bottom:6.5%;transform:translateX(-50%);border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:20px 52px;font-size:clamp(24px,6vw,34px);font-weight:900;color:#fff;background:linear-gradient(135deg,#f59e0b,#db2777 60%,#7c3aed);box-shadow:0 14px 34px rgba(20,5,50,.5),inset 0 2px 0 rgba(255,255,255,.55);animation:pulsaInicio 1.5s ease-in-out infinite;white-space:nowrap}
+@keyframes pulsaInicio{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
+.esterInicio{animation:correInicio .55s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes correInicio{from{translate:0 0}to{translate:0 -12px}}
+.nuvemInicio{animation:nuvemInicio 9s ease-in-out infinite alternate}
+.nuvemInicio.lenta{animation-duration:13s}
+@keyframes nuvemInicio{from{translate:-14px 0}to{translate:20px 0}}
+.estrelaInicio{animation:piscaInicio 1.8s ease-in-out infinite alternate}
+@keyframes piscaInicio{from{opacity:.35}to{opacity:1}}
 #aviso{position:absolute;inset:0;z-index:9;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(8,8,32,.92);color:#fff;text-align:center;font-size:26px;font-weight:900;padding:24px}
 #aviso .fone{display:block;font-size:64px;animation:gira 1.6s ease-in-out infinite}
 @keyframes gira{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -56,7 +70,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
 <button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
 <div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
-<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnPulo">⬆️ PULAR</button></div>
+<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR PODER</button>
 <div id="overlay"></div>
 <div id="aviso"><div><span class="fone">📱</span>Vira o celular de lado<br>para jogar em tela cheia! 😊</div></div>
 </div>
@@ -405,7 +419,7 @@ function htmlRanking(destaqueId,limite){
   '<li'+(item.id===destaqueId?' class="destaque"':'')+'>'+(medalhas[i]?medalhas[i]+' ':'')+
   escaparHTML(item.nome||'Ester')+' — <b>'+item.pontos+' pontos</b></li>').join('')+'</ol></div>';}
 function mostrarFimJogo(titulo,textoBase){
- estado='menu';$('menuBtn').style.display='none';$('menuBox').style.display='none';
+ estado='menu';poderGuardado=null;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('aventura-ester-nome')||'';}catch(e){}
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+textoBase+'</p>'+
@@ -429,7 +443,7 @@ function mostrarFimJogo(titulo,textoBase){
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});}
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
-let nuvem=0,bolha=0,capa=0,triplo=0,lua=0,raios=[];
+let nuvem=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],poderGuardado=null; // raio/varinha ficam guardados ate apertar USAR
 let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
@@ -479,6 +493,10 @@ function desenharTrancas(c){
   c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(ponta.x-1.3,ponta.y+1.6,1.3,0,6.29);c.fill();});
  c.restore();}
 const $=id=>document.getElementById(id);
+function atualizarBotaoPoder(){const b=$('btnPoder');if(!b)return;
+ const mostrar=estado==='jogando'&&poderGuardado;
+ b.style.display=mostrar?'block':'none';
+ if(mostrar)b.textContent=(poderGuardado==='raio'?'⚡ USAR RAIO':'🪄 USAR VARINHA');}
 function atualizarHUD(){
  $('hudL').textContent='🌟 Fase '+(faseAtual+1)+' — '+(fase?fase.tema.nome:'');
  $('hudR').textContent='🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
@@ -495,7 +513,9 @@ function atualizarHUD(){
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
+ if(poderGuardado)p.push(poderGuardado==='raio'?'⚡ Raio guardado':'🪄 Varinha guardada');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
+ atualizarBotaoPoder();
 }
 function mostrarOverlay(titulo,texto,botao,acao){
  estado='menu';$('menuBtn').style.display='none';$('menuBox').style.display='none';const ov=$('overlay');ov.style.display='flex';
@@ -503,27 +523,63 @@ function mostrarOverlay(titulo,texto,botao,acao){
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
 }
 function mostrarInicio(msg){
- estado='menu';$('menuBtn').style.display='none';$('menuBox').style.display='none';const ov=$('overlay');ov.style.display='flex';
- const arte='<div class="arte"><svg viewBox="0 0 520 190" role="img" aria-label="Desenho da Ester correndo pelo campo">'
- +'<defs><linearGradient id="ceuI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57b6ff"/><stop offset="1" stop-color="#dff6ff"/></linearGradient></defs>'
- +'<rect width="520" height="190" fill="url(#ceuI)"/><circle cx="452" cy="38" r="25" fill="#ffe66d"/>'
- +'<ellipse cx="92" cy="150" rx="150" ry="48" fill="#4caf7d"/><ellipse cx="430" cy="154" rx="170" ry="52" fill="#35c759"/><rect y="158" width="520" height="32" fill="#8b5a2b"/><rect y="150" width="520" height="14" fill="#35c759"/>'
- +'<text x="34" y="52" font-size="30">⭐</text><text x="392" y="92" font-size="26">⭐</text><text x="120" y="42" font-size="24">☁️</text>'
- // Ester de perfil: pernas, vestido, braco, cabeca morena, cabelo black, olho pequeno
- +'<g transform="translate(238,158)"><path d="M0 -34 L-17 -2 M0 -34 L18 -6" stroke="#9c5a33" stroke-width="9" stroke-linecap="round"/><ellipse cx="-12" cy="-1" rx="10" ry="5" fill="#e63946"/><ellipse cx="23" cy="-5" rx="10" ry="5" fill="#e63946"/>'
- +'<path d="M-10 -76 Q-26 -38 -22 -28 Q0 -21 23 -28 Q25 -40 11 -76 Q0 -81 -10 -76" fill="#e84393"/><circle cx="-6" cy="-44" r="3.4" fill="#fff"/><circle cx="9" cy="-54" r="3.4" fill="#fff"/>'
- +'<path d="M5 -68 Q24 -62 34 -50" fill="none" stroke="#b06c3e" stroke-width="8" stroke-linecap="round"/><circle cx="35" cy="-49" r="5.5" fill="#b06c3e"/>'
- +'<circle cx="4" cy="-92" r="17" fill="#b06c3e"/><circle cx="19" cy="-90" r="4.6" fill="#b06c3e"/>'
- +'<g stroke="#241207" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-14 -100 Q-26 -88 -24 -72"/><path d="M-17 -90 Q-28 -82 -27 -68"/><path d="M-8 -108 Q-20 -96 -18 -76"/><path d="M3 -112 Q-9 -100 -8 -80"/></g>'
- +'<circle cx="-24" cy="-69" r="4" fill="#ff5d8f"/><circle cx="-27" cy="-65" r="4" fill="#ffd93b"/><circle cx="-18" cy="-73" r="4" fill="#38bdf8"/><circle cx="-8" cy="-77" r="4" fill="#a78bfa"/>'
- +'<path d="M-15 -86 A18 18 0 0 1 20 -98 Q11 -108 0 -105 Q-13 -103 -15 -86" fill="#241207"/>'
- +'<ellipse cx="10" cy="-112" rx="8" ry="5" fill="#ffd93b" transform="rotate(-24 10 -112)"/><ellipse cx="24" cy="-112" rx="8" ry="5" fill="#ffd93b" transform="rotate(24 24 -112)"/>'
- +'<ellipse cx="12" cy="-95" rx="3.8" ry="4.8" fill="#fff"/><circle cx="13.2" cy="-95" r="2.3" fill="#2b1608"/><circle cx="14" cy="-96.6" r="0.9" fill="#fff"/>'
- +'<circle cx="12" cy="-84" r="4.6" fill="rgba(255,130,150,.65)"/><path d="M14 -83 Q18 -79 21 -84" fill="none" stroke="#7a2d1d" stroke-width="2"/></g>'
- +'<text x="430" y="146" font-size="34">🐢</text><text x="58" y="146" font-size="30">🌸</text></svg></div>';
- ov.innerHTML='<div class="card"><h1>🌟 Aventura da Ester 🌟</h1>'+arte+'<p>'+(msg||'Toque em Iniciar: o jogo vira de lado sozinho! 📱↔️')+'<br>São <b>20 fases</b>, cada uma num lugar diferente, cada vez mais difíceis e com música própria!<br>Ande com as setinhas, pule normal, pise nos bichinhos e use o <b>💨 DASH</b> para atravessar os bichinhos. Cuidado: monstros novos a cada fase, alguns <b>atiram</b> e tem <b>👑 CHEFE</b> a cada 5 fases! Ao pegar um poder, o nome dele aparece na tela ✨<br>⭐ 100 estrelas = ❤️ 1 vida extra!<br>🏆 Derrotar bichinhos dá <b>pontos</b>: quanto mais difícil o bichinho, mais pontos ele vale! E cada ⭐ estrela vale <b>10 pontos</b>!'+(recorde>0?'<br>🏅 Recorde: <b>'+recorde+' pontos</b>':'')+(lerRanking().length?htmlRanking(null,3):'')+'<br>Caixinhas <b>?</b> têm poderes incríveis (um de cada vez: pegou outro, o anterior desliga): 🪽 asas · 🌟 invencível · 🧲 ímã · ☁️ nuvem voadora · 🫧 bolha · ⚡ raio · 🪂 capa · 🦘 pulo triplo · 🪄 varinha mágica · 🌙 gravidade da lua</p><button id="ovBtn">Iniciar o jogo ▶️</button></div>';
- $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';novoJogo();});
-}
+ estado='menu';poderGuardado=null;atualizarBotaoPoder();
+ $('menuBtn').style.display='none';$('menuBox').style.display='none';
+ const ov=$('overlay');ov.style.display='flex';ov.classList.add('semCard');
+ // Abertura em tela cheia (vertical): so desenho, titulo e botao de iniciar.
+ const estrelas=[[40,70,16],[110,150,11],[470,90,18],[420,210,12],[70,300,12],[500,340,14],[150,60,10],[330,120,11],[250,200,9],[40,470,11],[505,520,12]]
+  .map((e,i)=>'<text class="estrelaInicio" style="animation-delay:'+(i*0.35)+'s" x="'+e[0]+'" y="'+e[1]+'" font-size="'+e[2]+'">⭐</text>').join('');
+ ov.innerHTML='<div class="inicio">'
+ +'<svg viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ester de trancinhas correndo num reino mágico">'
+ +'<defs>'
+ +'<linearGradient id="ceuInicio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1b6e"/><stop offset=".42" stop-color="#7c3aed"/><stop offset=".72" stop-color="#ff8fab"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>'
+ +'<linearGradient id="vestidoInicio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5d8f"/><stop offset="1" stop-color="#c9184a"/></linearGradient>'
+ +'<radialGradient id="brilhoLua"><stop offset="0" stop-color="#fff7cc" stop-opacity=".95"/><stop offset="1" stop-color="#fff7cc" stop-opacity="0"/></radialGradient>'
+ +'</defs>'
+ +'<rect width="540" height="960" fill="url(#ceuInicio)"/>'
+ +'<circle cx="452" cy="128" r="105" fill="url(#brilhoLua)"/><circle cx="452" cy="128" r="46" fill="#fff3b0"/><circle cx="436" cy="116" r="9" fill="#f2d98c"/><circle cx="466" cy="142" r="7" fill="#f2d98c"/>'
+ +estrelas
+ +'<g class="nuvemInicio"><ellipse cx="105" cy="250" rx="78" ry="30" fill="rgba(255,255,255,.92)"/><ellipse cx="150" cy="232" rx="52" ry="34" fill="rgba(255,255,255,.95)"/></g>'
+ +'<g class="nuvemInicio lenta"><ellipse cx="445" cy="385" rx="86" ry="30" fill="rgba(255,255,255,.85)"/><ellipse cx="405" cy="366" rx="52" ry="32" fill="rgba(255,255,255,.9)"/></g>'
+ // castelo magico ao fundo
+ +'<g fill="#3b1470" opacity=".88"><rect x="356" y="520" width="118" height="190" rx="10"/><rect x="330" y="470" width="52" height="240" rx="10"/><rect x="452" y="450" width="56" height="260" rx="10"/>'
+ +'<path d="M322 474 L356 408 L390 474Z"/><path d="M444 454 L480 382 L516 454Z"/><path d="M398 524 L415 462 L432 524Z"/></g>'
+ +'<g fill="#ffe66d"><rect x="348" y="512" width="15" height="24" rx="7"/><rect x="472" y="492" width="15" height="24" rx="7"/><rect x="405" y="572" width="18" height="30" rx="9"/><rect x="405" y="632" width="18" height="30" rx="9"/></g>'
+ +'<path d="M480 382 l34 12 l-34 12Z" fill="#ff5d8f"/><path d="M356 408 l30 10 l-30 11Z" fill="#ffd93b"/>'
+ // colinas e caminho
+ +'<ellipse cx="70" cy="760" rx="300" ry="150" fill="#2f9e5f"/><ellipse cx="500" cy="790" rx="300" ry="160" fill="#35b36b"/>'
+ +'<path d="M0 800 Q270 742 540 806 L540 960 L0 960Z" fill="#1f7a45"/>'
+ +'<path d="M150 960 Q250 842 330 796 Q410 842 470 960Z" fill="#f2c879"/>'
+ +'<g font-size="30"><text x="34" y="852">🌸</text><text x="96" y="902">🌼</text><text x="452" y="884">🌸</text><text x="492" y="820">🌷</text><text x="18" y="930">🌷</text></g>'
+ +'<text x="66" y="790" font-size="44">🐢</text><text x="452" y="742" font-size="34">🦋</text><text x="92" y="640" font-size="30">🦋</text>'
+ // Ester grande correndo, de perfil, trancinhas curtinhas com micangas
+ +'<g class="esterInicio" transform="translate(252,812)">'
+ +'<ellipse cx="0" cy="8" rx="86" ry="14" fill="rgba(0,0,0,.22)"/>'
+ +'<path d="M-6 -92 L-66 -34 L-96 -52" fill="none" stroke="#8a4f2a" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>'
+ +'<path d="M8 -92 L62 -48 L104 -62" fill="none" stroke="#9c5a33" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>'
+ +'<ellipse cx="-104" cy="-54" rx="27" ry="13" fill="#e63946" transform="rotate(-24 -104 -54)"/><ellipse cx="112" cy="-64" rx="27" ry="13" fill="#e63946" transform="rotate(-12 112 -64)"/>'
+ +'<path d="M-34 -218 Q-76 -112 -62 -84 Q0 -62 66 -84 Q58 -140 34 -218 Q0 -234 -34 -218Z" fill="url(#vestidoInicio)"/>'
+ +'<circle cx="-24" cy="-128" r="9" fill="#fff"/><circle cx="22" cy="-164" r="9" fill="#ffd93b"/><circle cx="6" cy="-102" r="8" fill="#fff"/>'
+ +'<path d="M-62 -86 Q0 -64 66 -86 L58 -68 Q0 -48 -54 -68Z" fill="#ffd93b"/>'
+ +'<path d="M-22 -202 L-82 -150 L-112 -176" fill="none" stroke="#8a4f2a" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>'
+ +'<path d="M28 -202 L86 -168 L118 -196" fill="none" stroke="#b06c3e" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>'
+ +'<circle cx="-116" cy="-178" r="14" fill="#8a4f2a"/><circle cx="122" cy="-198" r="14" fill="#b06c3e"/>'
+ +'<circle cx="16" cy="-262" r="52" fill="#b06c3e"/><circle cx="62" cy="-254" r="14" fill="#b06c3e"/>'
+ +'<g stroke="#241207" stroke-width="19" stroke-linecap="round" fill="none">'
+ +'<path d="M-30 -292 Q-66 -262 -62 -220"/><path d="M-42 -272 Q-74 -248 -72 -212"/><path d="M-12 -306 Q-46 -276 -42 -232"/><path d="M14 -312 Q-16 -284 -14 -240"/><path d="M38 -306 Q16 -280 18 -242"/></g>'
+ +'<g><circle cx="-62" cy="-214" r="11" fill="#ff5d8f"/><circle cx="-72" cy="-206" r="11" fill="#ffd93b"/><circle cx="-42" cy="-226" r="11" fill="#38bdf8"/><circle cx="-14" cy="-234" r="11" fill="#a78bfa"/><circle cx="18" cy="-236" r="11" fill="#ff5d8f"/></g>'
+ +'<path d="M-38 -252 A54 54 0 0 1 66 -282 Q42 -314 4 -310 Q-34 -306 -38 -252Z" fill="#241207"/>'
+ +'<ellipse cx="28" cy="-316" rx="22" ry="13" fill="#ffd93b" transform="rotate(-24 28 -316)"/><ellipse cx="66" cy="-316" rx="22" ry="13" fill="#ffd93b" transform="rotate(24 66 -316)"/><circle cx="47" cy="-314" r="10" fill="#ff5d8f"/>'
+ +'<ellipse cx="38" cy="-266" rx="10" ry="13" fill="#fff"/><circle cx="41" cy="-266" r="6" fill="#2b1608"/><circle cx="43" cy="-269" r="2.4" fill="#fff"/>'
+ +'<path d="M28 -284 Q38 -290 48 -284" fill="none" stroke="#241207" stroke-width="4" stroke-linecap="round"/>'
+ +'<circle cx="34" cy="-238" r="13" fill="rgba(255,130,150,.7)"/><path d="M40 -236 Q50 -226 60 -238" fill="none" stroke="#7a2d1d" stroke-width="5" stroke-linecap="round"/>'
+ +'</g>'
+ +'<g fill="#fff3b0"><text class="estrelaInicio" x="128" y="560" font-size="26">✦</text><text class="estrelaInicio" style="animation-delay:.7s" x="392" y="620" font-size="22">✦</text><text class="estrelaInicio" style="animation-delay:1.2s" x="300" y="470" font-size="20">✦</text></g>'
+ +'</svg>'
+ +'<h1 class="tituloInicio">Aventura<br>da Ester</h1>'
+ +'<button id="ovBtn" class="btnInicio">▶️ Iniciar o jogo</button>'
+ +'</div>';
+ $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';ov.classList.remove('semCard');novoJogo();});}
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
@@ -542,7 +598,21 @@ const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencíve
  nuvem:'Nuvem voadora',bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',lua:'Gravidade da lua'};
 function limparPoderes(){ // so UMA habilidade ativa por vez
  poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
- nuvem=bolha=capa=triplo=lua=0;escudo=false;}
+ nuvem=bolha=capa=triplo=lua=0;escudo=false;poderGuardado=null;atualizarBotaoPoder();}
+function ativarPoderGuardado(){ // botao USAR: dispara o poder guardado na hora escolhida
+ if(estado!=='jogando'||!poderGuardado)return;
+ const tipo=poderGuardado;poderGuardado=null;atualizarBotaoPoder();
+ if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
+  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
+   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
+   raios.push({x1:px,y1:py-46,x2:b.x,y2:by,t:20});derrotar(b);});
+  explodir(px,py-34,'#ffe66d',26);}
+ if(tipo==='varinha'){aviso('🪄 Varinha mágica','#f0abfc');
+  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>350)return;
+   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
+   explodir(b.x,CHAO()+by,'#f0abfc',16);explodir(b.x,CHAO()+by-12,'#ffd93b',10);
+   if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
+ atualizarHUD();}
 function aplicarPremio(tipo){
  limparPoderes(); // pegou poder novo: o anterior desliga na hora
  if(tipo==='flor'){poderForte=true;aviso('🌸 Flor da força','#ff8fab');}
@@ -558,16 +628,8 @@ function aplicarPremio(tipo){
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
- if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
-  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
-   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
-   raios.push({x1:px,y1:py-46,x2:b.x,y2:by,t:20});derrotar(b);});
-  explodir(px,py-34,'#ffe66d',26);}
- if(tipo==='varinha'){aviso('🪄 Varinha mágica','#f0abfc');
-  fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>350)return;
-   const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
-   explodir(b.x,CHAO()+by,'#f0abfc',16);explodir(b.x,CHAO()+by-12,'#ffd93b',10);
-   if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
+ if(tipo==='raio'){poderGuardado='raio';aviso('⚡ Raio','#ffe66d');}       // guardado: usa no botao USAR
+ if(tipo==='varinha'){poderGuardado='varinha';aviso('🪄 Varinha mágica','#f0abfc');} // guardada: usa no botao USAR
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-32,'#ff8fab',30);atualizarHUD();}
 function perderVida(){if(invencivel>0||invPoder>0)return;
@@ -587,10 +649,12 @@ function segurar(id,k){const b=$(id);
 segurar('btnEsq','l');segurar('btnDir','r');
 $('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=true;pular();});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
-$('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();dash();});
+$('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();dash();});
+$('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado();});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='ArrowRight')teclas.r=true;
  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();teclas.pulo=true;if(!e.repeat)pular();}
- if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();});
+ if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();
+ if(e.key==='e'||e.key==='E'||e.key==='c'||e.key==='C')ativarPoderGuardado();});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
 function pular(){initAudio();if(estado!=='jogando')return;
  if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;sfx.pulo();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
@@ -1531,30 +1595,20 @@ function atualizar(){
  if(px>=fase.comprimento-60)completarFase();
 }
 
-// Letra estilo ARCADE 3D (inspirada na referencia, original): gordinha amarela/laranja,
-// contorno roxo, extrusao roxa embaixo e sombra -- sempre reta/alinhada, sem tortinho.
-function fonteDoce(px){return '900 '+px+'px "Arial Black","Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif';}
+// Letra de jogo profissional, reta e magica: degradê branco -> cor do poder -> dourado,
+// contorno roxo fino e sombra suave. Legivel, sem efeito 3D pesado e sem tortinho.
+function fonteDoce(px){return '900 '+px+'px "Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif';}
 function desenharTextoDoce(c,txt,x,y,fs,cor){
  c.save();c.translate(x,y);
  c.font=fonteDoce(fs);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.miterLimit=2;
- try{c.letterSpacing='0.5px';}catch(e){}
- const prof=Math.max(3,Math.round(fs*0.17)); // profundidade do 3D
- // sombra macia no chao do texto
- c.shadowColor='rgba(30,5,60,.45)';c.shadowBlur=5;c.shadowOffsetY=prof+3;
- c.fillStyle='#2a0a52';c.fillText(txt,0,prof);
+ try{c.letterSpacing='0.4px';}catch(e){}
+ c.shadowColor='rgba(43,16,84,.55)';c.shadowBlur=6;c.shadowOffsetY=2;
+ c.lineWidth=Math.max(3,fs*0.16);c.strokeStyle='rgba(76,29,149,.92)';
+ c.strokeText(txt,0,0);
  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
- // extrusao roxa (camadas descendo) = efeito 3D arcade
- c.lineWidth=Math.max(3,fs*0.20);c.strokeStyle='#4c1d95';
- for(let i=prof;i>=1;i--){c.fillStyle=i===prof?'#2a0a52':'#4c1d95';c.strokeText(txt,0,i);c.fillText(txt,0,i);}
- // contorno roxo da face
- c.strokeStyle='#5b21b6';c.strokeText(txt,0,0);
- // face amarela -> laranja, com faixa de brilho em cima
  const g=c.createLinearGradient(0,-fs*0.55,0,fs*0.55);
- g.addColorStop(0,'#fffbe0');g.addColorStop(0.30,'#ffe93b');g.addColorStop(0.58,'#ffb52e');g.addColorStop(0.85,cor||'#ff8a1e');g.addColorStop(1,'#ff6a00');
+ g.addColorStop(0,'#ffffff');g.addColorStop(0.42,cor||'#ffd93b');g.addColorStop(1,'#ffb52e');
  c.fillStyle=g;c.fillText(txt,0,0);
- // brilho gloss na metade de cima das letras
- c.save();c.beginPath();c.rect(-c.measureText(txt).width/2-4,-fs*0.58,c.measureText(txt).width+8,fs*0.42);c.clip();
- c.globalAlpha=0.35;c.fillStyle='#ffffff';c.fillText(txt,0,-1);c.restore();
  c.restore();}
 function desenhar(){
  const c=ctx,tema=fase?fase.tema:TEMAS[0],chaoY=CHAO();
