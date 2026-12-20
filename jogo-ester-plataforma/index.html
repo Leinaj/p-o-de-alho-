@@ -446,14 +446,14 @@ function gerarFase(n){
   vao=Math.round(Math.max(34,Math.min(n===0?92:168,vao))); // fase 1 leve: buraco maximo bem menor
   const inicioVao=x;x+=vao;
   if(n===0&&seg===1)plats.push({x:inicioVao-30,y:118,w:vao+90,chao:false,tipo:'bloco'}); // 1o buraco tem chao embaixo: cair nao mata
-  for(let i=0;i<3;i++)estrelas.push({x:inicioVao+10+i*(vao/2),y:-120-Math.sin(i/2*Math.PI)*62,pego:false,fase:r()*6});
+  for(let i=0;i<2;i++)estrelas.push({x:inicioVao+vao*0.28+i*vao*0.44,y:-138-Math.sin(i*Math.PI)*30,pego:false,fase:r()*6}); // so 2 guiando o pulo do buraco
   const larg=(560+r()*480-dif*140)+(respiro?150:0);
   plats.push({x:x,y:0,w:larg,chao:true});
   // plataforma flutuante alta com fileira de estrelas
   const px=x+80+r()*(larg-320),py=-100-r()*(18+dif*8); // max 126px acima do chao: pulo sobe ~150px
   if(r()<0.58){ // plataforma flutuante so as vezes: cenario limpo, sem empilhar
    plats.push({x:px,y:py,w:190,chao:false});
-   for(let i=0;i<2;i++)estrelas.push({x:px+42+i*104,y:py-34,pego:false,fase:r()*6});
+   for(let i=0;i<3;i++)estrelas.push({x:px+34+i*61,y:py-34,pego:false,fase:r()*6}); // 3 em cima da plataforma flutuante
    if(r()<0.30){ // segundo degrau raro e DESLOCADO de lado, nunca em cima da outra
     const px2=Math.max(x+30,Math.min(px+(r()<0.5?-205:225),x+larg-180));
     plats.push({x:px2,y:py-96-r()*22,w:150,chao:false});
@@ -463,10 +463,10 @@ function gerarFase(n){
    const bloqueada=plats.some(p=>!p.chao&&cx>p.x-56&&cx<p.x+p.w+56);
    if(!bloqueada){const deEstrelas=r()<0.85;caixas.push({x:cx,y:-118,usada:false,premio:deEstrelas?'estrelas':PREMIOS[premioIdx++%PREMIOS.length],restantes:deEstrelas?10:0,bump:0});break;}}} // maioria so estrelas (ate 10); poder bem raro, para nao ficar facil
   // estrelas no chão (poucas: era exagerado; so em trechos alternados)
-  if(seg%2===0)for(let i=0;i<3;i++)estrelas.push({x:x+90+i*((larg-180)/2),y:-44,pego:false,fase:r()*6});
+  if(seg%3===0)for(let i=0;i<2;i++)estrelas.push({x:x+larg*0.35+i*larg*0.3,y:-44,pego:false,fase:r()*6}); // bem poucas no chao: estrela boa fica em cima de plataforma
   if(respiro){ // RESPIRO: area calma com estrelas apos trecho dificil, sem inimigo
    desafios.push({tipo:'respiro',x:x+90,y:0,w:60,fase:r()*6.28});
-   for(let i=0;i<5;i++)estrelas.push({x:x+150+i*((larg-300)/4),y:-86-Math.sin(i/4*Math.PI)*54,pego:false,fase:r()*6});}
+   for(let i=0;i<3;i++)estrelas.push({x:x+200+i*((larg-400)/2),y:-92-Math.sin(i/2*Math.PI)*44,pego:false,fase:r()*6});}
   // ROTA ALTERNATIVA ocasional: caminho alto dificil com mais recompensa;
   // o caminho baixo pelo chao continua seguro (dificuldade opcional)
   if(seg>=5&&!respiro&&seg%3!==0&&seg-ultimaRotaAlta>=8&&r()<0.16){
@@ -540,7 +540,7 @@ function gerarFase(n){
     const ay=ay0+(((qtdBonusNuvem*17+n*11)%3)-1)*8;
     const plat=Object.assign({x:ax,y:ay,w:aw,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,acessoNuvem:acesso},extra||{});
     plats.push(plat);
-    const qtdEstrelas=2;
+    const qtdEstrelas=2; // em cima da plataforma de acesso, onde ela pega subindo
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:ax+22+i*((aw-44)/Math.max(1,qtdEstrelas-1)),y:ay-34,pego:false,fase:r()*6});
     return plat;};
    if(acesso==='escadinha'){
@@ -573,12 +573,12 @@ function gerarFase(n){
     nuvemY=Math.max(-282,Math.min(-218,nuvemY+(r()*76-38)));
    }
    nuvens.forEach(nv=>{plats.push({x:nv[0],y:nv[1],w:nv[2],chao:false,tipo:'nuvemBonus',baseX:nv[0],baseY:nv[1],dx:0,dy:0,acessoNuvem:acesso});
-    const qtdEstrelas=3+Math.floor(r()*2);
+    const qtdEstrelas=2+Math.floor(r()*2); // 2 a 3 por nuvem, em cima dela
     for(let i=0;i<qtdEstrelas;i++)estrelas.push({x:nv[0]+26+i*((nv[2]-52)/Math.max(1,qtdEstrelas-1)),y:nv[1]-36,pego:false,fase:r()*6});});
    // premio nem sempre no meio: fica numa nuvem sorteada (as vezes e so chuva de estrelas)
    const nuvemPremio=nuvens[Math.floor(r()*nuvens.length)];
    if(r()<0.78)itensBonus.push({x:nuvemPremio[0]+nuvemPremio[2]/2,y:nuvemPremio[1]-76,tipo:PREMIOS[premioIdx++%PREMIOS.length],vy:0,vx:0,t:-99999});
-   else for(let i=0;i<5;i++)estrelas.push({x:nuvemPremio[0]+34+i*((nuvemPremio[2]-68)/4),y:nuvemPremio[1]-78-Math.sin(i/4*Math.PI)*34,pego:false,fase:r()*6});
+   else for(let i=0;i<3;i++)estrelas.push({x:nuvemPremio[0]+44+i*((nuvemPremio[2]-88)/2),y:nuvemPremio[1]-36,pego:false,fase:r()*6}); // em cima da nuvem
    // NOVIDADE da nuvenzinha (rodizio, nunca a mesma na mesma fase):
    // guardiao voador que mergulha, chuva de estrelas, inimigo na nuvem,
    // caixinha ? na nuvem, dois voadores ou atirador guardando o premio.
@@ -596,8 +596,8 @@ function gerarFase(n){
      nuvemBonus:true,tiroCD:140,espadaCD:0,espadaT:0,espadaFase:0,dashCD:90+Math.floor(r()*70)});};
    if(novidadeNuvem===0){guardiaoNuvem(0);
    }else if(novidadeNuvem===1){ // arco de estrelas sobre as nuvens
-    for(let i=0;i<6;i++)estrelas.push({x:nuvens[0][0]+30+i*((nuvens[nuvens.length-1][0]+nuvens[nuvens.length-1][2]-nuvens[0][0]-60)/5),
-     y:nuvemMeio[1]-104-Math.sin(i/5*Math.PI)*44,pego:false,fase:r()*6});
+    for(let i=0;i<4;i++)estrelas.push({x:nuvens[0][0]+40+i*((nuvens[nuvens.length-1][0]+nuvens[nuvens.length-1][2]-nuvens[0][0]-80)/3),
+     y:nuvemMeio[1]-92-Math.sin(i/3*Math.PI)*36,pego:false,fase:r()*6});
    }else if(novidadeNuvem===2){ // inimigo andando sobre a nuvem do meio
     const tiposNuvem=['tartaruga','lesma','plantinha','ourico','maguinho','besouro','esqueleto','robo']
      .filter(tipo=>({tartaruga:0,lesma:1,plantinha:5,ourico:9,maguinho:12,besouro:15,esqueleto:16,robo:15}[tipo]||0)<=n);
@@ -613,7 +613,7 @@ function gerarFase(n){
      nuvemBonus:true,premio:'estrelas',restantes:10,bump:0});
    }else if(novidadeNuvem===4){guardiaoNuvem(-150);guardiaoNuvem(150);
    }else{guardiaoNuvem(0); // guardiao + estrelas em volta do premio
-    for(let i=0;i<4;i++){const ang=i/4*6.28;
+    for(let i=0;i<3;i++){const ang=i/3*6.28;
      estrelas.push({x:nuvemPremio[0]+nuvemPremio[2]/2+Math.cos(ang)*62,
       y:nuvemPremio[1]-76+Math.sin(ang)*34,pego:false,fase:r()*6});}}
   }
@@ -640,7 +640,7 @@ function gerarFase(n){
     const ax=ex+relX+dxVar,ay=Math.max(158,Math.min(214,py2+dyVar));
     const plat=Object.assign({x:ax,y:ay,w:w,chao:false,tipo:tipo,baseX:ax,baseY:ay,dx:0,dy:0,subsolo:true},extra||{});
     plats.push(plat);platsSubGeradas.push({relX:relX,py2:py2,w:w,ax:ax,ay:ay});
-    const qtdEst=Math.max(2,Math.min(3,Math.floor(w/52)));
+    const qtdEst=2; // 2 em cima de cada plataforma do tunel
     for(let i=0;i<qtdEst;i++)estrelas.push({x:ax+20+i*((w-40)/Math.max(1,qtdEst-1)),y:ay-34,pego:false,fase:r()*6});
     return plat;};
    const estrelasChaoSub=lista=>lista.forEach(relX=>
@@ -796,7 +796,7 @@ function gerarFase(n){
    v:(0.95+n*0.03)*(n===19?1.18:1),fase:1,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
    hp:hpChefe,hpMax:hpChefe,etapa:1,flash:0,vy:0,py:0,tiroCD:170,dashCD:120,espadaCD:0,espadaT:0,espadaFase:0});
  }
- for(let i=0;i<5;i++)estrelas.push({x:comprimento-520+i*92,y:-52,pego:false,fase:i});
+ for(let i=0;i<3;i++)estrelas.push({x:comprimento-460+i*110,y:-52,pego:false,fase:i});
  // LIMPEZA: plataforma simples empilhada/sobreposta a outra some
  // (desafio, acesso de nuvem e subsolo ficam; visual limpo e alcancavel)
  const sobreX=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
@@ -970,8 +970,8 @@ let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
 /* Trancinhas com fisica (Verlet): balancam com atraso/inercia ao correr, pular e dar dash */
-const TRANCAS_DEF=[[-11,-94,3],[-14,-85,2],[-13,-76,2],[-6,-100,4],[2,-102,4],[10,-98,3]]; // trancinhas bem curtinhas, ate a metade do pescoco
-const TRANCA_SEG=7;
+const TRANCAS_DEF=[[-8,-108,3],[-10,-99,2],[-9,-90,2],[-4,-116,4],[2,-118,4],[7,-112,3]]; // raizes na cabeca menor de adolescente // trancinhas bem curtinhas, ate a metade do pescoco
+const TRANCA_SEG=6;
 let trancas=[];
 function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map(d=>{
  const ax=px+olhando*d[0]*0.72,ay=chaoY+py+d[1]*0.72,pts=[];
@@ -1004,7 +1004,7 @@ function desenharTrancas(c){
  trancas.forEach((tr,ti)=>{
   const pts=tr.pts.map(p=>({x:Math.round(p.x-cam),y:Math.round(p.y)}));
   for(let i=1;i<pts.length;i++){const f=i/(pts.length-1);
-   c.strokeStyle=i%2?'#2b1a0c':'#1d1007';c.lineWidth=7.2-f*3.4;
+   c.strokeStyle=i%2?'#2b1a0c':'#1d1007';c.lineWidth=5.8-f*2.6;
    const ddx=pts[i].x-pts[i-1].x,ddy=pts[i].y-pts[i-1].y,dd=Math.hypot(ddx,ddy)||1,lim=Math.min(1,16/dd);
    c.beginPath();c.moveTo(pts[i-1].x,pts[i-1].y);c.lineTo(pts[i-1].x+ddx*lim,pts[i-1].y+ddy*lim);c.stroke();}
   pts.forEach((p,i)=>{if(i===0)return;const f=i/(pts.length-1);
@@ -1307,7 +1307,7 @@ function desenharEster(c,sx,sy){
  const angGiro=girando?(1-giroT/34)*Math.PI*6:0; // 3 voltas no eixo
  const eixoX=girando?Math.cos(angGiro):1;
  const costas=girando&&eixoX<0; // metade do giro ela fica de costas
- c.scale(olhando*(dashT>0?0.76:0.72)*eixoX,dashT>0?0.74:0.80); // corpo proporcional: mais alto, sem cabeca gigante
+ c.scale(olhando*(dashT>0?0.68:0.64)*eixoX,dashT>0?0.88:0.94); // adolescente: corpo normal, alto e esguio, pernas longas
  if(girando){ // arco de giro ao redor, no plano vertical dela
   c.save();c.scale(1/Math.max(0.18,Math.abs(eixoX)),1);
   c.strokeStyle='rgba(253,186,116,.9)';c.lineWidth=5;c.lineCap='round';
@@ -1356,20 +1356,20 @@ function desenharEster(c,sx,sy){
    joelhoX=sw*11+4+balanco*8;joelhoY=-17-balanco*7;}
   else if(!noChao){peX=lado>0?10:-7;peY=lado>0?-9:-19;joelhoX=lado>0?11:-1;joelhoY=-20;}
   else{peX=lado*10;peY=-3.5;joelhoX=lado>0?8:-5;joelhoY=-17;} // parada: DUAS pernas afastadas, sola no chao
-  c.strokeStyle=cor;c.lineWidth=8.4;c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle=cor;c.lineWidth=6.8;c.lineCap='round';c.lineJoin='round';
   c.beginPath();c.moveTo(0,-31);c.lineTo(joelhoX,joelhoY);c.lineTo(peX,peY);c.stroke();
   const inclTenis=andando?Math.cos(fase)*0.55-0.12:(dashT>0?0.5:(!noChao?0.35:0));
   c.save();c.translate(peX+4,peY-1);c.rotate(inclTenis);
-  c.fillStyle='#e63946';c.beginPath();c.ellipse(1,0,9.5,5,0,0,6.29);c.fill();
+  c.fillStyle='#e63946';c.beginPath();c.ellipse(1,0,8.4,4.4,0,0,6.29);c.fill();
   c.fillStyle='#fff';c.fillRect(-8,3.2,18,2.8);
   c.fillStyle='rgba(255,255,255,.85)';c.fillRect(-2,-4.6,7,2.2);c.restore();};
  perna(ciclo+Math.PI,pele,-1); // perna de tras
  // braco de tras, mais escuro, em oposicao a perna da frente
- if(girando){c.strokeStyle=pele;c.lineWidth=7;c.lineCap='round';c.lineJoin='round';c.beginPath();
+ if(girando){c.strokeStyle=pele;c.lineWidth=5.8;c.lineCap='round';c.lineJoin='round';c.beginPath();
   c.moveTo(-2,-63);c.lineTo(-18,-58);c.lineTo(-31,-50);c.stroke(); // braco aberto no giro
   c.fillStyle=pele;c.beginPath();c.arc(-31,-50,4.6,0,6.29);c.fill();}
  else if(andando||dashT>0){const swB=dashT>0?-1:Math.sin(ciclo);
-  c.strokeStyle=pele;c.lineWidth=7;c.lineCap='round';c.lineJoin='round';c.beginPath();
+  c.strokeStyle=pele;c.lineWidth=5.8;c.lineCap='round';c.lineJoin='round';c.beginPath();
   c.moveTo(-2,-63);c.lineTo(-4+swB*7,-52);c.lineTo(2+swB*15,-43-Math.abs(Math.cos(ciclo))*3);c.stroke();
   c.fillStyle=pele;c.beginPath();c.arc(2+swB*15,-43-Math.abs(Math.cos(ciclo))*3,4.6,0,6.29);c.fill();}
  // VESTIDINHO BRANCO bem feitinho e animado, como o da foto da Ester:
@@ -1416,10 +1416,11 @@ function desenharEster(c,sx,sy){
  const braco=andando?-Math.sin(ciclo)*15:0; // braco oposto a perna da frente
  const maoX=girando?32:(golpeando?-30:(andando?13+braco:(!noChao?22:14)));
  const maoY=girando?-50:(golpeando?-46:(andando?-44-Math.abs(Math.cos(ciclo))*4:(!noChao?-80:-44)));
- c.strokeStyle=peleLuz;c.lineWidth=7.6;c.lineCap='round';c.lineJoin='round';c.beginPath();
+ c.strokeStyle=peleLuz;c.lineWidth=6.2;c.lineCap='round';c.lineJoin='round';c.beginPath();
  c.moveTo(4,-64);c.lineTo(girando?19:(golpeando?-13:8+braco*0.35),girando?-58:(golpeando?-57:-52-Math.abs(Math.cos(ciclo))*2));c.lineTo(maoX,maoY);c.stroke();
  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,golpeando?7.5:5,0,6.29);c.fill();
- c.save();c.translate(1,-71);c.scale(0.84,0.84);c.translate(-1,71); // cabeca menor, proporcional ao corpo
+ c.strokeStyle=pele;c.lineWidth=6.4;c.lineCap='round';c.beginPath();c.moveTo(1,-66);c.lineTo(2,-76);c.stroke(); // pescocinho
+ c.save();c.translate(1,-71);c.scale(0.60,0.60);c.translate(-1,71); // cabeca bem menor: proporcao de adolescente, nao de crianca
  // cabeça de perfil: rostinho oval e delicado, com testinha, narizinho,
  // boquinha e queixinho suaves (nada de rosto redondo demais)
  const hy=-86;
@@ -1513,17 +1514,17 @@ function desenharEster(c,sx,sy){
  c.restore();
 }
 function desenharFantasma(c,sx,sy,dir,alpha,cor){
- c.save();c.translate(sx,sy);c.scale(dir*0.76,0.74);c.rotate(0.30);c.globalAlpha=alpha;c.fillStyle=cor;c.strokeStyle=cor;
+ c.save();c.translate(sx,sy);c.scale(dir*0.64,0.88);c.rotate(0.30);c.globalAlpha=alpha;c.fillStyle=cor;c.strokeStyle=cor;
  c.lineCap='round';c.lineWidth=9;
  c.beginPath();c.moveTo(0,-30);c.lineTo(-24,-8);c.moveTo(0,-30);c.lineTo(-16,-14);c.stroke(); // pernas para tras
  c.beginPath();c.moveTo(-9,-76);c.quadraticCurveTo(-13,-60,-8.5,-48);c.quadraticCurveTo(-20,-36,-22,-28);c.quadraticCurveTo(0,-21,23,-28);
  c.quadraticCurveTo(20,-36,9,-48);c.quadraticCurveTo(13,-60,10,-76);c.quadraticCurveTo(0,-81,-9,-76);c.fill(); // vestido com cinturinha
  c.lineWidth=8;c.beginPath();c.moveTo(4,-64);c.quadraticCurveTo(-14,-58,-30,-46);c.stroke(); // braco
- c.beginPath();c.ellipse(2,-88,12.4,14.6,0,0,6.29);c.fill(); // cabeca oval menor, proporcional
- c.beginPath();c.ellipse(0.5,-90,13.8,15.2,0,Math.PI*0.78,Math.PI*2.02);
- c.quadraticCurveTo(11,-106,0,-104);c.quadraticCurveTo(-13,-102,-15,-88);c.closePath();c.fill(); // couro cabeludo
- c.lineWidth=6.4;c.lineCap='round'; // trancinhas curtinhas voando para tras no dash
- [[-14,-104],[-17,-94],[-16,-84],[-8,-112],[2,-116]].forEach((p,i)=>{
+ c.beginPath();c.ellipse(2,-82,8.6,10.4,0,0,6.29);c.fill(); // cabeca oval bem menor, adolescente
+ c.beginPath();c.ellipse(0.5,-84,9.8,11,0,Math.PI*0.78,Math.PI*2.02);
+ c.quadraticCurveTo(8,-95,0,-93);c.quadraticCurveTo(-9,-92,-10,-82);c.closePath();c.fill(); // couro cabeludo
+ c.lineWidth=5;c.lineCap='round'; // trancinhas curtinhas voando para tras no dash
+ [[-9,-92],[-11,-85],[-10,-78],[-5,-97],[2,-99]].forEach((p,i)=>{
   c.beginPath();c.moveTo(p[0],p[1]);
   c.quadraticCurveTo(p[0]-13,p[1]+3+i,p[0]-22,p[1]+9+i*2.4);c.stroke();});
  c.restore();}
@@ -2344,34 +2345,48 @@ function desenharItem(c,it,sx){
  c.restore();
 }
 function desenharEstrela(c,x,y,esc,faseEstrela){
- // Rotacao so pelo tempo + fase fixa da estrela (nunca pela posicao na
- // tela, que muda com a camera e fazia girar rapido ao andar):
- // balanco bem devagar e suave, rostinho sempre legivel.
+ // Estrela dourada 3D facetada, desenho proprio inspirado nas estrelas
+ // de jogo da foto: facetas triangulares com tons de ouro, brilho e
+ // sorrisinho animado no centro. Mesmo tamanho de sempre (pontas 14.5).
+ // Rotacao so pelo tempo + fase fixa: balanco devagar, sem girar ao andar.
  const fe=faseEstrela||0;
- c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.028+fe)*0.16);c.scale(esc||1,esc||1);
- // mesmo tamanho de sempre (pontas em 14.5); so mais bonitinha
- const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#fff3a6');g.addColorStop(0.45,'#ffe66d');g.addColorStop(0.78,'#ffd93b');g.addColorStop(1,'#f59e0b');
- c.fillStyle=g;c.beginPath();
- for(let i=0;i<10;i++){const r=i%2?6.4:14.5,a=-Math.PI/2+i*Math.PI/5;
-  i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
- c.closePath();c.fill();c.strokeStyle='#b45309';c.lineWidth=2;c.lineJoin='round';c.stroke();
- // brilho suave na pontinha de cima
- c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(-2.6,-7.6,2.1,3.4,-0.35,0,6.29);c.fill();
- // bochechinhas rosadas
- c.fillStyle='rgba(255,138,171,.55)';c.beginPath();
- c.arc(-5.6,1.8,1.9,0,6.29);c.arc(5.6,1.8,1.9,0,6.29);c.fill();
- // olhinhos com brilho, piscando de vez em quando (cada estrela no seu ritmo)
+ c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.028+fe)*0.14);c.scale(esc||1,esc||1);
+ const pts=[];for(let i=0;i<10;i++){const r=i%2?6.6:14.5,a=-Math.PI/2+i*Math.PI/5;
+  pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
+ // sombra suave embaixo, dando volume
+ c.fillStyle='rgba(146,64,14,.28)';c.beginPath();
+ pts.forEach((pt,i)=>i?c.lineTo(pt[0]+1.2,pt[1]+2.4):c.moveTo(pt[0]+1.2,pt[1]+2.4));
+ c.closePath();c.fill();
+ // facetas: cada triangulo do centro a um lado, com seu tom de ouro
+ const tons=['#ffe98a','#ffd93b','#f7b731','#ffcf4d','#f59e0b','#ffc93c','#e8930c','#ffd93b','#f7b731','#ffe066'];
+ for(let i=0;i<10;i++){const a=pts[i],b=pts[(i+1)%10];
+  c.fillStyle=tons[i];c.beginPath();c.moveTo(0,0);c.lineTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.closePath();c.fill();}
+ // linhas das facetas saindo do centro
+ c.strokeStyle='rgba(180,83,9,.45)';c.lineWidth=1;c.lineJoin='round';
+ pts.forEach(pt=>{c.beginPath();c.moveTo(0,0);c.lineTo(pt[0]*0.96,pt[1]*0.96);c.stroke();});
+ // contorno dourado escuro e filete interno claro (efeito chanfrado)
+ c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]));c.closePath();
+ c.strokeStyle='#b45309';c.lineWidth=2;c.stroke();
+ c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0]*0.78,pt[1]*0.78):c.moveTo(pt[0]*0.78,pt[1]*0.78));c.closePath();
+ c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.2;c.stroke();
+ // brilho diagonal na parte de cima, como nas estrelas da foto
+ c.save();c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]));c.closePath();c.clip();
+ const br=c.createLinearGradient(-12,-14,6,4);
+ br.addColorStop(0,'rgba(255,255,255,.65)');br.addColorStop(0.5,'rgba(255,255,255,.12)');br.addColorStop(1,'rgba(255,255,255,0)');
+ c.fillStyle=br;c.fillRect(-15,-15,30,20);c.restore();
+ // rostinho no centro: bochechas, olhinhos piscando e sorriso animado
+ c.fillStyle='rgba(255,138,171,.5)';c.beginPath();
+ c.arc(-4.4,1.6,1.5,0,6.29);c.arc(4.4,1.6,1.5,0,6.29);c.fill();
  const piscando=((animT+fe*37)%210)<9;
- c.strokeStyle='#8a5a00';c.lineWidth=1.5;c.lineCap='round';
- if(piscando){c.beginPath();c.arc(-3.4,-1.4,1.7,0.25,Math.PI-0.25);c.arc(3.4,-1.4,1.7,0.25,Math.PI-0.25);c.stroke();}
- else{c.fillStyle='#8a5a00';c.beginPath();c.arc(-3.4,-1.6,1.55,0,6.29);c.arc(3.4,-1.6,1.55,0,6.29);c.fill();
-  c.fillStyle='#fff';c.beginPath();c.arc(-3.9,-2.2,0.55,0,6.29);c.arc(2.9,-2.2,0.55,0,6.29);c.fill();}
- // sorriso animado: abre e fecha devagar, com linguinha quando abre mais
+ c.strokeStyle='#8a5a00';c.lineWidth=1.4;c.lineCap='round';
+ if(piscando){c.beginPath();c.arc(-2.7,-1.2,1.4,0.25,Math.PI-0.25);c.arc(2.7,-1.2,1.4,0.25,Math.PI-0.25);c.stroke();}
+ else{c.fillStyle='#8a5a00';c.beginPath();c.arc(-2.7,-1.4,1.3,0,6.29);c.arc(2.7,-1.4,1.3,0,6.29);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(-3.1,-1.9,0.45,0,6.29);c.arc(2.3,-1.9,0.45,0,6.29);c.fill();}
  const abre=0.5+0.5*Math.sin(animT*0.045+fe*1.7);
- c.strokeStyle='#8a5a00';c.lineWidth=1.6;c.beginPath();
- c.arc(0,0.9+abre*0.7,3.1+abre*0.9,0.3,Math.PI-0.3);c.stroke();
+ c.strokeStyle='#8a5a00';c.lineWidth=1.5;c.beginPath();
+ c.arc(0,0.7+abre*0.6,2.5+abre*0.7,0.3,Math.PI-0.3);c.stroke();
  if(abre>0.72){c.fillStyle='rgba(255,120,150,.85)';c.beginPath();
-  c.ellipse(0,4.15,1.55,0.95,0,0,Math.PI);c.fill();}
+  c.ellipse(0,3.5,1.25,0.8,0,0,Math.PI);c.fill();}
  c.restore();
 }
 /* ============ FUNDO COM PARALLAX EM CAMADAS ============ */
