@@ -491,14 +491,14 @@ function gerarFase(n){
   // DESAFIOS como antes (sem as mecanicas novas de progressao):
   // plataforma movel, espinhos, bloco que cai, serra, lava/agua, cano,
   // laser e precisao, destravando conforme as fases avancam.
-  if(n>=1&&seg%3===0&&seg%4!==2){ // desafio a cada 3 trechos (nunca no trecho do cano do subterraneo)
+  if(n>=1&&seg%3===0&&seg%10!==6){ // desafio a cada 3 trechos (nunca no trecho do cano do subterraneo)
    const pool=['escada'];
    if(n>=2)pool.push('movel','movelV');
    if(n>=3)pool.push('espinhos');
    if(n>=5)pool.push('cai');
    if(n>=7)pool.push('serra');
    if(n>=9)pool.push(n%2?'lava':'agua');
-   if(n>=11)pool.push('cano');
+   // sem cano comum de desafio: cano so o do bonus, e bem de vez em quando
    if(n>=13)pool.push('laser');
    if(n>=15)pool.push('precisao');
    const td=pool[Math.floor(r()*pool.length)];
@@ -536,7 +536,7 @@ function gerarFase(n){
   // BONUS NAS NUVENS: nao aparece sempre nem do mesmo jeito. Quando surge,
   // o acesso e sorteado (escadinha, movel, elevador, blocos, precisao etc.)
   // e as nuvens mudam de quantidade, tamanho, altura e posicao do premio.
-  if(seg>=3&&seg%4!==2&&seg-ultimoBonusNuvem>=7&&r()<0.16){ // nuvem nunca no trecho do cano
+  if(seg>=3&&seg%10!==6&&seg-ultimoBonusNuvem>=7&&r()<0.16){ // nuvem nunca no trecho do cano
    ultimoBonusNuvem=seg;
    const bx2=x+larg*(0.30+r()*0.14);
    // acesso em rodizio embaralhado: nunca repete o mesmo na mesma fase
@@ -636,7 +636,7 @@ function gerarFase(n){
   // repetir na mesma fase), com inimigos dentro e premio. Estrelas so
   // POR CIMA das plataformas ou em trechos abertos do chao, alcancaveis
   // (nada de estrela embaixo de plataforma, onde ela nao entra).
-  if(n>=1&&seg%4===2&&x+larg*0.80+860<comprimento-420){
+  if(n>=1&&seg%10===6&&x+larg*0.80+860<comprimento-420){ // poucos canos: 1 a cada 10 trechos
    const ex=x+larg*0.80;
    if(!ordemSubsolos){ordemSubsolos=[0,1,2,3,4,5];
     for(let i=ordemSubsolos.length-1;i>0;i--){const j=Math.floor(r()*(i+1));
@@ -750,7 +750,7 @@ function gerarFase(n){
   const estreia=DESBLOQUEIO_BICHOS[n][DESBLOQUEIO_BICHOS[n].length-1]; // o tipo novo desta fase
   for(let bi=0;bi<qtd;bi++){
    const bx=x+170+bi*(larg-330)/Math.max(1,qtd-0.001)+(r()*56-28);
-   if(bx-ultimoBicho<(n===0?185:275-dif*125))continue; // espacados, mas bem mais juntinhos no fim (fase 1: cabem os 2 por trecho)
+   if(bx-ultimoBicho<(n===0?185:165-dif*55))continue; // distribuidos pelo trecho, sem deserto (fase 1 continua leve)
    // a estreia da fase aparece de verdade (1o bicho de varios trechos), o resto e sorteado do elenco atual
    let tipo=(n>0&&bi===0&&seg%4===1)?estreia:sortearTipo();
    const tetoPorTipo=Math.max(7,Math.ceil(comprimento/650*0.34)); // nenhum tipo domina a fase
@@ -812,9 +812,17 @@ function gerarFase(n){
  const bloqueadoras=plats.filter(pl=>!pl.chao&&(pl.tipo||pl.acessoNuvem));
  const simplesMantidas=[];
  plats.forEach(pl=>{if(pl.chao||pl.tipo||pl.acessoNuvem)return;
+  // plataforma simples encostada/sobreposta a outra (ex.: movel em cima
+  // da flutuante) nao tem utilidade: some, fica so a que serve de verdade
   const empilhada=bloqueadoras.concat(simplesMantidas).some(q=>
-   sobreX(pl,q)>pl.w*0.45&&Math.abs(pl.y-q.y)<145);
+   sobreX(pl,q)>26&&Math.abs(pl.y-q.y)<175);
   if(empilhada)pl.remover=true;else simplesMantidas.push(pl);});
+ // plataforma de desafio duplicada sobre outra plataforma tambem some
+ const desafiosPlatMantidas=[];
+ plats.forEach(pl=>{if(pl.remover||pl.chao||pl.acessoNuvem||pl.subsolo||pl.canoBonus||pl.canoSaida)return;
+  if(!['movel','movelV','cai','precisao'].includes(pl.tipo))return;
+  const duplicada=desafiosPlatMantidas.some(q=>sobreX(pl,q)>44&&Math.abs(pl.y-q.y)<96);
+  if(duplicada)pl.remover=true;else desafiosPlatMantidas.push(pl);});
  for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);
  // CAIXINHA ? SEMPRE ALCANCAVEL: validacao final, depois de todas as
  // plataformas/desafios (tijolos, escada, nuvem, cano...) ja gerados.
@@ -843,13 +851,40 @@ function gerarFase(n){
   if(!cand.length)return;const pl=cand[Math.floor(r()*cand.length)];
   b.py=pl.y;b.x=Math.max(pl.x+30,Math.min(pl.x+pl.w-30,b.x));
   b.min=pl.x+26;b.max=pl.x+pl.w-26;});
+ // SEM DESERTO: nenhum trecho longo da superficie sem inimigo. Se abrir
+ // um vao grande entre bichinhos, entra um no meio (fase 1: vao maior,
+ // continua leve). Respiro curto continua calmo, so nao vira deserto.
+ const desbloqueadosFim=[];DESBLOQUEIO_BICHOS.forEach((lista,i)=>{if(i<=n)desbloqueadosFim.push(...lista);});
+ const elencoFim=desbloqueadosFim.slice(-6).filter(t=>!['rainhaColmeia','golemConstrutor','dragaoTinta','gosmaIma','ladraoEstrelas'].includes(t));
+ const vaoMaximoBicho=n===0?1450:1400-dif*280;
+ const chaoEm=xx=>plats.find(pl=>pl.chao&&xx>pl.x+70&&xx<pl.x+pl.w-70);
+ let inseridos=0;
+ const inserirBicho=xx=>{let alvo=xx,chao=null;
+  for(const off of [0,160,-160,320,-320,480,-480]){chao=chaoEm(xx+off);if(chao){alvo=xx+off;break;}}
+  if(!chao||!elencoFim.length)return;
+  const tipo=elencoFim[(inseridos+n)%elencoFim.length];inseridos++;
+  const voador=VOADORES.has(tipo);
+  bichos.push({x:alvo,baseY:voador?-165:0,tipo:tipo,dir:-1,
+   min:Math.max(chao.x+36,alvo-190),max:Math.min(chao.x+chao.w-36,alvo+190),
+   v:({tartaruga:.75,sapo:.8,passarinho:1,gaivota:1.2,slime:.7,caranguejo:1.9,plantinha:0,pedra:.5,cogumelo:.9,abelha:.85,fantasma:.95,aranha:.7,ourico:.65,cavaleiro:1.15,escorpiao:1.65,maguinho:.55,morcego:1.5,dragao:1.05,robo:.95,esqueleto:.8,ninja:1.25,bruxa:1,golem:.42,besouro:1,brotinhoMola:.55,cogumeloSonolento:.8,lesmaEspelho:.38,fantasmaTimido:.9,ouricoPercussao:.45,morcegoLanterna:1,vagaLume:1.1,coruja:1.25,falcao:1.55}[tipo]||0.9)*(1.15+dif*1.7)*(n===0?0.68:1),
+   fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
+   hp:({pedra:3,cavaleiro:2,maguinho:2,dragao:2,fantasma:2,robo:3,cogumelo:2,esqueleto:2,ninja:2,bruxa:3,golem:5,coruja:2,falcao:2,besouro:3,lesmaEspelho:2,fantasmaTimido:2,ouricoPercussao:3,morcegoLanterna:2,cogumeloSonolento:2}[tipo]||1),
+   flash:0,vy:0,py:0,estado:0,acordado:false,roubadas:0,construidas:0,
+   tiroCD:110+Math.floor(r()*80),espadaCD:0,espadaT:0,espadaFase:0,dashCD:70+Math.floor(r()*70),preencheVao:true});};
+ const superficie=()=>bichos.filter(b=>!b.subsolo&&!b.nuvemBonus).map(b=>b.x).sort((a,b)=>a-b);
+ let pontosBicho=[60,...superficie(),comprimento-260];
+ for(let i=1;i<pontosBicho.length;i++){
+  const vaoBicho=pontosBicho[i]-pontosBicho[i-1];
+  if(vaoBicho>vaoMaximoBicho){
+   const qtdInserir=Math.floor(vaoBicho/vaoMaximoBicho);
+   for(let k=1;k<=qtdInserir;k++)inserirBicho(pontosBicho[i-1]+vaoBicho*k/(qtdInserir+1));}}
  return {plats,estrelas,bichos,caixas,desafios,subsolos,comprimento,tema:TEMAS[n],itens:itensBonus,tiros:[],pocas:[],
   progressao:{respiros:qtdRespiros,rotasAltas:qtdRotasAltas,combinacoes:qtdCombinacoes,vaoMin:vaoMin,vaoMax:vaoMax,mecanicas:Object.assign({},contagemMecanica)}};
 }
 /* ============ ESTADO ============ */
 let estado='menu',faseAtual=0,fase=null;
 let px=60,py=0,vx=0,vy=0,vxSuave=0,noChao=false,olhando=1,animT=0,cam=0,camY=0,camYF=0,pulos=0;
-let teleporteCD=0;
+let teleporteCD=0,animCano=null; // animacao de descer/subir pelo cano, tipo Mario
 let estrelasTotal=0,vidas=3,invencivel=0,teclas={};
 let pontos=0,recorde=0,recordeBatido=false,flutuantes=[];
 try{recorde=parseInt(localStorage.getItem('aventura-ester-recorde'))||0;}catch(e){}
@@ -1061,7 +1096,7 @@ function mostrarInicio(msg){
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
-function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=vxSuave=0;cam=0;camY=camYF=0;teleporteCD=0;
+function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=vxSuave=0;cam=0;camY=camYF=0;teleporteCD=0;animCano=null;
  particulas=[];avisos=[];
  invencivel=90;initTrancas();camF=0;dashT=dashCD=giroT=giroCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();if(AC)iniciarMusica();}
 function novoJogo(){estrelasTotal=0;vidas=3;pontos=0;recordeBatido=false;flutuantes=[];limparPoderes();comecarFase(0);}
@@ -1118,7 +1153,7 @@ function baterCaixa(ca){ // cabecada no bloquinho ?
   flutuantes.push({x:ca.x,y:CHAO()+ca.y-66,txt:'+10 ⭐',t:52});
   if(ca.restantes<=0)ca.usada=true;
  }else{ca.usada=true;fase.itens.push({x:ca.x,y:ca.y-56,tipo:ca.premio,vy:-1.6,vx:0.7,t:0});}}
-function perderVida(motivo){if(invencivel>0||invPoder>0)return;
+function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
  if(bolha>0&&motivo!=='queda'){bolha=0;invencivel=120;sfx.bolha();explodir(px,py-34,'#b8f1ff',30);explodir(px,py-34,'#ffffff',16);aviso('🫧 A bolha estourou!','#8ecbff');atualizarHUD();return;}
  if(escudo){escudo=false;invencivel=110;sfx.caixa();aviso('🛡️ O escudo te protegeu!','#b8f1ff');atualizarHUD();return;}
  if(poderForte){poderForte=false;invencivel=110;sfx.machucar();aviso('🌸 A flor te protegeu!','#ff8fab');atualizarHUD();return;}
@@ -1147,7 +1182,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='
  if(e.key==='z'||e.key==='Z'||e.key==='k'||e.key==='K')puloGirando();
  if(e.key==='e'||e.key==='E'||e.key==='c'||e.key==='C')ativarPoderGuardado();});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
-function pular(){initAudio();if(estado!=='jogando')return;
+function pular(){initAudio();if(estado!=='jogando'||animCano)return;
  if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;sfx.pulo();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
  else if(bolha>0){vy=-7.2;sfx.bolha();explodir(px,CHAO()+py-24,'#b8f1ff',10);}
  else if(triplo>0&&pulos<3){vy=-12.2;pulos++;sfx.pulo2();explodir(px,CHAO()+py,'#7bf1a8',14);}
@@ -1159,23 +1194,48 @@ function matarBicho(b){if(b.morto)return;if(b.tipo==='ladraoEstrelas'&&b.roubada
  explodir(b.x,CHAO()+by,'rgba(255,255,255,.95)',20);explodir(b.x,CHAO()+by-14,'#ffd93b',12);
  ganharEstrela(b.x,CHAO()+by-24);}
 function verificarCanoAutomatico(){ // canos sem botao: SO entra/sai pisando EM CIMA do cano
- if(estado!=='jogando'||!fase||teleporteCD>0||!noChao||!plataformaAtual)return false;
- const chaoY=CHAO();
+ if(estado!=='jogando'||!fase||teleporteCD>0||animCano||!noChao||!plataformaAtual)return false;
  if(plataformaAtual.canoBonus&&Math.abs(py-(-96))<2){
   const d=(fase.desafios||[]).find(x=>x.tipo==='canoBonus'&&Math.abs(px-x.x)<70);
   if(!d)return false;
-  teleporteCD=105;sfx.cano();px=d.x-40;py=248;vy=0;vx=0;
-  explodir(px,chaoY+220,'#7bf1a8',22);aviso('🕳️ Bônus subterrâneo!','#7bf1a8');
-  camYF=camY=0;return true;}
+  // desce pelo cano (sumindo pela boca) e sobe no chao do subterraneo
+  sfx.cano();animCano={t:0,aviso:'🕳️ Bônus subterrâneo!',segs:[
+   {dur:34,x1:d.x,y1:-96,x2:d.x,y2:-14,clip:-104},
+   {dur:30,x1:d.x-40,y1:332,x2:d.x-40,y2:248,clip:248}]};
+  vx=vy=0;noChao=false;invencivel=Math.max(invencivel,90);return true;}
  if(plataformaAtual.canoSaida&&Math.abs(py-152)<2){
   const d=(fase.desafios||[]).find(x=>x.tipo==='canoSaida'&&Math.abs(px-x.x)<70);
   if(!d)return false;
-  teleporteCD=105;sfx.cano();px=d.voltaX;py=0;vy=0;vx=0;olhando=1; // aparece NA FRENTE do cano de entrada
-  explodir(px,chaoY-60,'#7bf1a8',22);aviso('✨ Você saiu do cano!','#7bf1a8');
-  camYF=camY=0;return true;}
+  // desce pelo cano de saida, sobe pelo cano de entrada e pula para a frente dele
+  sfx.cano();olhando=1;animCano={t:0,aviso:'✨ Você saiu do cano!',segs:[
+   {dur:34,x1:d.x,y1:152,x2:d.x,y2:234,clip:144},
+   {dur:32,x1:d.voltaX-76,y1:-14,x2:d.voltaX-76,y2:-96,clip:-104},
+   {dur:22,x1:d.voltaX-76,y1:-96,x2:d.voltaX,y2:0,clip:null,arco:56}]};
+  vx=vy=0;noChao=false;invencivel=Math.max(invencivel,110);return true;}
  return false;}
+function atualizarAnimCano(){ // congela o resto e anima descer/subir pelo cano
+ if(!animCano)return false;
+ const chaoY=CHAO();animCano.t++;let acc=0,seg=null,f=1;
+ for(const sg of animCano.segs){if(animCano.t<=acc+sg.dur){seg=sg;f=(animCano.t-acc)/sg.dur;break;}acc+=sg.dur;}
+ if(!seg){const txt=animCano.aviso;animCano=null;teleporteCD=95;vx=vy=0;noChao=true;plataformaAtual=null;
+  explodir(px,chaoY+py-40,'#7bf1a8',20);aviso(txt,'#7bf1a8');return true;}
+ if(animCano.segAtual!==seg){animCano.segAtual=seg;
+  if(seg!==animCano.segs[0])explodir(seg.x1,chaoY+seg.y1-30,'#7bf1a8',14);}
+ const e=f*f*(3-2*f); // suave, sem tranco
+ px=seg.x1+(seg.x2-seg.x1)*e;
+ py=seg.y1+(seg.y2-seg.y1)*e-(seg.arco?Math.sin(f*Math.PI)*seg.arco:0);
+ animCano.clip=seg.clip;vx=vy=0;noChao=false;
+ atualizarTrancas(chaoY);
+ const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
+ camF+=(camAlvo-camF)*0.22;if(Math.abs(camAlvo-camF)<0.6)camF=camAlvo;cam=Math.round(camF);
+ const pesTela=chaoY+py+camYF;let camYAlvo=camYF;
+ if(pesTela<H*0.36)camYAlvo=camYF+(H*0.36-pesTela);
+ else if(pesTela>H*0.84)camYAlvo=camYF-(pesTela-H*0.84);
+ camYAlvo=Math.max(-380,Math.min(400,camYAlvo));
+ camYF+=(camYAlvo-camYF)*0.18;if(Math.abs(camYAlvo-camYF)<0.5)camYF=camYAlvo;camY=Math.round(camYF);
+ return true;}
 function puloGirando(){ // pulo girando tipo Mario World: gira no proprio eixo vertical (frente/costas), sem cambalhota; quebra tijolos e quica nos inimigos
- initAudio();if(estado!=='jogando'||giroCD>0||dashT>0)return;
+ initAudio();if(estado!=='jogando'||animCano||giroCD>0||dashT>0)return;
  giroT=34;giroCD=42;sfx.giro();
  if(noChao){vy=-9.4;noChao=false;pulos=Math.max(pulos,1);}
  else if(vy>-6.5)vy=-7.4;
@@ -1186,7 +1246,7 @@ function quebrarTijolo(p){if(p.quebrado)return;p.quebrado=true;p.ativa=false;sfx
   vx:(Math.random()-0.5)*7,vy:-2-Math.random()*5,t:34+Math.random()*24,
   cor:['#c2571f','#e07a3a','#8a3b12','#f2c879'][i%4],rr:3+Math.random()*4.6});
  atualizarHUD();}
-function dash(){initAudio();if(estado!=='jogando'||dashCD>0)return;
+function dash(){initAudio();if(estado!=='jogando'||animCano||dashCD>0)return;
  dashT=11;dashCD=34;dashDir=olhando;sfx.dash();
  explodir(px,CHAO()+py-32,'#a5f3fc',18);explodir(px,CHAO()+py-32,'#ff8fab',12);
  for(let i=0;i<16;i++)particulas.push({x:px-dashDir*10,y:CHAO()+py-8-Math.random()*58,
@@ -2477,6 +2537,7 @@ function desenharFundo(c,tema){
 /* ============ ATUALIZAÇÃO ============ */
 function atualizar(){
  if(estado!=='jogando'||!fase)return;
+ if(atualizarAnimCano())return; // descendo/subindo pelo cano: nada mais mexe
  const chaoY=CHAO();
  let vel=velPoder>0?6.4:4.6;
  const pocaAtual=noChao?(fase.pocas||[]).find(pc=>Math.abs(px-pc.x)<52&&Math.abs(py-pc.y)<24):null;
@@ -2993,7 +3054,10 @@ function desenhar(){
   c.lineTo(x2,y2);c.stroke();
   c.strokeStyle='#fff';c.lineWidth=2;c.stroke();});
  desenharDashEfeitos(c,chaoY);
- desenharEster(c,Math.round(px-cam),Math.round(chaoY+py));
+ if(animCano&&animCano.clip!=null){ // some/aparece pela boca do cano
+  c.save();c.beginPath();c.rect(-60,-1200,W+120,chaoY+animCano.clip+1200);c.clip();
+  desenharEster(c,Math.round(px-cam),Math.round(chaoY+py));c.restore();}
+ else desenharEster(c,Math.round(px-cam),Math.round(chaoY+py));
  // partículas
  particulas=particulas.filter(p=>p.t>0);
  particulas.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.09;p.t--;
