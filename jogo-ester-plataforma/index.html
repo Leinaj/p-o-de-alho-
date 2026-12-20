@@ -14,14 +14,13 @@ canvas{display:block;width:100vw;height:100dvh}
 #menuBox button{display:block;width:100%;border:0;border-radius:13px;padding:14px 22px;font-size:19px;font-weight:900;background:#dc2626;color:#fff}
 #somBtn{position:absolute;top:44px;right:12px;z-index:6;background:rgba(20,10,40,.24);color:rgba(255,255,255,.92);border:1.5px solid rgba(255,255,255,.34);border-radius:999px;width:46px;height:46px;font-size:22px;opacity:.82;text-shadow:0 1px 5px rgba(0,0,0,.55)}
 .ctl{position:absolute;bottom:14px;z-index:6;display:flex;gap:12px}
-#ctlR{right:14px}
+#ctlL{left:14px}#ctlR{right:14px}
 .ctl button{width:84px;height:76px;border-radius:22px;border:1.5px solid rgba(255,255,255,.26);background:rgba(245,158,11,.18);color:rgba(255,255,255,.88);font-size:32px;font-weight:900;opacity:.58;text-shadow:0 1px 6px rgba(0,0,0,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 #btnPulo{width:118px;font-size:19px;background:rgba(219,39,119,.22)}
 #btnGolpe{width:84px;font-size:18px;background:rgba(124,58,237,.22)}
 #btnGiro{width:96px;font-size:18px;background:rgba(234,88,12,.22)}
 #btnPoder{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:1.5px solid rgba(255,255,255,.48);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:rgba(255,255,255,.96);background:linear-gradient(135deg,rgba(245,158,11,.34),rgba(219,39,119,.34));box-shadow:0 6px 18px rgba(219,39,119,.20);opacity:.68;text-shadow:0 1px 6px rgba(0,0,0,.65);animation:pulsaBtn 1.2s ease-in-out infinite}
 .ctl button:active{transform:scale(.94);filter:brightness(1.5);opacity:.95}
-#dicaMovimento{position:absolute;left:14px;bottom:18px;z-index:6;pointer-events:none;background:rgba(20,10,40,.30);border:1.5px solid rgba(255,255,255,.30);border-radius:999px;padding:9px 16px;color:rgba(255,255,255,.92);font-size:16px;font-weight:900;opacity:.62;text-shadow:0 1px 5px rgba(0,0,0,.6)}
 #overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(90,40,140,.55),rgba(219,39,119,.38),rgba(8,8,32,.85));background-size:220% 220%;animation:fundoInicio 9s ease-in-out infinite}
 @keyframes fundoInicio{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
 @keyframes entraCard{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
@@ -87,7 +86,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <canvas id="cv"></canvas>
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
 <button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
-<div id="dicaMovimento">👆 Deslize e segure para andar</div>
+<div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
 <div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR PODER</button>
 <div id="overlay"></div>
 <div id="aviso"><div><span class="fone">📱</span>Vira o celular de lado<br>para jogar em tela cheia! 😊</div></div>
@@ -957,26 +956,10 @@ function completarFase(){sfx.fase();explodir(px,py-46,'#ffd93b',46);explodir(px+
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
  else mostrarOverlay('🎉 Fase '+(faseAtual+1)+' completa!','Muito bem! 🏆 Pontos até agora: <b>'+pontos+'</b><br>Agora vem a fase '+(faseAtual+2)+': '+TEMAS[faseAtual+1].nome,'Continuar ➡️',()=>comecarFase(faseAtual+1));}
 /* ============ CONTROLES ============ */
-/* ANDAR deslizando e segurando o dedo na tela (sem botoes de seta):
-   desliza para frente e segura = anda para frente; para tras = anda
-   para tras; soltou o dedo (ou voltou ao meio) = para. Os botoes de
-   acao continuam funcionando com outro dedo ao mesmo tempo. */
-let dedoMovimento=null,dedoInicioX=0;
-function pararMovimento(){dedoMovimento=null;teclas.l=false;teclas.r=false;
- const d=$('dicaMovimento');if(d)d.textContent='👆 Deslize e segure para andar';}
-cv.addEventListener('pointerdown',e=>{
- if(estado!=='jogando'||dedoMovimento!==null)return;
- dedoMovimento=e.pointerId;dedoInicioX=e.clientX;initAudio();
- try{cv.setPointerCapture(e.pointerId);}catch(err){}});
-cv.addEventListener('pointermove',e=>{
- if(e.pointerId!==dedoMovimento)return;
- const dx=e.clientX-dedoInicioX;
- teclas.r=dx>22;teclas.l=dx<-22;
- const d=$('dicaMovimento');
- if(d)d.textContent=teclas.r?'▶️ Andando para frente':(teclas.l?'◀️ Andando para trás':'👆 Deslize e segure para andar');});
-['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{
- if(e.pointerId===dedoMovimento)pararMovimento();}));
-addEventListener('blur',pararMovimento);
+function segurar(id,k){const b=$(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();teclas[k]=true;});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>teclas[k]=false));}
+segurar('btnEsq','l');segurar('btnDir','r'); // setinhas esmaecidas, igual aos botoes de acao
 $('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=true;pular();});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
 $('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();dash();});
