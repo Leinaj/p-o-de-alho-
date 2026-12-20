@@ -1397,17 +1397,34 @@ function desenhar(){
   c.lineWidth=5;c.lineJoin='round';c.strokeStyle='rgba(74,14,92,.9)';
   const fx=Math.round(f.x-cam),fy=Math.round(f.y);
   c.strokeText(f.txt,fx,fy);c.fillStyle='#ffd93b';c.fillText(f.txt,fx,fy);c.restore();});
- // avisos grandes
+ // nome do poder: textinho pequeno e magico, estilo galaxia (faixinha com brilho)
  avisos=avisos.filter(a=>a.t>0);
- avisos.forEach((a,i)=>{a.t--;const esc=a.t>132?1+(a.t-132)*0.02:1;
-  c.save();c.translate(W/2,H*0.30+i*54);c.scale(esc,esc);
-  c.globalAlpha=Math.min(1,a.t/34);
-  c.font='900 clamp(26px,5vw,44px) "Arial Rounded MT Bold","Baloo 2",system-ui,sans-serif';c.textAlign='center';
-  c.lineWidth=9;c.lineJoin='round';c.strokeStyle='rgba(74,14,92,.88)';c.strokeText(a.txt,0,0);
-  const lg=c.createLinearGradient(0,-34,0,12);lg.addColorStop(0,'#ffffff');lg.addColorStop(0.45,a.cor);lg.addColorStop(1,'#ffd93b');
-  c.fillStyle=lg;c.fillText(a.txt,0,0);
-  c.fillStyle='rgba(255,255,255,.95)';c.font='900 clamp(15px,2.6vw,22px) system-ui';
-  c.fillText('✨  ✨  ✨',0,34);c.restore();});
+ avisos.forEach((a,i)=>{a.t--;const esc=a.t>140?1+(a.t-140)*0.012:1; // pulinho suave ao aparecer
+  c.save();c.translate(W/2,H*0.24+i*46);c.scale(esc,esc);
+  c.globalAlpha=Math.min(1,a.t/30);
+  let fs=Math.max(15,Math.min(23,W*0.026)); // fonte bem menor que antes
+  const fonte=px=>'900 '+px+'px "Arial Rounded MT Bold","Baloo 2",system-ui,sans-serif';
+  c.font=fonte(fs);c.textAlign='center';c.textBaseline='middle';
+  let tw=c.measureText(a.txt).width;
+  if(tw>W*0.82){fs=Math.max(12.5,fs*(W*0.82)/tw);c.font=fonte(fs);tw=c.measureText(a.txt).width;} // nunca ocupa a tela
+  // faixinha arredondada roxa translucida com borda dourada
+  const bw=tw+52,bh=fs+24;
+  const bg=c.createLinearGradient(-bw/2,0,bw/2,0);
+  bg.addColorStop(0,'rgba(43,16,84,.62)');bg.addColorStop(0.5,'rgba(90,30,140,.62)');bg.addColorStop(1,'rgba(43,16,84,.62)');
+  c.fillStyle=bg;c.beginPath();c.roundRect(-bw/2,-bh/2,bw,bh,bh/2);c.fill();
+  const bd=c.createLinearGradient(-bw/2,0,bw/2,0);
+  bd.addColorStop(0,'#ffd93b');bd.addColorStop(0.5,'#fff3b0');bd.addColorStop(1,'#ff8fab');
+  c.strokeStyle=bd;c.lineWidth=2;c.stroke();
+  // estrelinhas magicas nas pontas da faixinha
+  c.font='900 '+(fs*0.85)+'px system-ui';c.fillStyle='#ffe66d';
+  c.fillText('✦',-bw/2+15,1);c.fillText('✦',bw/2-15,1);
+  // texto com degrade branco -> cor do poder -> dourado
+  c.font=fonte(fs);
+  c.lineWidth=4.5;c.lineJoin='round';c.strokeStyle='rgba(58,16,92,.9)';c.strokeText(a.txt,0,1);
+  const lg=c.createLinearGradient(0,-fs*0.7,0,fs*0.7);
+  lg.addColorStop(0,'#ffffff');lg.addColorStop(0.5,a.cor);lg.addColorStop(1,'#ffd93b');
+  c.fillStyle=lg;c.fillText(a.txt,0,1);
+  c.textBaseline='alphabetic';c.restore();});
 }
 let ultimoT=0,acum=0;
 function loop(t){requestAnimationFrame(loop);
