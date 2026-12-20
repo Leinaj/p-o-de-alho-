@@ -849,9 +849,9 @@ function mostrarInicio(msg){
  +'<g class="esterFrente" transform="translate(270,598) scale(1.38)">'
  +'<g clip-path="url(#corteEsterInicio)">'
  // tronco/vestido ate a barriga; a parte de baixo some atras da nuvem da abertura
- +'<path d="M-58 -88 Q-104 -8 -112 122 L112 122 Q104 -8 58 -88 Q0 -112 -58 -88Z" fill="url(#vestidoInicio)"/>'
+ +'<path d="M-54 -88 Q-60 -46 -39 -8 Q-72 48 -106 122 L106 122 Q72 48 39 -8 Q60 -46 54 -88 Q0 -110 -54 -88Z" fill="url(#vestidoInicio)"/>'
  +'<path d="M-58 -88 Q0 -66 58 -88 L48 -52 Q0 -36 -48 -52Z" fill="#fff"/>'
- +'<path d="M-96 72 Q0 94 96 72 L100 104 Q0 128 -100 104Z" fill="#f9a8d4"/>'
+ +'<path d="M-43 -22 Q0 -10 43 -22 L46 2 Q0 14 -46 2Z" fill="#f9a8d4"/><path d="M-96 72 Q0 94 96 72 L100 104 Q0 128 -100 104Z" fill="#f9a8d4" opacity=".55"/>'
  +'<circle cx="-52" cy="8" r="11" fill="#fbcfe8"/><circle cx="42" cy="-22" r="11" fill="#bae6fd"/><circle cx="8" cy="38" r="10" fill="#fbcfe8"/><circle cx="-18" cy="-48" r="9" fill="#e9d5ff"/><circle cx="66" cy="34" r="9" fill="#bae6fd"/>'
  +'<path d="M-34 -78 Q0 -58 34 -78" fill="none" stroke="#ffd93b" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="-62" r="10" fill="#ffd93b"/><text x="-9" y="-54" font-size="17">⭐</text>'
  // bracos: esquerdo balancando e direito acenando para quem joga
@@ -1097,12 +1097,12 @@ function desenharEster(c,sx,sy){
  const hem=andando?Math.sin(ciclo*2)*3.2:(dashT>0?-8:Math.sin(animT*0.11)*2.0);
  const onda=i=>Math.sin(animT*0.22+i*1.7)*1.8; // barra da saia balancando
  c.fillStyle=grd;c.strokeStyle='rgba(148,163,184,.85)';c.lineWidth=1.6;c.beginPath();
- c.moveTo(-9,-70);c.quadraticCurveTo(-26-hem,-38,-23-hem,-26+onda(0));
+ c.moveTo(-8,-70);c.quadraticCurveTo(-13,-58,-8.5,-47);c.quadraticCurveTo(-20-hem,-36,-23-hem,-26+onda(0));
  // barra ondulada da saia (rendinha)
  c.quadraticCurveTo(-16-hem,-19+onda(1),-8-hem*0.6,-25+onda(2));
  c.quadraticCurveTo(0,-18+onda(3),8-hem*0.4,-25+onda(4));
  c.quadraticCurveTo(16-hem*0.3,-19+onda(5),22-hem,-26+onda(6));
- c.quadraticCurveTo(25,-38,10,-70);c.quadraticCurveTo(0,-75,-9,-70);
+ c.quadraticCurveTo(20,-36,9,-47);c.quadraticCurveTo(13,-58,9,-70);c.quadraticCurveTo(0,-75,-8,-70);
  c.closePath();c.fill();c.stroke();
  // dobras da saia balancando com o movimento
  c.strokeStyle='rgba(148,180,220,.55)';c.lineWidth=1.7;c.lineCap='round';
@@ -1123,11 +1123,11 @@ function desenharEster(c,sx,sy){
  c.beginPath();c.ellipse(1,-70,10,4.4,0,0,6.29);c.fill();c.stroke();
  const faixa=c.createLinearGradient(-11,0,12,0);
  faixa.addColorStop(0,'#fbcfe8');faixa.addColorStop(0.5,'#f9a8d4');faixa.addColorStop(1,'#fbcfe8');
- c.fillStyle=faixa;c.beginPath();c.roundRect(-11,-47,23,5.6,2.8);c.fill();
+ c.fillStyle=faixa;c.beginPath();c.roundRect(-9.5,-48.5,19,5.6,2.8);c.fill();
  c.fillStyle='#f472b6'; // lacinho da faixa
- c.beginPath();c.ellipse(-13.5,-44,4.6,3,-0.5,0,6.29);c.fill();
- c.beginPath();c.ellipse(-13.5,-49.5,4.6,3,0.5,0,6.29);c.fill();
- c.fillStyle='#ec4899';c.beginPath();c.arc(-11,-46.7,2.2,0,6.29);c.fill();
+ c.beginPath();c.ellipse(-12,-44,4.6,3,-0.5,0,6.29);c.fill();
+ c.beginPath();c.ellipse(-12,-49.5,4.6,3,0.5,0,6.29);c.fill();
+ c.fillStyle='#ec4899';c.beginPath();c.arc(-9.5,-46.7,2.2,0,6.29);c.fill();
  perna(ciclo,peleLuz,1); // perna da frente
  // braço
  const golpeando=dashT>0;
@@ -1206,8 +1206,8 @@ function desenharFantasma(c,sx,sy,dir,alpha,cor){
  c.save();c.translate(sx,sy);c.scale(dir*0.78,0.69);c.rotate(0.30);c.globalAlpha=alpha;c.fillStyle=cor;c.strokeStyle=cor;
  c.lineCap='round';c.lineWidth=9;
  c.beginPath();c.moveTo(0,-30);c.lineTo(-24,-8);c.moveTo(0,-30);c.lineTo(-16,-14);c.stroke(); // pernas para tras
- c.beginPath();c.moveTo(-10,-76);c.quadraticCurveTo(-26,-38,-22,-28);c.quadraticCurveTo(0,-21,23,-28);
- c.quadraticCurveTo(25,-40,11,-76);c.quadraticCurveTo(0,-81,-10,-76);c.fill(); // vestido
+ c.beginPath();c.moveTo(-9,-76);c.quadraticCurveTo(-13,-60,-8.5,-48);c.quadraticCurveTo(-20,-36,-22,-28);c.quadraticCurveTo(0,-21,23,-28);
+ c.quadraticCurveTo(20,-36,9,-48);c.quadraticCurveTo(13,-60,10,-76);c.quadraticCurveTo(0,-81,-9,-76);c.fill(); // vestido com cinturinha
  c.lineWidth=8;c.beginPath();c.moveTo(4,-64);c.quadraticCurveTo(-14,-58,-30,-46);c.stroke(); // braco
  c.beginPath();c.arc(4,-92,17,0,6.29);c.fill(); // cabeca
  c.beginPath();c.arc(2,-94,17.8,Math.PI*0.8,Math.PI*2.04);
