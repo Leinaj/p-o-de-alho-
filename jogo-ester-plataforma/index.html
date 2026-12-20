@@ -19,7 +19,7 @@ canvas{display:block;width:100vw;height:100dvh}
 #btnPulo{width:118px;font-size:19px;background:rgba(219,39,119,.22)}
 #btnGolpe{width:84px;font-size:18px;background:rgba(124,58,237,.22)}
 #btnGiro{width:96px;font-size:18px;background:rgba(234,88,12,.22)}
-#btnPoder{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:1.5px solid rgba(255,255,255,.48);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:rgba(255,255,255,.96);background:linear-gradient(135deg,rgba(245,158,11,.34),rgba(219,39,119,.34));box-shadow:0 6px 18px rgba(219,39,119,.20);opacity:.68;text-shadow:0 1px 6px rgba(0,0,0,.65);animation:pulsaBtn 1.2s ease-in-out infinite}
+#btnPoder,#btnPoder2{position:absolute;right:14px;bottom:104px;z-index:7;display:none;border:1.5px solid rgba(255,255,255,.48);border-radius:20px;padding:16px 20px;font-size:19px;font-weight:900;color:rgba(255,255,255,.96);background:linear-gradient(135deg,rgba(245,158,11,.34),rgba(219,39,119,.34));box-shadow:0 6px 18px rgba(219,39,119,.20);opacity:.68;text-shadow:0 1px 6px rgba(0,0,0,.65);animation:pulsaBtn 1.2s ease-in-out infinite}
 .ctl button:active{transform:scale(.94);filter:brightness(1.5);opacity:.95}
 #overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(90,40,140,.55),rgba(219,39,119,.38),rgba(8,8,32,.85));background-size:220% 220%;animation:fundoInicio 9s ease-in-out infinite}
 @keyframes fundoInicio{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
@@ -87,7 +87,7 @@ canvas{display:block;width:100vw;height:100dvh}
 <div id="hud"><span id="hudL">🌟 Fase 1</span><span id="pill"></span><span id="hudR">⭐ 0 &nbsp; ❤️ 3</span></div>
 <button id="menuBtn" aria-label="Menu">☰</button><div id="menuBox"><button id="sairOpt">🚪 Sair do jogo</button></div><button id="somBtn">🔊</button>
 <div class="ctl" id="ctlL"><button id="btnEsq">⬅️</button><button id="btnDir">➡️</button></div>
-<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR PODER</button>
+<div class="ctl" id="ctlR"><button id="btnGolpe">💨 DASH</button><button id="btnGiro">🌀 GIRAR</button><button id="btnPulo">⬆️ PULAR</button></div><button id="btnPoder">⚡ USAR RAIO</button><button id="btnPoder2" style="bottom:178px">🪄 USAR VARINHA</button>
 <div id="overlay"></div>
 <div id="aviso"><div><span class="fone">📱</span>Vira o celular de lado<br>para jogar em tela cheia! 😊</div></div>
 </div>
@@ -904,7 +904,7 @@ function htmlRanking(destaqueId,limite){
   '<li'+(item.id===destaqueId?' class="destaque"':'')+'>'+(medalhas[i]?medalhas[i]+' ':'')+
   escaparHTML(item.nome||'Ester')+' — <b>'+item.pontos+' pontos</b></li>').join('')+'</ol></div>';}
 function mostrarFimJogo(titulo,textoBase){
- estado='menu';poderGuardado=null;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
+ estado='menu';raioTempo=varinhaTempo=fada=0;atualizarBotaoPoder();$('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('aventura-ester-nome')||'';}catch(e){}
  ov.innerHTML='<div class="card"><h1>'+titulo+'</h1><p>'+textoBase+'</p>'+
@@ -934,7 +934,7 @@ function mostrarFimJogo(titulo,textoBase){
  salvar.addEventListener('click',gravar);
  input.addEventListener('keydown',e=>{if(e.key==='Enter')gravar();});}
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
-let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],poderGuardado=null,poderTempo=0,poderCD=0; // raio/varinha: guardados, duram segundos e podem usar varias vezes
+let fada=0,fadaCD=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],raioTempo=0,raioCD=0,varinhaTempo=0,varinhaCD=0; // raio/varinha/fada SOMAM com os outros poderes: guardados, duram segundos e podem usar varias vezes
 let plataformaAtual=null;
 let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
@@ -986,10 +986,13 @@ function desenharTrancas(c){
   c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(ponta.x-1.3,ponta.y+1.6,1.3,0,6.29);c.fill();});
  c.restore();}
 const $=id=>document.getElementById(id);
-function atualizarBotaoPoder(){const b=$('btnPoder');if(!b)return;
- const mostrar=estado==='jogando'&&poderGuardado&&poderTempo>0;
- b.style.display=mostrar?'block':'none';
- if(mostrar)b.textContent=(poderGuardado==='raio'?'⚡ USAR RAIO ':'🪄 USAR VARINHA ')+Math.ceil(poderTempo/60)+'s';}
+function atualizarBotaoPoder(){const b=$('btnPoder'),b2=$('btnPoder2');if(!b||!b2)return;
+ const mostrarRaio=estado==='jogando'&&raioTempo>0;
+ b.style.display=mostrarRaio?'block':'none';
+ if(mostrarRaio)b.textContent='⚡ USAR RAIO '+Math.ceil(raioTempo/60)+'s';
+ const mostrarVarinha=estado==='jogando'&&varinhaTempo>0;
+ b2.style.display=mostrarVarinha?'block':'none';
+ if(mostrarVarinha)b2.textContent='🪄 USAR VARINHA '+Math.ceil(varinhaTempo/60)+'s';}
 function atualizarHUD(){
  $('hudL').textContent='🌟 Fase '+(faseAtual+1)+' — '+(fase?fase.tema.nome:'');
  $('hudR').textContent='🏆 '+pontos+'  ⭐ '+estrelasTotal+'  ❤️ '+vidas+(escudo?'  🛡️':'');
@@ -1007,7 +1010,8 @@ function atualizarHUD(){
  if(capa>0)p.push('🪂 Capa planadora '+Math.ceil(capa/60)+'s');
  if(triplo>0)p.push('🦘 Pulo triplo '+Math.ceil(triplo/60)+'s');
  if(lua>0)p.push('🌙 Gravidade da lua '+Math.ceil(lua/60)+'s');
- if(poderGuardado)p.push((poderGuardado==='raio'?'⚡ Raio ':'🪄 Varinha ')+Math.ceil(poderTempo/60)+'s');
+ if(raioTempo>0)p.push('⚡ Raio '+Math.ceil(raioTempo/60)+'s');
+ if(varinhaTempo>0)p.push('🪄 Varinha '+Math.ceil(varinhaTempo/60)+'s');
  $('pill').textContent=p.join('  ');$('pill').style.display=p.length?'':'none';
  atualizarBotaoPoder();
 }
@@ -1017,7 +1021,7 @@ function mostrarOverlay(titulo,texto,botao,acao){
  $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.style.display='none';acao();});
 }
 function mostrarInicio(msg){
- estado='menu';poderGuardado=null;atualizarBotaoPoder();
+ estado='menu';raioTempo=varinhaTempo=fada=0;atualizarBotaoPoder();
  $('menuBtn').style.display='none';$('menuBox').style.display='none';
  const ov=$('overlay');ov.style.display='flex';ov.classList.add('semCard');
  // Abertura em tela cheia (vertical): so desenho, titulo e botao de iniciar.
@@ -1103,12 +1107,16 @@ function ganharEstrela(sx,sy){estrelasTotal++;pontos+=PONTOS_ESTRELA;sfx.estrela
 const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencível!',coracao:'Vida extra!',
  ima:'Ímã de estrelas!',escudo:'Escudo!',asas:'Asas!',velocidade:'Rapidinha!',tempo:'Tempo lento!',
  fada:'Fada ajudante',bolha:'Bolha flutuante',raio:'Raio',capa:'Capa planadora',triplo:'Pulo triplo',varinha:'Varinha mágica',lua:'Gravidade da lua'};
-function limparPoderes(){ // so UMA habilidade ativa por vez
+function limparPoderComum(){ // poderes comuns: so UM ativo por vez
  poderForte=false;puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
- fada=fadaCD=bolha=capa=triplo=lua=0;escudo=false;poderGuardado=null;poderTempo=0;poderCD=0;atualizarBotaoPoder();}
-function ativarPoderGuardado(){ // botao USAR: pode apertar varias vezes ate acabar o tempo do poder
- if(estado!=='jogando'||!poderGuardado||poderTempo<=0||poderCD>0)return;
- const tipo=poderGuardado;poderCD=42;atualizarBotaoPoder();
+ bolha=capa=triplo=lua=0;escudo=false;}
+function limparPoderes(){ // jogo novo: limpa tudo, inclusive os que somam
+ limparPoderComum();fada=fadaCD=0;raioTempo=raioCD=varinhaTempo=varinhaCD=0;atualizarBotaoPoder();}
+function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate acabar o tempo do poder
+ if(estado!=='jogando')return;
+ if(tipo==='raio'){if(raioTempo<=0||raioCD>0)return;raioCD=42;}
+ else{if(varinhaTempo<=0||varinhaCD>0)return;varinhaCD=42;}
+ atualizarBotaoPoder();
  if(tipo==='raio'){sfx.raio();aviso('⚡ Raio','#ffe66d');
   fase.bichos.forEach(b=>{if(b.morto||Math.abs(b.x-px)>280)return;
    const by=(VOADORES.has(b.tipo))?b.baseY:b.py-16;
@@ -1121,7 +1129,7 @@ function ativarPoderGuardado(){ // botao USAR: pode apertar varias vezes ate aca
    if(b.tipo==='chefe')derrotar(b);else matarBicho(b);});}
  atualizarHUD();}
 function aplicarPremio(tipo){
- limparPoderes(); // pegou poder novo: o anterior desliga na hora
+ if(tipo!=='fada'&&tipo!=='raio'&&tipo!=='varinha')limparPoderComum(); // comum novo desliga o comum anterior; fada/raio/varinha somam e nao sao desligados
  if(tipo==='flor'){poderForte=true;aviso('🌸 Flor da força','#ff8fab');}
  if(tipo==='sapato'){puloAlto=20*60;aviso('👟 Pulo alto','#7bf1a8');}
  if(tipo==='estrela'){invPoder=8*60;aviso('🌟 Invencível','#ffe66d');}
@@ -1135,8 +1143,8 @@ function aplicarPremio(tipo){
  if(tipo==='bolha'){bolha=16*60;sfx.bolha();aviso('🫧 Bolha flutuante','#8ecbff');}
  if(tipo==='capa'){capa=25*60;aviso('🪂 Capa planadora','#c39bff');}
  if(tipo==='triplo'){triplo=25*60;aviso('🦘 Pulo triplo','#7bf1a8');}
- if(tipo==='raio'){poderGuardado='raio';poderTempo=14*60;poderCD=0;aviso('⚡ Raio','#ffe66d');} // 14s usando varias vezes no botao USAR
- if(tipo==='varinha'){poderGuardado='varinha';poderTempo=14*60;poderCD=0;aviso('🪄 Varinha mágica','#f0abfc');} // 14s usando varias vezes
+ if(tipo==='raio'){raioTempo=14*60;raioCD=0;aviso('⚡ Raio','#ffe66d');} // 14s usando varias vezes no botao USAR, somando com os outros
+ if(tipo==='varinha'){varinhaTempo=14*60;varinhaCD=0;aviso('🪄 Varinha mágica','#f0abfc');} // 14s usando varias vezes, somando com os outros
  if(tipo==='lua'){lua=18*60;aviso('🌙 Gravidade da lua','#c4b5fd');}
  sfx.poder();explodir(px,py-32,'#ff8fab',30);atualizarHUD();}
 function baterCaixa(ca){ // cabecada no bloquinho ?
@@ -1169,14 +1177,16 @@ $('btnPulo').addEventListener('pointerdown',e=>{e.preventDefault();teclas.pulo=t
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnPulo').addEventListener(ev,()=>teclas.pulo=false));
 $('btnGolpe').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();dash();});
 $('btnGiro').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();puloGirando();});
-$('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado();});
+$('btnPoder').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado('raio');});
+$('btnPoder2').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ativarPoderGuardado('varinha');});
 
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')teclas.l=true;if(e.key==='ArrowRight')teclas.r=true;
  if(e.key==='ArrowDown')e.preventDefault();
  if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();teclas.pulo=true;if(!e.repeat)pular();}
  if(e.key==='x'||e.key==='X'||e.key==='j'||e.key==='J'||e.key==='Shift')dash();
  if(e.key==='z'||e.key==='Z'||e.key==='k'||e.key==='K')puloGirando();
- if(e.key==='e'||e.key==='E'||e.key==='c'||e.key==='C')ativarPoderGuardado();});
+ if(e.key==='e'||e.key==='E')ativarPoderGuardado('raio');
+ if(e.key==='c'||e.key==='C')ativarPoderGuardado('varinha');});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')teclas.l=false;if(e.key==='ArrowRight')teclas.r=false;if(e.key==='ArrowUp'||e.key===' ')teclas.pulo=false;});
 function pular(){initAudio();if(estado!=='jogando'||animCano)return;
  if(noChao){vy=puloAlto>0?-17:-13.8;noChao=false;pulos=1;sfx.pulo();explodir(px,CHAO()+py+2,'rgba(255,255,255,.85)',7);}
@@ -2930,7 +2940,9 @@ function atualizar(){
    if(alvo){fadaCD=68;const by=VOADORES.has(alvo.tipo)?alvo.baseY:alvo.py-16;
     raios.push({x1:px-38,y1:py-92,x2:alvo.x,y2:by,t:16});
     explodir(alvo.x,CHAO()+by,'#f0abfc',14);sfx.estrela();derrotar(alvo);}}}if(bolha>0)bolha--;if(capa>0)capa--;if(triplo>0)triplo--;if(lua>0)lua--;
- if(poderCD>0)poderCD--;if(poderGuardado&&poderTempo>0){poderTempo--;if(poderTempo<=0){poderGuardado=null;atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
+ if(raioCD>0)raioCD--;if(varinhaCD>0)varinhaCD--; // raio e varinha: tempos independentes, somando com os outros poderes
+ if(raioTempo>0){raioTempo--;if(raioTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
+ if(varinhaTempo>0){varinhaTempo--;if(varinhaTempo<=0){atualizarBotaoPoder();atualizarHUD();}else if(animT%20===0)atualizarBotaoPoder();}
  if(invencivel>0)invencivel--;
  if(animT%30===0)atualizarHUD();
  const camAlvo=Math.max(0,Math.min(px-W*0.38,fase.comprimento+220-W));
