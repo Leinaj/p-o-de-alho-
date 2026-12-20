@@ -552,6 +552,7 @@ function gerarFase(n){
      estrelasPlat(dx+off[0]-aw/2,off[1],aw,3);});
    }else if(td==='cano'){
     addPlat(dx-38,-96,76,'cano');
+    for(let i=0;i<4;i++)estrelas.push({x:dx-42+i*28,y:-146-Math.sin(i/3*Math.PI)*18,pego:false,fase:r()*6}); // recompensa por subir no cano
     desafios.push({tipo:'cano',mecanica:td,x:dx,y:0,w:76,fase:r()*6.28,nivel:nivel});
    }else if(['areia','gelo','vento','lavaSobe','aguaSobe','pistao'].includes(td)){
     const aw=(td==='pistao'?96:(td==='vento'?360:310))*larguraFator;
@@ -789,7 +790,7 @@ function mostrarFimJogo(titulo,textoBase){
 let poderForte=false,puloAlto=0,invPoder=0,ima=0,escudo=false,asas=0,velPoder=0,tempoPoder=0;
 let nuvem=0,bolha=0,capa=0,triplo=0,lua=0,raios=[],poderGuardado=null,poderTempo=0,poderCD=0; // raio/varinha: guardados, duram segundos e podem usar varias vezes
 let plataformaAtual=null;
-let golpeT=0,golpeCD=0,camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
+let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0,avisoCanoT=-999; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
@@ -946,7 +947,7 @@ async function telaCheia(){try{const el=document.documentElement;
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
 function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=vxSuave=areiaAfunda=0;cam=0;camY=camYF=0;teleporteCD=0;
  tempoLimite=Math.round(fase.comprimento/150)*60;tempoRestante=tempoLimite;avisoTempo30=avisoTempo10=false; // limite proporcional ao tamanho da faseparticulas=[];avisos=[];
- invencivel=90;initTrancas();camF=0;golpeT=golpeCD=dashT=dashCD=giroT=giroCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();aviso(MECANICA_FASE[n].icone+' '+MECANICA_FASE[n].nome,'#ffe66d');if(AC)iniciarMusica();}
+ invencivel=90;initTrancas();camF=0;dashT=dashCD=giroT=giroCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();aviso(MECANICA_FASE[n].icone+' '+MECANICA_FASE[n].nome,'#ffe66d');if(AC)iniciarMusica();}
 function novoJogo(){estrelasTotal=0;vidas=3;pontos=0;recordeBatido=false;flutuantes=[];limparPoderes();comecarFase(0);}
 function aviso(txt,cor){avisos.push({txt,cor:cor||'#fff',t:150});}
 function explodir(x,y,cor,qtd){qtd=Math.min(qtd||10,18);if(particulas.length>110)return;for(let i=0;i<qtd;i++){const a=Math.random()*6.28,v=1+Math.random()*3.4;
@@ -1078,7 +1079,7 @@ function dash(){initAudio();if(estado!=='jogando'||dashCD>0)return;
  for(let i=0;i<16;i++)particulas.push({x:px-dashDir*10,y:CHAO()+py-8-Math.random()*58,
   vx:-dashDir*(3+Math.random()*5),vy:(Math.random()-0.5)*1.6,t:22+Math.random()*16,
   cor:['#a5f3fc','#fff','#ff8fab','#c39bff'][i%4],rr:2+Math.random()*3.2});}
-function derrotar(b){if(b.hp>1){if(b.flash>0)return;b.hp--;b.flash=36;sfx.caixa();aviso(b.tipo==='chefe'?'👑 O CHEFE aguentou! Faltam '+b.hp+' golpes!':'💪 Ele aguentou! De novo!','#cbd5e1');}
+function derrotar(b){const dano=poderForte?2:1;if(b.hp>dano){if(b.flash>0)return;b.hp-=dano;b.flash=36;sfx.caixa();aviso(b.tipo==='chefe'?'👑 O CHEFE aguentou! Faltam '+b.hp+' golpes!':'💪 Ele aguentou! De novo!','#cbd5e1');}
  else matarBicho(b);}
 /* ============ DESENHO: PERSONAGEM DE PERFIL DETALHADA ============ */
 function desenharEster(c,sx,sy){
@@ -1158,17 +1159,6 @@ function desenharEster(c,sx,sy){
  c.strokeStyle=peleLuz;c.lineWidth=7.6;c.lineCap='round';c.lineJoin='round';c.beginPath();
  c.moveTo(4,-64);c.lineTo(golpeando?-13:8+braco*0.35,golpeando?-57:-52-Math.abs(Math.cos(ciclo))*2);c.lineTo(maoX,maoY);c.stroke();
  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,golpeando?7.5:5,0,6.29);c.fill();
- if(false){const prog=0;
-  c.strokeStyle='rgba(167,139,250,.55)';c.lineWidth=13;c.lineCap='round';c.beginPath();
-  c.arc(8,-54,46,-1.25+prog*1.7,-0.25+prog*1.7);c.stroke();
-  c.strokeStyle='rgba(255,217,59,.95)';c.lineWidth=5;c.beginPath();
-  c.arc(8,-54,52,-1.05+prog*1.7,-0.35+prog*1.7);c.stroke();
-  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3;
-  for(let i=0;i<6;i++){const a=-1.1+prog*1.7+i*0.22;c.beginPath();
-   c.moveTo(8+Math.cos(a)*38,-54+Math.sin(a)*38);
-   c.lineTo(8+Math.cos(a)*60,-54+Math.sin(a)*60);c.stroke();}
-  c.fillStyle='#ffd93b';c.beginPath();c.arc(maoX,maoY,9.5,0,6.29);c.fill();
-  c.fillStyle=peleLuz;c.beginPath();c.arc(maoX,maoY,7,0,6.29);c.fill();}
  // cabeça de perfil
  const hy=-86;
  c.fillStyle=peleLuz;c.beginPath();c.arc(3,hy,16.5,0,6.29);c.fill();
@@ -2098,7 +2088,7 @@ function atualizar(){
   if(animT%7===0)particulas.push({x:px-zonaVento.dir*70,y:chaoY+py-24-Math.random()*70,
    vx:zonaVento.dir*4.6,vy:Math.sin(animT*0.2)*0.5,t:28,cor:'rgba(255,255,255,.85)',rr:2.6});
  }
- if(dashCD>0)dashCD--;
+ if(dashCD>0)dashCD-=(velPoder>0?2:1);
  dashFantasmas.forEach(f=>f.t--);dashFantasmas=dashFantasmas.filter(f=>f.t>0);
  const dashando=dashT>0;
  if(dashando){dashT--;vx=dashDir*13;vxSuave=vx;vy=0;
@@ -2185,7 +2175,7 @@ function atualizar(){
   if(px+18>ca.x-24&&px-18<ca.x+24&&py>ca.y-14&&py-70<ca.y+14){
    px=px<ca.x?ca.x-42:ca.x+42;}});
  if(!antes&&noChao)explodir(px,chaoY+py+2,'rgba(255,255,255,.7)',6);
- if(giroCD>0)giroCD--;
+ if(giroCD>0)giroCD-=(velPoder>0?2:1);
  if(giroT>0){giroT--;
   fase.plats.forEach(p=>{if(p.tipo==='tijolo'&&!p.quebrado&&p.ativa!==false&&
    px+30>p.x&&px-30<p.x+p.w&&py>p.y-16&&py-72<p.y+42)quebrarTijolo(p);});
@@ -2316,11 +2306,11 @@ function atualizar(){
    else if(invPoder>0){matarBicho(b);}
    else if(pisando&&b.tipo==='ourico'){perderVida();vy=-9;aviso('🦔 Ouriço tem espinhos! Use o DASH 💨','#fca5a5');}
    else if(pisando&&b.tipo==='plantaCarnivora'){perderVida();vy=-9;aviso('🌺 Planta carnívora morde! Use o DASH 💨','#fca5a5');}
-   else if(pisando){if(b.hp>1){if(b.flash<=0){b.hp--;b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
+   else if(pisando){if(b.hp>(poderForte?2:1)){if(b.flash<=0){b.hp-=(poderForte?2:1);b.flash=30;}vy=-10.4;noChao=false;sfx.caixa();}
     else{vy=-10.4;noChao=false;sfx.pisar();matarBicho(b);}}
    else perderVida();
   }});
- fase.tiros=fase.tiros.filter(t=>{t.t++;t.x+=t.vx;t.y+=t.vy;
+ fase.tiros=fase.tiros.filter(t=>{t.t++;const freio=tempoPoder>0?0.45:1;t.x+=t.vx*freio;t.y+=t.vy*freio;
   if(t.t>60*4||t.y>80)return false;
   if((py>90)===(t.y>90)&&Math.abs(px-t.x)<(t.fogo?34:26)&&Math.abs((py-32)-t.y)<(t.fogo?48:40)){
    explodir(t.x,CHAO()+t.y,t.cor,12);
