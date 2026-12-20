@@ -2343,16 +2343,35 @@ function desenharItem(c,it,sx){
  c.font='30px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(ICONE[it.tipo],0,2);
  c.restore();
 }
-function desenharEstrela(c,x,y,esc){
- c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.07+x)*0.35);c.scale(esc||1,esc||1);
- 
- const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#ffe66d');g.addColorStop(0.55,'#ffd93b');g.addColorStop(1,'#f59e0b');
+function desenharEstrela(c,x,y,esc,faseEstrela){
+ // Rotacao so pelo tempo + fase fixa da estrela (nunca pela posicao na
+ // tela, que muda com a camera e fazia girar rapido ao andar):
+ // balanco bem devagar e suave, rostinho sempre legivel.
+ const fe=faseEstrela||0;
+ c.save();c.translate(x,y);c.rotate(Math.sin(animT*0.028+fe)*0.16);c.scale(esc||1,esc||1);
+ // mesmo tamanho de sempre (pontas em 14.5); so mais bonitinha
+ const g=c.createRadialGradient(-3,-4,2,0,0,15);g.addColorStop(0,'#fff3a6');g.addColorStop(0.45,'#ffe66d');g.addColorStop(0.78,'#ffd93b');g.addColorStop(1,'#f59e0b');
  c.fillStyle=g;c.beginPath();
  for(let i=0;i<10;i++){const r=i%2?6.4:14.5,a=-Math.PI/2+i*Math.PI/5;
   i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
  c.closePath();c.fill();c.strokeStyle='#b45309';c.lineWidth=2;c.lineJoin='round';c.stroke();
- c.fillStyle='#8a5a00';c.beginPath();c.arc(-3.4,-1.6,1.5,0,6.29);c.arc(3.4,-1.6,1.5,0,6.29);c.fill();
- c.strokeStyle='#8a5a00';c.lineWidth=1.6;c.beginPath();c.arc(0,1.6,3.6,0.25,Math.PI-0.25);c.stroke();
+ // brilho suave na pontinha de cima
+ c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(-2.6,-7.6,2.1,3.4,-0.35,0,6.29);c.fill();
+ // bochechinhas rosadas
+ c.fillStyle='rgba(255,138,171,.55)';c.beginPath();
+ c.arc(-5.6,1.8,1.9,0,6.29);c.arc(5.6,1.8,1.9,0,6.29);c.fill();
+ // olhinhos com brilho, piscando de vez em quando (cada estrela no seu ritmo)
+ const piscando=((animT+fe*37)%210)<9;
+ c.strokeStyle='#8a5a00';c.lineWidth=1.5;c.lineCap='round';
+ if(piscando){c.beginPath();c.arc(-3.4,-1.4,1.7,0.25,Math.PI-0.25);c.arc(3.4,-1.4,1.7,0.25,Math.PI-0.25);c.stroke();}
+ else{c.fillStyle='#8a5a00';c.beginPath();c.arc(-3.4,-1.6,1.55,0,6.29);c.arc(3.4,-1.6,1.55,0,6.29);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(-3.9,-2.2,0.55,0,6.29);c.arc(2.9,-2.2,0.55,0,6.29);c.fill();}
+ // sorriso animado: abre e fecha devagar, com linguinha quando abre mais
+ const abre=0.5+0.5*Math.sin(animT*0.045+fe*1.7);
+ c.strokeStyle='#8a5a00';c.lineWidth=1.6;c.beginPath();
+ c.arc(0,0.9+abre*0.7,3.1+abre*0.9,0.3,Math.PI-0.3);c.stroke();
+ if(abre>0.72){c.fillStyle='rgba(255,120,150,.85)';c.beginPath();
+  c.ellipse(0,4.15,1.55,0.95,0,0,Math.PI);c.fill();}
  c.restore();
 }
 /* ============ FUNDO COM PARALLAX EM CAMADAS ============ */
@@ -3103,7 +3122,7 @@ function desenhar(){
  desenharDesafios(c,chaoY);
  fase.caixas.forEach(ca=>{const sx=Math.round(ca.x-cam);if(sx>-70&&sx<W+70)desenharCaixa(c,ca,sx);});
  fase.estrelas.forEach(s=>{if(s.pego)return;const sx=Math.round(s.x-cam);
-  if(sx>-50&&sx<W+50)desenharEstrela(c,sx,Math.round(chaoY+s.y+Math.sin(animT*0.09+s.fase)*4.4),1);});
+  if(sx>-50&&sx<W+50)desenharEstrela(c,sx,Math.round(chaoY+s.y+Math.sin(animT*0.09+s.fase)*4.4),1,s.fase);});
  fase.itens.forEach(it=>{const sx=Math.round(it.x-cam);if(sx>-70&&sx<W+70)desenharItem(c,it,sx);});
  (fase.pocas||[]).forEach(pc=>{const sx=Math.round(pc.x-cam);if(sx<-90||sx>W+90)return;
   const cores={azul:'#38bdf8',rosa:'#ec4899',amarela:'#fbbf24'};
