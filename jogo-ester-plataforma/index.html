@@ -196,7 +196,7 @@ const TEMAS=[
 const PREMIOS=['flor','sapato','estrela','coracao','ima','escudo','asas','velocidade','tempo','nuvem','bolha','raio','gelo','capa','triplo'];
 function rng(seed){let s=seed*7919+13;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
 function gerarFase(n){
- const r=rng(n+3),dif=n/19,comprimento=Math.round(5600+n*420); // 20 fases, cada vez mais longas/dificeis
+ const r=rng(n+3),dif=n/19,comprimento=Math.round(11200+n*840); // 20 fases DUAS VEZES mais longas, cada vez mais longas/dificeis
  const plats=[],estrelas=[],bichos=[],caixas=[];
  let x=0,ultimoBicho=-900,premioIdx=n,seg=0;
  plats.push({x:0,y:0,w:520,chao:true});x=520;
@@ -220,7 +220,7 @@ function gerarFase(n){
   // inimigos ORGANIZADOS: no máximo 2 por trecho, bem espaçados (>=420px entre si)
   const qtd=1+(larg>620?1:0)+(n>=6&&larg>780?1:0)+(n>=12&&larg>860?1:0)+(n>=16?1:0); // quantidade sobe a cada faixa de fases
   const tiposDisp=['tartaruga','sapo','passarinho','tartaruga','sapo'];
-  if(n>=2)tiposDisp.push('plantinha'); // atira bolinhas a partir da fase 3
+  if(n>=5)tiposDisp.push('plantinha'); // atira bolinhas so a partir da fase 6
   if(n>=3)tiposDisp.push('caranguejo');
   if(n>=6)tiposDisp.push('abelha');
   if(n>=9)tiposDisp.push('ourico');
@@ -229,20 +229,20 @@ function gerarFase(n){
   if(n>=3)tiposDisp.push('pedra');       // monstrinho de pedra, aguenta 3
   if(n>=6)tiposDisp.push('fantasma');    // fantasma que flutua
   if(n>=8)tiposDisp.push('aranha');      // desce pendurada
-  if(n>=11)tiposDisp.push('dragao');     // dragaozinho que cospe fogo
+  if(n>=13)tiposDisp.push('dragao');     // dragaozinho que cospe fogo (fase 14+)
   if(n>=1)tiposDisp.push('slime');       // geleinha que pula esmagando (fase 2+)
-  if(n>=4)tiposDisp.push('cavaleiro');   // monstrinho com espadinha (fase 5+)
-  if(n>=7)tiposDisp.push('maguinho');    // joga bola de fogo (fase 8+)
+  if(n>=8)tiposDisp.push('cavaleiro');   // monstrinho com espadinha (fase 9+)
+  if(n>=11)tiposDisp.push('maguinho');    // joga bola de fogo (fase 12+)
   for(let bi=0;bi<qtd;bi++){
    const bx=x+180+bi*(larg-360)/Math.max(1,qtd-0.001)+(r()*60-30);
    if(bx-ultimoBicho<410-dif*175)continue; // espaçados, mas mais juntinhos nas fases finais
-   const novos=[];if(n>=1)novos.push('slime');if(n>=3)novos.push('pedra');if(n>=4)novos.push('cavaleiro');if(n>=6)novos.push('fantasma');if(n>=7)novos.push('maguinho');if(n>=8)novos.push('aranha');if(n>=11)novos.push('dragao');
-   const tipo=(n>=2&&bi===0&&seg%3===1)?'plantinha'
+   const novos=[];if(n>=1)novos.push('slime');if(n>=3)novos.push('pedra');if(n>=6)novos.push('fantasma');if(n>=8)novos.push('aranha');if(n>=8)novos.push('cavaleiro');if(n>=11)novos.push('maguinho');if(n>=13)novos.push('dragao');
+   const tipo=(n>=5&&bi===0&&seg%3===1)?'plantinha'
      :(novos.length&&bi===qtd-1&&seg%2===0)?novos[Math.floor(seg/2)%novos.length] // monstros novos aparecem de verdade
      :tiposDisp[Math.floor(r()*tiposDisp.length)];
    const vBase={tartaruga:.75,sapo:.8,passarinho:1,caranguejo:1.9,abelha:.85,ourico:.65,morcego:1.5,robo:.95,plantinha:0,pedra:.5,fantasma:.95,aranha:.7,dragao:1.05,slime:.7,cavaleiro:1.15,maguinho:.55}[tipo];
    bichos.push({x:bx,baseY:tipo==='fantasma'?-125-r()*45:((tipo==='passarinho'||tipo==='abelha'||tipo==='morcego'||tipo==='dragao')?-150-r()*70:(tipo==='aranha'?-190:0)),tipo:tipo,dir:r()<0.5?-1:1,
-     min:bx-120,max:bx+120,v:(vBase+r()*0.4)*(1+dif*0.85),fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
+     min:bx-120,max:bx+120,v:(vBase+r()*0.4)*(1+dif*1.05),fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
      hp:tipo==='robo'?(n>=16?3:2):(tipo==='pedra'?(n>=13?4:3):(tipo==='cavaleiro'?(n>=14?3:2):(tipo==='maguinho'&&n>=15?2:(tipo==='dragao'&&n>=16?2:1)))),flash:0,vy:0,py:0,tiroCD:150+Math.floor(r()*140),espadaCD:0,espadaT:0,espadaFase:0});
    ultimoBicho=bx;
   }
