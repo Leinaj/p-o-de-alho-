@@ -1016,50 +1016,77 @@ let camF=0,dashT=0,dashCD=0,dashDir=1,dashFantasmas=[];
 let giroT=0,giroCD=0; // pulinho girando: quebra tijolos e derrota inimigos
 let particulas=[],avisos=[],passaros=[{x:120,y:60,v:.8},{x:420,y:96,v:.55},{x:700,y:44,v:1}];
 let ambT=0;
-/* Trancinhas com fisica (Verlet): balancam com atraso/inercia ao correr, pular e dar dash */
-const TRANCAS_DEF=[[-11,-62,3],[-12,-55,3],[-10,-49,2],[-7,-68,4],[-1,-71,4],[4,-68,3],[-13,-69,3]]; // raizes na cabeca (personagem metade) // trancinhas curtinhas, ate a metade do pescoco
-const TRANCA_SEG=4;
+/* Trancinhas curtinhas com fisica suave (Verlet amortecido):
+   acompanham a cabeca sem tranco (bob e inclinacao do corpo iguais aos do
+   desenho), balancam com atraso correndo, sobem no pulo, voam para tras
+   no dash e assentam devagar ao parar. Desenho em curva, sem arredondar
+   coordenadas (nada de tremidinha) e sem micangas coloridas. */
+const TRANCAS_DEF=[[-11,-62,3],[-12,-55,3],[-10,-49,2],[-7,-68,4],[-1,-71,4],[4,-68,3],[-13,-69,3]]; // raizes na cabeca (personagem metade), ate a metade do pescoco
+const TRANCA_SEG=4.2;
 let trancas=[];
-function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map(d=>{
- const ax=px+olhando*d[0],ay=chaoY+py+d[1],pts=[];
- for(let i=0;i<=d[2];i++)pts.push({x:ax-olhando*i*1.6,y:ay+i*TRANCA_SEG,px:ax-olhando*i*1.6,py:ay+i*TRANCA_SEG});
- return{def:d,pts};});}
+function ancoraTranca(def,chaoY){ // mesmo bob/inclinacao de desenharEster: raiz colada na cabeca
+ const andando=noChao&&Math.abs(vx)>0.4;
+ const bob=andando?(0.5-0.5*Math.cos(animT*0.66))*2.2:Math.sin(animT*0.06)*0.8;
+ const ang=dashT>0?0.26:(andando?0.09+Math.sin(animT*0.66)*0.02:(!noChao?(vy<0?-0.04:0.06):0));
+ const ca=Math.cos(ang),sa=Math.sin(ang);
+ return{x:px+olhando*(def[0]*ca-def[1]*sa),y:chaoY+py-bob+(def[0]*sa+def[1]*ca)};}
+function initTrancas(){const chaoY=CHAO();trancas=TRANCAS_DEF.map((d,ti)=>{
+ const a=ancoraTranca(d,chaoY),pts=[];
+ for(let i=0;i<=d[2];i++)pts.push({x:a.x-olhando*i*1.4,y:a.y+i*TRANCA_SEG,px:a.x-olhando*i*1.4,py:a.y+i*TRANCA_SEG});
+ return{def:d,pts,ax:a.x,ay:a.y,fase:ti*1.37};});}
 function atualizarTrancas(chaoY){
  if(!trancas.length)initTrancas();
- const bobA=(noChao&&Math.abs(vx)>0.4)?Math.abs(Math.cos(animT*0.33))*3.2:0;
+ const andando=noChao&&Math.abs(vx)>0.4;
+ // vento suave: correndo empurra para tras, dash bem mais, pulo muda com vy
+ const ventoX=-vx*0.028-(dashT>0?dashDir*0.30:0);
+ const ventoY=dashT>0?-0.10:(!noChao?Math.max(-0.22,Math.min(0.30,-vy*0.030)):0);
  trancas.forEach(tr=>{
-  const ax=px+olhando*tr.def[0],ay=chaoY+py-bobA+tr.def[1];
-  tr.pts[0].x=ax;tr.pts[0].y=ay;tr.pts[0].px=ax;tr.pts[0].py=ay;
-  const ventoX=-vx*0.012-(dashT>0?dashDir*0.16:0);
-  for(let i=1;i<tr.pts.length;i++){const p=tr.pts[i];
-   const vxP=(p.x-p.px)*0.86,vyP=(p.y-p.py)*0.86;
-   p.px=p.x;p.py=p.y;p.x+=vxP+ventoX;p.y+=vyP+0.52;}
-  for(let k=0;k<6;k++){tr.pts[0].x=ax;tr.pts[0].y=ay;
+  const alvo=ancoraTranca(tr.def,chaoY);
+  // raiz suavizada: virar de lado / teleportar nao da tranco na tranca
+  const salto=Math.hypot(alvo.x-tr.ax,alvo.y-tr.ay);
+  if(salto>90){tr.ax=alvo.x;tr.ay=alvo.y;
+   tr.pts.forEach((pt,i)=>{pt.x=alvo.x-olhando*i*1.4;pt.y=alvo.y+i*TRANCA_SEG;pt.px=pt.x;pt.py=pt.y;});}
+  const axAnt=tr.ax,ayAnt=tr.ay;
+  tr.ax+=(alvo.x-tr.ax)*0.55;tr.ay+=(alvo.y-tr.ay)*0.55;
+  const dAx=tr.ax-axAnt,dAy=tr.ay-ayAnt,n=tr.pts.length-1;
+  // a cabeca carrega a tranca (mais na raiz, menos na ponta = atraso bonito)
+  tr.pts.forEach((pt,i)=>{if(!i)return;const f=1-(i/n)*0.62;
+   pt.x+=dAx*f;pt.y+=dAy*f;pt.px+=dAx*f;pt.py+=dAy*f;});
+  tr.pts[0].x=tr.ax;tr.pts[0].y=tr.ay;tr.pts[0].px=tr.ax;tr.pts[0].py=tr.ay;
+  const balanco=andando?Math.sin(animT*0.66+tr.fase)*0.045:Math.sin(animT*0.05+tr.fase)*0.012;
+  for(let i=1;i<tr.pts.length;i++){const p=tr.pts[i],f=i/n;
+   const vxP=(p.x-p.px)*0.90,vyP=(p.y-p.py)*0.90; // amortecido, sem quicar
+   p.px=p.x;p.py=p.y;
+   p.x+=vxP+(ventoX+balanco)*f;
+   p.y+=vyP+(0.34+ventoY)*f;} // gravidade leve: cai macio, nao despenca
+  for(let k=0;k<4;k++){tr.pts[0].x=tr.ax;tr.pts[0].y=tr.ay;
    for(let i=1;i<tr.pts.length;i++){const a=tr.pts[i-1],b=tr.pts[i];
     let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||0.001,dif=(d-TRANCA_SEG)/d;
     if(i===1){b.x-=dx*dif;b.y-=dy*dif;}
     else{a.x+=dx*dif*0.5;a.y+=dy*dif*0.5;b.x-=dx*dif*0.5;b.y-=dy*dif*0.5;}}}
-  const maxLen=tr.def[2]*TRANCA_SEG+4; // trava anti-bug: tranca nunca estica alem do seu tamanho
-  tr.pts.forEach((pt,i)=>{if(!i)return;let dx=pt.x-ax,dy=pt.y-ay;const d=Math.hypot(dx,dy);
+  const maxLen=tr.def[2]*TRANCA_SEG+3; // trava anti-bug: nunca estica alem do tamanho
+  tr.pts.forEach((pt,i)=>{if(!i)return;let dx=pt.x-tr.ax,dy=pt.y-tr.ay;const d=Math.hypot(dx,dy);
    if(!isFinite(d)||d>maxLen){const f=isFinite(d)&&d>0?maxLen/d:0;
-    pt.x=ax+dx*f;pt.y=ay+(isFinite(dy)?dy:maxLen)*f;pt.px=pt.x;pt.py=pt.y;}});});}
+    pt.x=tr.ax+dx*f;pt.y=tr.ay+(isFinite(dy)?dy:maxLen)*f;pt.px=pt.x;pt.py=pt.y;}});});}
 function desenharTrancas(c){
  if(!trancas.length)return;
  c.save();if(invencivel>0&&Math.floor(animT/4)%2===0)c.globalAlpha=0.35;
  c.lineCap='round';c.lineJoin='round';
- const micangas=['#ff5d8f','#ffd93b','#38bdf8','#a78bfa','#ff5d8f','#ffd93b'];
- trancas.forEach((tr,ti)=>{
-  const pts=tr.pts.map(p=>({x:Math.round(p.x-cam),y:Math.round(p.y)}));
-  for(let i=1;i<pts.length;i++){const f=i/(pts.length-1);
-   c.strokeStyle=i%2?'#2b1a0c':'#1d1007';c.lineWidth=4.3-f*1.8;
-   const ddx=pts[i].x-pts[i-1].x,ddy=pts[i].y-pts[i-1].y,dd=Math.hypot(ddx,ddy)||1,lim=Math.min(1,11/dd);
-   c.beginPath();c.moveTo(pts[i-1].x,pts[i-1].y);c.lineTo(pts[i-1].x+ddx*lim,pts[i-1].y+ddy*lim);c.stroke();}
+ trancas.forEach(tr=>{
+  const pts=tr.pts.map(p=>({x:p.x-cam,y:p.y})); // sem arredondar: nada de tremidinha
+  // corpo da tranca em curva suave, afinando para a ponta
+  for(let pass=0;pass<2;pass++){
+   for(let i=1;i<pts.length;i++){const f=i/(pts.length-1);
+    c.strokeStyle=pass?'rgba(255,205,150,.28)':'#241207';
+    c.lineWidth=(pass?1.1:4.0)-f*(pass?0.5:1.7);
+    const a=pts[i-1],b=pts[i],mx=(a.x+b.x)/2+(pass?-0.8:0),my=(a.y+b.y)/2+(pass?-0.8:0);
+    c.beginPath();c.moveTo(a.x+(pass?-0.8:0),a.y+(pass?-0.8:0));
+    c.quadraticCurveTo(mx,my,b.x+(pass?-0.8:0),b.y+(pass?-0.8:0));c.stroke();}}
+  // gominhos da tranca, pequenos e no tom do cabelo
   pts.forEach((p,i)=>{if(i===0)return;const f=i/(pts.length-1);
-   c.fillStyle=i%2?'#38220f':'#241207';c.beginPath();c.arc(p.x,p.y,2.6-f*1.05,0,6.29);c.fill();
-   c.fillStyle='rgba(255,210,160,.35)';c.beginPath();c.arc(p.x-0.9,p.y-1,0.9,0,6.29);c.fill();});
-  const ponta=pts[pts.length-1]; // micanga colorida na pontinha da tranca
-  c.fillStyle=micangas[ti%6];c.beginPath();c.arc(ponta.x,ponta.y+1.6,2.3,0,6.29);c.fill();
-  c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(ponta.x-1.3,ponta.y+1.6,1.3,0,6.29);c.fill();});
+   c.fillStyle=i%2?'#38220f':'#2b1a0c';c.beginPath();c.arc(p.x,p.y,2.3-f*0.9,0,6.29);c.fill();});
+  const ponta=pts[pts.length-1]; // pontinha simples, sem micanga colorida
+  c.fillStyle='#1d1007';c.beginPath();c.arc(ponta.x,ponta.y+1.2,1.7,0,6.29);c.fill();});
  c.restore();}
 const $=id=>document.getElementById(id);
 function atualizarBotaoPoder(){const b=$('btnPoder'),b2=$('btnPoder2');if(!b||!b2)return;
@@ -1170,7 +1197,8 @@ function mostrarInicio(msg){
 async function telaCheia(){try{const el=document.documentElement;
  if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen();
  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}}
-function comecarFase(n){faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;camY=camYF=0;teleporteCD=0;animCano=null;
+function comecarFase(n){limparPoderes(); // passou de fase: TODOS os poderes desativam, nada vai ativo para a proxima
+ faseAtual=n;fase=gerarFase(n);px=60;py=-60;vx=vy=0;cam=0;camY=camYF=0;teleporteCD=0;animCano=null;
  particulas=[];avisos=[];
  invencivel=90;initTrancas();camF=0;dashT=dashCD=giroT=giroCD=0;dashFantasmas=[];raios=[];estado='jogando';$('menuBtn').style.display='';$('menuBox').style.display='none';atualizarHUD();if(AC)iniciarMusica();}
 function novoJogo(){estrelasTotal=0;vidas=3;pontos=0;recordeBatido=false;flutuantes=[];limparPoderes();comecarFase(0);}
@@ -1187,7 +1215,7 @@ const NOME_PODER={flor:'Flor da força!',sapato:'Pulo alto!',estrela:'Invencíve
 function limparPoderComum(){ // poderes comuns: so UM ativo por vez
  poderForte=puloAlto=invPoder=ima=asas=velPoder=tempoPoder=0;
  bolha=capa=triplo=lua=escudo=0;}
-function limparPoderes(){ // jogo novo: limpa tudo, inclusive os que somam
+function limparPoderes(){ // limpa tudo, inclusive os que somam (jogo novo e troca de fase)
  limparPoderComum();fada=fadaCD=0;raioTempo=raioCD=varinhaTempo=varinhaCD=0;atualizarBotaoPoder();}
 function ativarPoderGuardado(tipo){ // botao USAR: pode apertar varias vezes ate acabar o tempo do poder
  if(estado!=='jogando')return;
@@ -1241,7 +1269,8 @@ function perderVida(motivo){if(animCano||invencivel>0||invPoder>0)return;
   if(sb){px=sb.x+175;py=248;vy=0;vx=0;noChao=true;plataformaAtual=null;olhando=1;teleporteCD=Math.max(teleporteCD,60);} // perdeu vida no subterraneo: renasce DENTRO do tunel, perto da entrada
   else{px=Math.max(60,cam+80);py=-120;vy=0;}
   invencivel=130;}}
-function completarFase(){sfx.fase();explodir(px,py-80,'#ffd93b',46);explodir(px+40,py-110,'#ff8fab',36);
+function completarFase(){limparPoderes();sfx.fase(); // poder nao atravessa de fase: desativa ja ao completar
+ explodir(px,py-80,'#ffd93b',46);explodir(px+40,py-110,'#ff8fab',36);
  if(faseAtual>=19){sfx.vitoria();
   mostrarFimJogo('🏆 PARABÉNS, ESTER!','Você venceu as 20 fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao());}
  else mostrarOverlay('🎉 Fase '+(faseAtual+1)+' completa!','Muito bem! 🏆 Pontos até agora: <b>'+pontos+'</b><br>Agora vem a fase '+(faseAtual+2)+': '+TEMAS[faseAtual+1].nome,'Continuar ➡️',()=>comecarFase(faseAtual+1));}
