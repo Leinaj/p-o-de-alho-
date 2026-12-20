@@ -846,6 +846,22 @@ function gerarFase(n){
   for(let i=estrelas.length-1;i>=0;i--){const st=estrelas[i];
    if(platsRemovidas.some(pl=>st.x>=pl.x-6&&st.x<=pl.x+pl.w+6&&st.y>pl.y-54&&st.y<pl.y-16))estrelas.splice(i,1);}
   for(let i=plats.length-1;i>=0;i--)if(plats[i].remover)plats.splice(i,1);}
+ // CHAO SOLIDO EMBAIXO DA ESCADINHA/ACESSO: o acesso ao bonus nas nuvens
+ // comeca a esquerda do trecho de chao (sobre o buraco anterior) e a
+ // escadinha de tijolos podia ficar sobre precipicio sem fisica: cair
+ // debaixo da primeira plataforma era cair no limbo. Fecha o chao em
+ // toda a largura dessas plataformas (acesso a nuvem e degraus bloco).
+ const chaoBase=plats.filter(pl=>pl.chao&&pl.y===0).map(pl=>[pl.x,pl.x+pl.w]).sort((a,b)=>a[0]-b[0]);
+ const remendosChao=[];
+ plats.filter(pl=>!pl.chao&&!pl.subsolo&&pl.y<0&&(pl.acessoNuvem||pl.tipo==='bloco')).forEach(pl=>{
+  let cursor=pl.x;const fim=pl.x+pl.w;
+  for(const iv of chaoBase){
+   if(iv[1]<=cursor)continue;
+   if(iv[0]>cursor)remendosChao.push({x:cursor,y:0,w:Math.min(iv[0],fim)-cursor,chao:true});
+   cursor=Math.max(cursor,iv[1]);
+   if(cursor>=fim)break;}
+  if(cursor<fim)remendosChao.push({x:cursor,y:0,w:fim-cursor,chao:true});});
+ remendosChao.filter(pl=>pl.w>0.5).forEach(pl=>plats.push(pl));
  // CAIXINHA ? SEMPRE ALCANCAVEL: validacao final, depois de todas as
  // plataformas/desafios (tijolos, escada, nuvem, cano...) ja gerados.
  // Precisa de chao firme embaixo para pular e coluna livre: nenhuma
@@ -2941,7 +2957,11 @@ function atualizar(){
      b.espadaT=cfg.dur;b.dir=px>b.x?1:-1;}
    }
    b.baseY=Math.max(topo,Math.min(fundo,b.baseY));
-   if(b.x<b.min-110||b.x>b.max+110)b.dir*=-1;
+   // limite da patrulha: persegue ela, so encosta no limite sem virar o
+   // desenho para o lado errado; longe dela, vira e patrulha de volta
+   if(b.x<b.min-110||b.x>b.max+110){
+    b.x=Math.max(b.min-110,Math.min(b.max+110,b.x));
+    if(!((b.subsolo?py>90:py<90)&&Math.abs(px-b.x)<560)&&b.espadaT<=0)b.dir=b.x<b.min?1:-1;}
   }
   else if(b.tipo==='aveMergulho'){ // ave que mergulha nela com aviso
    if(b.dashCD>0)b.dashCD--;
@@ -2953,7 +2973,9 @@ function atualizar(){
     b.baseY+=((-212)-b.baseY)*0.035*lento;
     if(b.dashCD<=0&&Math.abs(px-b.x)<360&&Math.abs(px-b.x)>90){b.espadaT=34;b.dir=px>b.x?1:-1;}
    }
-   if(b.x<b.min-90||b.x>b.max+90)b.dir*=-1;
+   // limite da patrulha so segura a posicao: virar b.dir aqui deixava o
+   // passarinho desenhado para o lado errado do movimento (bug do print)
+   b.x=Math.max(b.min-90,Math.min(b.max+90,b.x));
   }
   else if(b.tipo==='cometa'){ // cometa fofo: flutua e mergulha em arco na direcao dela
    if(b.dashCD>0)b.dashCD--;
@@ -2963,7 +2985,7 @@ function atualizar(){
    else{if(Math.abs(px-b.x)>30)b.dir=px>b.x?1:-1;b.x+=b.dir*b.v*lento;
     b.baseY+=((-198)-b.baseY)*0.04*lento;
     if(b.dashCD<=0&&Math.abs(px-b.x)<370&&Math.abs(px-b.x)>95){b.espadaT=32;b.dir=px>b.x?1:-1;}}
-   if(b.x<b.min-90||b.x>b.max+90)b.dir*=-1;}
+   b.x=Math.max(b.min-90,Math.min(b.max+90,b.x));} // sem virar o desenho contra o movimento
   else if(b.tipo==='besouro'){ // anda, para para mirar (canhaozinho) e atira
    if(Math.abs(px-b.x)<520&&(!b.subsolo||py>90))b.dir=px>b.x?1:-1;
    if(b.tiroCD>=34){b.x+=b.dir*b.v*lento;if(b.x<b.min||b.x>b.max)b.dir*=-1;}
