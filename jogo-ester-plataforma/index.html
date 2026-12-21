@@ -688,7 +688,7 @@ function gerarFase(n){
    const voadoresNuvem=['passarinho','gaivota','aveMergulho','fantasma','vagaLume','morcego','coruja','cometa','falcao','dragao','bruxa']
     .filter(tipo=>({passarinho:0,gaivota:1,aveMergulho:1,fantasma:4,vagaLume:5,morcego:7,coruja:7,cometa:6,falcao:8,dragao:7,bruxa:10}[tipo]||0)<=n);
    const guardiaoNuvem=(desloc)=>{
-    const tipo=voadoresNuvem[(qtdBonusNuvem+n+(desloc||0))%voadoresNuvem.length];
+    const tipo=voadoresNuvem[Math.abs(qtdBonusNuvem+n+(desloc||0))%voadoresNuvem.length]; // desloc negativo nao pode virar indice negativo (guardiao sem tipo)
     const vBase={passarinho:1.05,gaivota:1.2,aveMergulho:1.25,fantasma:.95,vagaLume:1.1,morcego:1.45,
      coruja:1.25,cometa:1.5,falcao:1.55,dragao:1.05,bruxa:1}[tipo]||1;
     bichos.push({x:nuvemMeio[0]+nuvemMeio[2]/2+(desloc||0),baseY:nuvemMeio[1]-96,tipo:tipo,dir:-1,
@@ -831,6 +831,7 @@ function gerarFase(n){
   let qtd=2+(larg>500?1:0)+(n>=2?1:0)+(n>=4?1:0)+(n>=6?1:0)+(n>=8&&larg>600?1:0)+(n>=10?1:0); // bem mais bichinhos conforme avanca
   if(respiro)qtd=0;else if(n===0)qtd=seg<=1?1:2; // FASE 1 LEVE, mas com bichinhos: 1 no comeco, 2 por trecho depois (lentos)
   else if(seg===1)qtd=Math.min(qtd,1);else if(etapa===2&&n>=5)qtd++; // respiro calmo, comeco leve, fim sob pressao; da 2a fase em diante aperta
+  if(n>=2&&!respiro)qtd=Math.max(2,Math.round(qtd*0.78)); // v82: com os bichinhos vivos de verdade, um pouco menos por trecho (sem deserto, sem enxame)
   const desbloqueados=[];
   DESBLOQUEIO_BICHOS.forEach((lista,i)=>{if(i<=n)desbloqueados.push(...lista);});
   const elenco=desbloqueados.slice(-6); // so os 6 tipos mais recentes: nada de repetir os fraquinhos
@@ -853,7 +854,9 @@ function gerarFase(n){
    const hpBase={pedra:3,cavaleiro:2,maguinho:2,dragao:2,fantasma:2,robo:3,cogumelo:2,esqueleto:2,ninja:2,bruxa:3,golem:5,coruja:2,falcao:2,besouro:3,lesmaEspelho:2,gosmaIma:2,fantasmaTimido:2,ladraoEstrelas:2,ouricoPercussao:3,morcegoLanterna:2,rainhaColmeia:6,golemConstrutor:5,dragaoTinta:4,cogumeloSonolento:2}[tipo]||1;
    const hpExtra=(tipo==='golem'?2:(((n>=3&&(TIER_BICHO[tipo]||1)>=3)?1:0)+((n>=6&&(TIER_BICHO[tipo]||1)>=4)?1:0)+((n>=8&&(TIER_BICHO[tipo]||1)>=5)?1:0)+((n>=10&&(TIER_BICHO[tipo]||1)>=6)?1:0))); // mais vida conforme avanca
    bichos.push({x:bx,baseY:tipo==='fantasma'?-125-r()*45:((tipo==='passarinho'||tipo==='gaivota'||tipo==='vagaLume'||tipo==='coruja'||tipo==='falcao'||tipo==='abelha'||tipo==='morcego'||tipo==='dragao'||tipo==='bruxa'||tipo==='fantasmaTimido'||tipo==='morcegoLanterna'||tipo==='rainhaColmeia'||tipo==='dragaoTinta')?-150-r()*70:(tipo==='aranha'?-190:0)),tipo:tipo,dir:r()<0.5?-1:1,
-     min:Math.max(x+34,bx-(150+dif*90)),max:Math.min(x+larg-34,bx+(150+dif*90)), // patrulha dentro do trecho de chao, sem flutuar sobre o buracov:(vBase+r()*0.4)*(1.3+dif*2.7)*(0.85+progresso*0.35)*(n===0?0.68:1), // fase 1: bichinhos bem mais lentosfase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
+     min:Math.max(x+34,bx-(150+dif*90)),max:Math.min(x+larg-34,bx+(150+dif*90)), // patrulha dentro do trecho de chao, sem flutuar sobre o buraco
+     v:(vBase+r()*0.4)*(0.95+dif*1.2)*(0.85+progresso*0.35)*(n===0?0.68:1), // fase 1: bichinhos bem mais lentos; velocidade calibrada no playtest da v82 (a formula antiga deixava a fase 12 mais rapida que a Ester)
+     fase:r()*6,morto:false,esmagado:0,morteT:0,morteY:0,rot:0,
      hp:hpBase+hpExtra,flash:0,vy:0,py:tipo==='gosmaIma'?-185:0,estado:0,acordado:false,roubadas:0,construidas:0,tiroCD:95+Math.floor(r()*90),espadaCD:0,espadaT:0,espadaFase:0,dashCD:60+Math.floor(r()*80)});
    ultimoBicho=bx;
   }
@@ -1024,6 +1027,13 @@ function gerarFase(n){
   if(vaoBicho>vaoMaximoBicho){
    const qtdInserir=Math.floor(vaoBicho/vaoMaximoBicho);
    for(let k=1;k<=qtdInserir;k++)inserirBicho(pontosBicho[i-1]+vaoBicho*k/(qtdInserir+1));}}
+ // SEM BICHO EMPILHADO: dois inimigos da superficie colados no mesmo
+ // ponto viram um so (organizado, sem enxame); chefe, nuvem e subsolo ficam
+ const ordenadosSup=bichos.map((b,i)=>[b,i]).filter(([b])=>!b.subsolo&&!b.nuvemBonus&&b.tipo!=='chefe')
+  .sort((a,b)=>a[0].x-b[0].x);
+ const removerEmpilhados=new Set();let ultimoMantido=-1e9;
+ ordenadosSup.forEach(([b,i])=>{if(b.x-ultimoMantido<60)removerEmpilhados.add(i);else ultimoMantido=b.x;});
+ for(let i=bichos.length-1;i>=0;i--)if(removerEmpilhados.has(i))bichos.splice(i,1);
  // ESTREIA GARANTIDA: todo tipo novo da fase aparece pelo menos uma vez
  // (tipo raro podia nao estrear: playtest)
  DESBLOQUEIO_BICHOS[n].forEach(tipoNovo=>{
