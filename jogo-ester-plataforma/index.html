@@ -23,16 +23,72 @@ canvas{display:block;width:100vw;height:100dvh}
 .card button.saveOpt small{font-weight:700;opacity:.92}
 .card button.voltarOpt{background:linear-gradient(135deg,#64748b,#475569);font-size:20px;padding:13px 30px}
 #pauseBtn{position:absolute;top:44px;right:66px;z-index:16;display:none;background:rgba(20,10,40,.34);color:#fff;border:1.5px solid rgba(255,255,255,.42);border-radius:999px;width:46px;height:46px;font-size:21px;font-weight:900;opacity:.9;text-shadow:0 1px 5px rgba(0,0,0,.55)}
-.dialogoCard{width:min(640px,94vw);max-height:94dvh;overflow:auto}
-.dialogoTopo{display:flex;align-items:center;gap:16px;text-align:left}
-.dialogoAvatar{flex:0 0 92px;width:92px;height:92px;border-radius:50%;background:linear-gradient(160deg,#ede9fe,#fbcfe8);border:3px solid #f9a8d4;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.dialogoAvatar svg{width:88px;height:88px;display:block}
-.dialogoNome{font-size:clamp(21px,4.5vw,28px);font-weight:950;color:#7c2d12;margin:0}
-.dialogoTexto{font-size:clamp(20px,4.6vw,28px)!important;line-height:1.35!important;font-weight:850;color:#3b1454;margin:8px 0 0!important}
-.dialogoBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.dialogoBtns button{margin-top:0!important}
-.dialogoBtns .pularHist{background:linear-gradient(135deg,#64748b,#475569);font-size:19px;padding:14px 24px}
-.dialogoPontos{font-size:20px;letter-spacing:5px;color:#db2777;margin-top:10px}
+/* ===== Historinha estilo RPG: personagens grandes nos cantos inferiores,
+   quem fala iluminado na frente, quem ouve apagado atras, caixinha escura
+   de dialogo ao lado de quem fala, cenario do jogo ao fundo (canvas). ===== */
+.cenaDialogo{position:absolute;inset:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(8,8,32,.10),rgba(8,8,32,0) 40%,rgba(8,8,32,.36))}
+.personagemDialogo{position:absolute;pointer-events:none;transition:filter .35s ease,opacity .35s ease,transform .35s ease}
+.personagemDialogo svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 18px rgba(8,4,28,.45))}
+.pos-ester{left:-1vw;bottom:-3dvh;width:min(32vw,300px);height:min(80dvh,560px)}
+.pos-sombrao{right:-1vw;bottom:-3dvh;width:min(34vw,320px);height:min(82dvh,580px)}
+.pos-brisa{right:19vw;bottom:36dvh;width:min(20vw,195px);height:min(40dvh,310px)}
+.pos-brisa-final{right:1vw;bottom:4dvh;width:min(27vw,255px);height:min(62dvh,450px)}
+.pos-sombrao-final{right:20vw;bottom:-3dvh;width:min(27vw,255px);height:min(66dvh,470px)}
+.personagemDialogo.falando{z-index:3;opacity:1;filter:none;transform:translateY(0) scale(1.03)}
+.personagemDialogo.ouvindo{z-index:2;opacity:.88;filter:brightness(.58) saturate(.72);transform:translateY(12px) scale(.965)}
+/* rosto animado: boca abre/fecha enquanto o texto aparece, olhos piscam,
+   sobrancelhas e boca mudam conforme a expressao da fala */
+.bocaAberta{display:none;transform-box:fill-box;transform-origin:center}
+.cenaDialogo.digitando .falando .bocaAberta{display:block;animation:bocaFala .26s ease-in-out infinite alternate}
+.cenaDialogo.digitando .falando .bocaExpr{display:none}
+@keyframes bocaFala{from{transform:scaleY(.32)}to{transform:scaleY(1.18)}}
+.bocaExpr{display:none}
+.expr-feliz .bocaFeliz,.expr-aliviada .bocaFeliz,.expr-neutra .bocaFeliz{display:block}
+.expr-preocupada .bocaPreocupada{display:block}
+.expr-brava .bocaBrava,.expr-determinada .bocaBrava{display:block}
+.expr-surpresa .bocaSurpresa{display:block}
+.sobrEsq,.sobrDir{transform-box:fill-box;transform-origin:center;transition:transform .25s ease}
+.expr-preocupada .sobrEsq{transform:translateY(-3px) rotate(-17deg)}
+.expr-preocupada .sobrDir{transform:translateY(-3px) rotate(17deg)}
+.expr-brava .sobrEsq,.expr-determinada .sobrEsq{transform:translateY(3px) rotate(19deg)}
+.expr-brava .sobrDir,.expr-determinada .sobrDir{transform:translateY(3px) rotate(-19deg)}
+.expr-surpresa .sobrEsq,.expr-surpresa .sobrDir{transform:translateY(-7px)}
+.expr-feliz .sobrEsq,.expr-feliz .sobrDir,.expr-aliviada .sobrEsq,.expr-aliviada .sobrDir{transform:translateY(-2px)}
+.olhosDialogo{transform-box:fill-box;transform-origin:center;animation:piscaDialogo 4.1s ease-in-out infinite}
+.ouvindo .olhosDialogo{animation-duration:5.4s}
+@keyframes piscaDialogo{0%,92%,100%{transform:scaleY(1)}95%,97%{transform:scaleY(.08)}}
+.cenaDialogo.digitando .falando svg{animation:falaBalanca .46s ease-in-out infinite alternate}
+@keyframes falaBalanca{from{transform:translateY(0) rotate(-.45deg)}to{transform:translateY(-5px) rotate(.45deg)}}
+.ouvindo svg{animation:respiraDialogo 3.2s ease-in-out infinite alternate}
+@keyframes respiraDialogo{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.trancaDialogo{transform-box:fill-box;transform-origin:50% 0%}
+.cenaDialogo.digitando .falando .trancaDialogo{animation:trancaFala .5s ease-in-out infinite alternate}
+@keyframes trancaFala{from{rotate:-2.4deg}to{rotate:2.4deg}}
+.brilhoBrisa{transform-box:fill-box;transform-origin:center}
+.falando .brilhoBrisa{animation:brilhoPulsa .55s ease-in-out infinite alternate}
+@keyframes brilhoPulsa{from{opacity:.45;transform:scale(.94)}to{opacity:.95;transform:scale(1.08)}}
+/* caixinha/balaozinho escuro semitransparente ao lado de quem fala */
+.balaoDialogo{position:absolute;bottom:6dvh;width:min(420px,41vw);z-index:4;background:rgba(10,8,26,.84);border:2px solid rgba(255,255,255,.55);border-radius:6px 18px 18px 18px;box-shadow:0 14px 34px rgba(5,2,20,.55);color:#fff;padding:13px 18px 10px;text-align:left}
+.balaoEsq{left:24.5vw}
+.balaoDir{right:24.5vw;border-radius:18px 6px 18px 18px}
+.balaoDialogo::before{content:"";position:absolute;bottom:40px;border:9px solid transparent}
+.balaoEsq::before{left:-19px;border-right-color:rgba(10,8,26,.84)}
+.balaoDir::before{right:-19px;border-left-color:rgba(10,8,26,.84)}
+.balaoNome{display:inline-block;margin:0;padding:2px 12px;border-radius:999px;background:rgba(255,255,255,.15);font-size:clamp(15px,2.2vw,19px);font-weight:950;letter-spacing:.3px}
+.balaoTexto{margin:7px 0 0;font-size:clamp(19px,3.1vw,27px);line-height:1.3;font-weight:780;min-height:2.6em}
+.balaoDica{display:block;text-align:right;min-height:19px;font-size:14.5px;font-weight:900;color:#ffd93b;animation:dicaPulsa 1s ease-in-out infinite}
+@keyframes dicaPulsa{0%,100%{opacity:.55}50%{opacity:1}}
+.pontosDialogo{position:absolute;top:13px;left:16px;z-index:5;color:#fff;font-size:15px;letter-spacing:5px;text-shadow:0 2px 7px rgba(0,0,0,.75)}
+.pularDialogo{position:absolute;top:12px;right:14px;z-index:6;cursor:pointer;background:rgba(10,8,26,.68);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:9px 17px;font-size:15.5px;font-weight:900}
+@media (orientation:portrait){
+ .pos-ester,.pos-sombrao{width:46vw;height:64dvh}
+ .pos-brisa{right:31vw;bottom:44dvh;width:31vw;height:34dvh}
+ .pos-brisa-final{width:40vw;height:52dvh}
+ .pos-sombrao-final{right:34vw;width:40vw;height:56dvh}
+ .balaoDialogo{width:59vw;bottom:4dvh;padding:11px 14px 8px}
+ .balaoEsq{left:35vw}.balaoDir{right:35vw}
+ .balaoTexto{font-size:clamp(17px,4.6vw,23px)}
+}
 .pausaBtns{display:flex;flex-direction:column;gap:12px;align-items:stretch;margin-top:14px}
 .pausaBtns button{margin-top:0!important;width:100%}
 .pausaBtns .salvarPausa{background:linear-gradient(135deg,#16a34a,#059669)}
@@ -1275,39 +1331,157 @@ function atualizarHUD(){
  atualizarBotaoPoder();
 }
 
-/* ============ HISTORINHA DE RESGATE (original) ============
-   A Estrelinha Brisa foi presa pelo Rei Sombrao no Reino das
-   Estrelas. Ester atravessa os 12 mundos para resgatar a amiga. */
+/* ============ HISTORINHA DE RESGATE estilo RPG (original) ============
+   A Estrelinha Brisa foi presa pelo Rei Sombrao no Reino das Estrelas.
+   Ester atravessa os 12 mundos para resgatar a amiga. Cena de dialogo
+   tipo RPG: personagens grandes da cintura pra cima nos cantos
+   inferiores, quem fala iluminado e com o rosto animado (boca abrindo
+   e fechando enquanto o texto aparece, sobrancelhas, piscadas e
+   expressao conforme a fala), quem ouve apagado reagindo de leve,
+   caixinha escura de dialogo ao lado de quem fala e o cenario do
+   jogo ao fundo. Arte original, so o formato da cena e inspirado. */
 const HISTORIA_INICIO=[
- {quem:'narrador',nome:'Era uma vez...',texto:'O Reino das Estrelas brilhava toda noite, graças à Estrelinha Brisa. ✨'},
- {quem:'brisa',nome:'Estrelinha Brisa',texto:'Socorro, Ester! O Rei Sombrão me prendeu no Reino das Estrelas!'},
- {quem:'sombrao',nome:'Rei Sombrão',texto:'Hahaha! Sem a Brisa, o reino vai ficar no escuro! 👑'},
- {quem:'ester',nome:'Ester',texto:'Não se preocupa, Brisa! Eu vou te resgatar! 💪'},
- {quem:'ester',nome:'Ester',texto:'Vou atravessar os 12 mundos. Segura firme, amiga! 🌟'}];
+ {quem:'brisa',nome:'Estrelinha Brisa',expressao:'preocupada',texto:'Socorro, Ester! O Rei Sombrão me prendeu aqui no Reino das Estrelas!'},
+ {quem:'sombrao',nome:'Rei Sombrão',expressao:'brava',texto:'Hahaha! Sem a sua luz, Brisa, o reino inteiro vai ficar no escuro!'},
+ {quem:'ester',nome:'Ester',expressao:'preocupada',texto:'Brisa! Aguenta firme, amiga. Eu já estou indo te buscar!'},
+ {quem:'sombrao',nome:'Rei Sombrão',expressao:'brava',texto:'Quero só ver! São 12 mundos cheios de bichinhos e armadilhas!'},
+ {quem:'ester',nome:'Ester',expressao:'determinada',texto:'Pode deixar comigo! Vou atravessar os 12 mundos e te resgatar! 🌟'}];
 const HISTORIA_FINAL=[
- {quem:'sombrao',nome:'Rei Sombrão',texto:'Oh, não! Você venceu, Ester! 😱'},
- {quem:'brisa',nome:'Estrelinha Brisa',texto:'Você me salvou! Obrigada, minha heroína! ⭐'},
- {quem:'ester',nome:'Ester',texto:'Amiga de verdade nunca desiste! ❤️'},
- {quem:'narrador',nome:'E assim...',texto:'As estrelas voltaram a brilhar no reino. Fim! 🎉'}];
-function avatarDialogo(quem){
- if(quem==='ester')return '<svg viewBox="0 0 100 100" aria-label="Ester"><path d="M28 78 Q50 62 72 78 L78 100 L22 100Z" fill="#fff"/><circle cx="50" cy="48" r="27" fill="#b06c3e"/><path d="M23 44 Q24 16 50 15 Q76 16 77 44 Q64 28 50 29 Q36 28 23 44Z" fill="#241207"/><g stroke="#241207" stroke-width="7" stroke-linecap="round"><path d="M27 34 Q18 52 22 68"/><path d="M73 34 Q82 52 78 68"/></g><path d="M34 20 L40 7 L47 17 L50 4 L53 17 L60 7 L66 20 Q50 26 34 20Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><circle cx="41" cy="48" r="3.4" fill="#241207"/><circle cx="59" cy="48" r="3.4" fill="#241207"/><path d="M41 60 Q50 68 59 60" fill="none" stroke="#7a2d1d" stroke-width="3.4" stroke-linecap="round"/></svg>';
- if(quem==='brisa')return '<svg viewBox="0 0 100 100" aria-label="Estrelinha Brisa"><path d="M50 5 L61 36 L94 37 L68 57 L77 90 L50 71 L23 90 L32 57 L6 37 L39 36Z" fill="#ffd93b" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/><circle cx="42" cy="48" r="3.4" fill="#7c2d12"/><circle cx="58" cy="48" r="3.4" fill="#7c2d12"/><path d="M42 58 Q50 65 58 58" fill="none" stroke="#7c2d12" stroke-width="3.4" stroke-linecap="round"/><circle cx="35" cy="56" r="4" fill="#ffb3d9"/><circle cx="65" cy="56" r="4" fill="#ffb3d9"/></svg>';
- if(quem==='sombrao')return '<svg viewBox="0 0 100 100" aria-label="Rei Sombrao"><ellipse cx="50" cy="58" rx="34" ry="36" fill="#5b21b6"/><path d="M27 30 L34 10 L45 24 L50 6 L55 24 L66 10 L73 30 Q50 38 27 30Z" fill="#ffd93b" stroke="#b45309" stroke-width="2"/><circle cx="38" cy="52" r="5" fill="#fff"/><circle cx="62" cy="52" r="5" fill="#fff"/><circle cx="38" cy="53" r="2.4" fill="#111"/><circle cx="62" cy="53" r="2.4" fill="#111"/><path d="M34 42 L45 47 M66 42 L55 47" stroke="#2e1065" stroke-width="4" stroke-linecap="round"/><path d="M36 74 Q50 64 64 74" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
- return '<svg viewBox="0 0 100 100" aria-label="Lua narradora"><path d="M66 8 A42 42 0 1 0 92 66 A34 34 0 1 1 66 8Z" fill="#ffe66d"/><circle cx="38" cy="46" r="3.2" fill="#7c2d12"/><path d="M30 60 Q39 66 47 60" fill="none" stroke="#7c2d12" stroke-width="3.2" stroke-linecap="round"/><text x="66" y="34" font-size="20">✨</text></svg>';}
-function mostrarDialogo(falas,acaoFinal,textoUltimoBotao){
- estado='menu';teclas={};$('menuBtn').style.display='none';$('menuBox').style.display='none';atualizarBotaoPoder();
- const ov=$('overlay');ov.style.display='flex';ov.classList.remove('semCard');
- let i=0;
+ {quem:'sombrao',nome:'Rei Sombrão',expressao:'surpresa',texto:'Oh, não! Você atravessou tudo e me venceu, Ester!'},
+ {quem:'brisa',nome:'Estrelinha Brisa',expressao:'feliz',texto:'Estou livre! Você me salvou! Obrigada, minha heroína! ⭐'},
+ {quem:'ester',nome:'Ester',expressao:'feliz',texto:'Amiga de verdade nunca desiste! ❤️'},
+ {quem:'brisa',nome:'Estrelinha Brisa',expressao:'aliviada',texto:'Olha, Ester... as estrelas voltaram a brilhar no reino todo! ✨'},
+ {quem:'ester',nome:'Ester',expressao:'feliz',texto:'Então vamos comemorar! O Reino das Estrelas está a salvo! 🎉'}];
+const COR_NOME_DIALOGO={ester:'#ffb3d9',sombrao:'#c39bff',brisa:'#ffe66d'};
+function svgEsterDialogo(){ // da cintura pra cima, moreninha, trancinhas curtinhas, coroinha prateada, vestido branco
+ const tranca=(cx,y0,n)=>{let g='';for(let i=0;i<n;i++)g+='<circle cx="'+(cx+(i%2?5:-5))+'" cy="'+(y0+i*27)+'" r="17" fill="'+(i%2?'#38220f':'#241207')+'"/>';
+  return g;};
+ return '<svg viewBox="0 0 300 460" aria-label="Ester">'
+ +'<defs><linearGradient id="vestidoDlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe6f4"/></linearGradient></defs>'
+ +'<path d="M82 292 Q36 332 30 400" fill="none" stroke="#9c5a33" stroke-width="30" stroke-linecap="round"/><circle cx="30" cy="408" r="17" fill="#9c5a33"/>'
+ +'<path d="M218 292 Q268 264 262 206" fill="none" stroke="#b06c3e" stroke-width="30" stroke-linecap="round"/><circle cx="262" cy="196" r="18" fill="#b06c3e"/>'
+ +'<path d="M82 266 Q150 238 218 266 L254 460 L46 460Z" fill="url(#vestidoDlg)"/>'
+ +'<circle cx="80" cy="282" r="27" fill="#fff"/><circle cx="220" cy="282" r="27" fill="#fff"/>'
+ +'<path d="M70 352 Q150 370 230 352 L236 386 Q150 404 64 386Z" fill="#f9a8d4"/>'
+ +'<path d="M118 244 Q150 264 182 244 L174 272 Q150 286 126 272Z" fill="#fff"/><circle cx="150" cy="272" r="10" fill="#ffd93b"/>'
+ +'<rect x="132" y="214" width="36" height="50" rx="14" fill="#9c5a33"/>'
+ +'<g class="trancaDialogo">'+tranca(64,104,6)+tranca(92,120,5)+'</g>'
+ +'<g class="trancaDialogo">'+tranca(236,104,6)+tranca(208,120,5)+'</g>'
+ +'<circle cx="74" cy="150" r="16" fill="#b06c3e"/><circle cx="226" cy="150" r="16" fill="#b06c3e"/>'
+ +'<ellipse cx="150" cy="148" rx="76" ry="82" fill="#b06c3e"/>'
+ +'<path d="M74 144 Q70 56 150 52 Q230 56 226 144 Q196 96 150 94 Q104 96 74 144Z" fill="#241207"/>'
+ +'<g fill="#241207"><circle cx="96" cy="76" r="17"/><circle cx="124" cy="62" r="18"/><circle cx="152" cy="58" r="18"/><circle cx="180" cy="62" r="18"/><circle cx="205" cy="78" r="16"/></g>'
+ +'<path d="M104 80 L118 36 L136 66 L150 28 L164 66 L182 36 L196 80 Q150 94 104 80Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"/>'
+ +'<circle cx="150" cy="70" r="6" fill="#f8fafc"/><circle cx="124" cy="72" r="4.5" fill="#f8fafc"/><circle cx="176" cy="72" r="4.5" fill="#f8fafc"/>'
+ +'<path class="sobrEsq" d="M104 132 Q122 124 140 131" fill="none" stroke="#241207" stroke-width="6" stroke-linecap="round"/>'
+ +'<path class="sobrDir" d="M160 131 Q178 124 196 132" fill="none" stroke="#241207" stroke-width="6" stroke-linecap="round"/>'
+ +'<g class="olhosDialogo"><ellipse cx="122" cy="152" rx="14" ry="17" fill="#fff"/><ellipse cx="178" cy="152" rx="14" ry="17" fill="#fff"/>'
+ +'<circle cx="124" cy="154" r="8" fill="#3a1c08"/><circle cx="180" cy="154" r="8" fill="#3a1c08"/>'
+ +'<circle cx="127" cy="150" r="3" fill="#fff"/><circle cx="183" cy="150" r="3" fill="#fff"/></g>'
+ +'<path d="M106 142 l-9 -6 M194 142 l9 -6" stroke="#241207" stroke-width="5" stroke-linecap="round"/>'
+ +'<ellipse cx="150" cy="172" rx="6" ry="4.5" fill="#8a4f2a"/>'
+ +'<circle cx="102" cy="178" r="12" fill="rgba(190,120,80,.28)"/><circle cx="198" cy="178" r="12" fill="rgba(190,120,80,.28)"/>'
+ +'<path class="bocaExpr bocaFeliz" d="M128 190 Q150 214 172 190 Q163 208 150 208 Q137 208 128 190Z" fill="#7a2d1d"/>'
+ +'<path class="bocaExpr bocaPreocupada" d="M132 202 Q141 194 150 202 Q159 210 168 202" fill="none" stroke="#7a2d1d" stroke-width="5" stroke-linecap="round"/>'
+ +'<path class="bocaExpr bocaBrava" d="M132 199 Q150 207 168 199" fill="none" stroke="#7a2d1d" stroke-width="6" stroke-linecap="round"/>'
+ +'<ellipse class="bocaExpr bocaSurpresa" cx="150" cy="198" rx="9" ry="12" fill="#7a2d1d"/>'
+ +'<g class="bocaAberta"><ellipse cx="150" cy="197" rx="13" ry="15" fill="#7a2d1d"/><ellipse cx="150" cy="206" rx="8" ry="5" fill="#ff8fab"/></g>'
+ +'</svg>';}
+function svgSombraoDialogo(){ // vilao roxo grande, coroa dourada, capa e presas
+ return '<svg viewBox="0 0 320 460" aria-label="Rei Sombrao">'
+ +'<defs><linearGradient id="mantoDlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs>'
+ +'<path d="M62 460 Q28 258 86 188 L234 188 Q292 258 258 460Z" fill="#2e1065"/>'
+ +'<path d="M94 288 Q42 330 46 394" fill="none" stroke="#4c1d95" stroke-width="34" stroke-linecap="round"/><circle cx="47" cy="402" r="19" fill="#5b21b6"/>'
+ +'<path d="M226 288 Q282 252 276 196" fill="none" stroke="#5b21b6" stroke-width="34" stroke-linecap="round"/><circle cx="276" cy="186" r="20" fill="#6d28d9"/>'
+ +'<path d="M84 250 Q160 220 236 250 L254 460 L66 460Z" fill="url(#mantoDlg)"/>'
+ +'<path d="M118 238 L160 316 L202 238 L186 232 L160 282 L134 232Z" fill="#ffd93b"/>'
+ +'<circle cx="160" cy="330" r="17" fill="#2e1065" stroke="#ffd93b" stroke-width="4"/><text x="160" y="338" font-size="19" text-anchor="middle">⭐</text>'
+ +'<path d="M84 150 L44 118 L58 178Z" fill="#5b21b6"/><path d="M236 150 L276 118 L262 178Z" fill="#5b21b6"/>'
+ +'<ellipse cx="160" cy="150" rx="84" ry="88" fill="#6d28d9"/>'
+ +'<path d="M92 196 Q104 252 160 258 Q216 252 228 196 Q214 236 160 238 Q106 236 92 196Z" fill="#3b1470"/>'
+ +'<path d="M102 84 L117 28 L142 64 L160 20 L178 64 L203 28 L218 84 Q160 100 102 84Z" fill="#ffd93b" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>'
+ +'<circle cx="160" cy="72" r="7" fill="#e11d48"/><circle cx="128" cy="74" r="5" fill="#7c3aed"/><circle cx="192" cy="74" r="5" fill="#7c3aed"/>'
+ +'<path class="sobrEsq" d="M102 128 Q125 117 147 126" fill="none" stroke="#2e1065" stroke-width="11" stroke-linecap="round"/>'
+ +'<path class="sobrDir" d="M173 126 Q195 117 218 128" fill="none" stroke="#2e1065" stroke-width="11" stroke-linecap="round"/>'
+ +'<g class="olhosDialogo"><ellipse cx="126" cy="150" rx="15" ry="13" fill="#fff"/><ellipse cx="194" cy="150" rx="15" ry="13" fill="#fff"/>'
+ +'<circle cx="120" cy="151" r="7" fill="#450a0a"/><circle cx="188" cy="151" r="7" fill="#450a0a"/>'
+ +'<circle cx="118" cy="148" r="2.4" fill="#fff"/><circle cx="186" cy="148" r="2.4" fill="#fff"/></g>'
+ +'<path d="M160 158 L150 178 Q160 184 170 178Z" fill="#5b21b6"/>'
+ +'<path class="bocaExpr bocaFeliz bocaBrava" d="M116 188 Q160 224 204 188 Q197 222 160 226 Q123 222 116 188Z" fill="#450a0a"/>'
+ +'<path class="bocaExpr bocaFeliz bocaBrava" d="M128 194 L136 194 L132 208Z M184 194 L192 194 L188 208Z" fill="#fff"/>'
+ +'<path class="bocaExpr bocaPreocupada" d="M134 208 Q147 198 160 208 Q173 218 186 208" fill="none" stroke="#2e1065" stroke-width="6" stroke-linecap="round"/>'
+ +'<ellipse class="bocaExpr bocaSurpresa" cx="160" cy="202" rx="11" ry="14" fill="#450a0a"/>'
+ +'<g class="bocaAberta"><ellipse cx="160" cy="201" rx="17" ry="17" fill="#450a0a"/><path d="M148 188 L156 188 L152 201Z M164 188 L172 188 L168 201Z" fill="#fff"/></g>'
+ +'</svg>';}
+function svgBrisaDialogo(comGaiola){ // estrelinha dourada; no comeco, presa na gaiolinha
+ let gaiola='';
+ if(comGaiola){let barras='';for(let x=52;x<=208;x+=26)barras+='<path d="M'+x+' 44 L'+x+' 254" stroke="rgba(100,116,139,.92)" stroke-width="7" stroke-linecap="round"/>';
+  gaiola='<g>'+barras+'<path d="M38 58 Q130 18 222 58 M38 240 Q130 272 222 240" fill="none" stroke="rgba(100,116,139,.95)" stroke-width="8" stroke-linecap="round"/>'
+  +'<circle cx="130" cy="26" r="13" fill="none" stroke="rgba(100,116,139,.95)" stroke-width="7"/></g>';}
+ return '<svg viewBox="0 0 260 300" aria-label="Estrelinha Brisa">'
+ +'<defs><radialGradient id="estrelaDlg" cx=".42" cy=".36" r=".85"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffd93b"/><stop offset="1" stop-color="#f59e0b"/></radialGradient></defs>'
+ +'<ellipse class="brilhoBrisa" cx="130" cy="140" rx="118" ry="118" fill="rgba(255,230,109,.38)"/>'
+ +'<path d="M62 168 Q34 186 26 214 M198 168 Q226 186 234 214" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round"/>'
+ +'<path d="M130 18 L158 96 L240 100 L176 152 L198 234 L130 188 L62 234 L84 152 L20 100 L102 96Z" fill="url(#estrelaDlg)" stroke="#f59e0b" stroke-width="5" stroke-linejoin="round"/>'
+ +'<path class="sobrEsq" d="M90 126 Q104 119 118 125" fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>'
+ +'<path class="sobrDir" d="M142 125 Q156 119 170 126" fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>'
+ +'<g class="olhosDialogo"><ellipse cx="105" cy="143" rx="7.5" ry="10.5" fill="#7c2d12"/><ellipse cx="155" cy="143" rx="7.5" ry="10.5" fill="#7c2d12"/>'
+ +'<circle cx="108" cy="139" r="2.6" fill="#fff"/><circle cx="158" cy="139" r="2.6" fill="#fff"/></g>'
+ +'<circle cx="87" cy="161" r="10" fill="rgba(255,143,171,.65)"/><circle cx="173" cy="161" r="10" fill="rgba(255,143,171,.65)"/>'
+ +'<path class="bocaExpr bocaFeliz" d="M114 164 Q130 182 146 164 Q139 178 130 178 Q121 178 114 164Z" fill="#7c2d12"/>'
+ +'<path class="bocaExpr bocaPreocupada" d="M116 174 Q123 167 130 174 Q137 181 144 174" fill="none" stroke="#7c2d12" stroke-width="4.5" stroke-linecap="round"/>'
+ +'<path class="bocaExpr bocaBrava" d="M116 171 Q130 178 144 171" fill="none" stroke="#7c2d12" stroke-width="5" stroke-linecap="round"/>'
+ +'<ellipse class="bocaExpr bocaSurpresa" cx="130" cy="170" rx="8" ry="10" fill="#7c2d12"/>'
+ +'<g class="bocaAberta"><ellipse cx="130" cy="169" rx="11" ry="13" fill="#7c2d12"/><ellipse cx="130" cy="177" rx="6.5" ry="4" fill="#ff8fab"/></g>'
+ +gaiola+'</svg>';}
+function personagemDialogo(quem,cena){
+ const pos=quem==='ester'?'pos-ester':(quem==='sombrao'?(cena==='final'?'pos-sombrao-final':'pos-sombrao')
+  :(cena==='final'?'pos-brisa-final':'pos-brisa'));
+ const svg=quem==='ester'?svgEsterDialogo():(quem==='sombrao'?svgSombraoDialogo():svgBrisaDialogo(cena!=='final'));
+ return '<div class="personagemDialogo '+pos+' ouvindo expr-neutra" data-quem="'+quem+'" data-pos="'+pos+'">'+svg+'</div>';}
+function mostrarDialogo(falas,acaoFinal,textoUltimoBotao,cena){
+ estado='menu';teclas={};
+ ['menuBtn','menuBox','hud','ctlL','ctlR','somBtn'].forEach(id=>{$(id).style.display='none';});
+ atualizarBotaoPoder();
+ if(cena==='inicio'){faseAtual=0;fase=gerarFase(0);cam=camF=0;camY=camYF=0;px=60;py=0;} // Campo Verde ao fundo
+ const ov=$('overlay');ov.style.display='block';ov.classList.add('semCard'); // transparente: cenario do jogo atras
+ ov.innerHTML='<div class="cenaDialogo" id="cenaDialogo">'
+  +personagemDialogo('sombrao',cena)+personagemDialogo('brisa',cena)+personagemDialogo('ester',cena)
+  +'<div class="balaoDialogo balaoEsq" id="balaoDialogo"><p class="balaoNome" id="balaoNome"></p>'
+  +'<p class="balaoTexto" id="balaoTexto"></p><span class="balaoDica" id="balaoDica"></span></div>'
+  +'<div class="pontosDialogo" id="pontosDialogo"></div>'
+  +'<button class="pularDialogo" id="dialogoPular">Pular ⏭️</button></div>';
+ const cenaEl=$('cenaDialogo'),balao=$('balaoDialogo'),nomeEl=$('balaoNome'),
+  textoEl=$('balaoTexto'),dicaEl=$('balaoDica'),pontosEl=$('pontosDialogo');
+ const personagens=[...ov.querySelectorAll('.personagemDialogo')];
+ let i=0,digitando=false,timer=null,terminou=false;
+ const pararDigitar=()=>{clearInterval(timer);timer=null;digitando=false;
+  cenaEl.classList.remove('digitando');textoEl.textContent=falas[i].texto;
+  dicaEl.textContent=i===falas.length-1?(textoUltimoBotao||'Continuar ▶️'):'toque para continuar ▼';};
  const desenharFala=()=>{
-  const f=falas[i],ultima=i===falas.length-1;
-  ov.innerHTML='<div class="card dialogoCard"><div class="dialogoTopo"><div class="dialogoAvatar">'+avatarDialogo(f.quem)+'</div>'+
-   '<div><p class="dialogoNome">'+f.nome+'</p><p class="dialogoTexto">'+f.texto+'</p></div></div>'+
-   '<div class="dialogoPontos">'+falas.map((_,j)=>j===i?'●':'○').join('')+'</div>'+
-   '<div class="dialogoBtns"><button id="dialogoAvancar">'+(ultima?(textoUltimoBotao||'Continuar ▶️'):'Continuar ▶️')+'</button>'+
-   (ultima?'':'<button id="dialogoPular" class="pularHist">Pular história ⏭️</button>')+'</div></div>';
-  const terminar=()=>{initAudio();telaCheia();ov.style.display='none';acaoFinal();};
-  $('dialogoAvancar').addEventListener('click',()=>{initAudio();if(ultima)terminar();else{i++;desenharFala();}});
-  const pular=$('dialogoPular');if(pular)pular.addEventListener('click',terminar);};
+  const f=falas[i];
+  personagens.forEach(el=>{const falando=el.dataset.quem===f.quem;
+   el.className='personagemDialogo '+el.dataset.pos+' '+(falando?'falando':'ouvindo')
+    +' expr-'+(falando?(f.expressao||'neutra'):'neutra');});
+  balao.className='balaoDialogo '+(f.quem==='ester'?'balaoEsq':'balaoDir');
+  nomeEl.textContent=f.nome;nomeEl.style.color=COR_NOME_DIALOGO[f.quem]||'#fff';
+  pontosEl.textContent=falas.map((_,j)=>j===i?'●':'○').join('');
+  dicaEl.textContent='';textoEl.textContent='';
+  digitando=true;cenaEl.classList.add('digitando'); // boca mexendo enquanto o texto aparece
+  let pos=0;clearInterval(timer);
+  timer=setInterval(()=>{pos++;textoEl.textContent=f.texto.slice(0,pos);
+   if(pos>=f.texto.length)pararDigitar();},30);};
+ const terminar=()=>{if(terminou)return;terminou=true;clearInterval(timer);
+  document.removeEventListener('keydown',teclaDialogo);
+  ['hud','ctlL','ctlR','somBtn'].forEach(id=>{$(id).style.display='';});
+  initAudio();telaCheia();ov.style.display='none';ov.classList.remove('semCard');acaoFinal();};
+ const avancar=()=>{initAudio();
+  if(digitando){pararDigitar();return;} // toque completa a fala; outro toque avanca
+  if(i===falas.length-1)terminar();else{i++;desenharFala();}};
+ const teclaDialogo=e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'){e.preventDefault();avancar();}};
+ cenaEl.addEventListener('click',avancar);
+ $('dialogoPular').addEventListener('click',e=>{e.stopPropagation();terminar();});
+ document.addEventListener('keydown',teclaDialogo);
  desenharFala();}
 /* ============ PAUSE ============ */
 function pausarJogo(){
@@ -1412,7 +1586,7 @@ function mostrarInicio(msg){
     +'<button id="recarregarBtn" class="secundario">💾 Recarregar jogo</button></div>'
    :'<div class="menuInicioBtns"><button id="ovBtn" class="principal">▶️ Iniciar o jogo</button></div>')
  +'</div>';
- $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.classList.remove('semCard');mostrarDialogo(HISTORIA_INICIO,novoJogo,'Começar a aventura ▶️');});
+ $('ovBtn').addEventListener('click',()=>{initAudio();telaCheia();ov.classList.remove('semCard');mostrarDialogo(HISTORIA_INICIO,novoJogo,'Começar a aventura ▶️','inicio');});
  const btnRec=$('recarregarBtn');
  if(btnRec)btnRec.addEventListener('click',()=>{initAudio();mostrarRecarregar();});}
 async function telaCheia(){try{const el=document.documentElement;
@@ -1505,7 +1679,7 @@ function completarFase(){limparPoderComum();sfx.fase(); // comuns nao atravessam
  if(faseAtual>=TOTAL_FASES-1){try{localStorage.removeItem(CHAVE_SAVE_AUTO);}catch(e){}sfx.vitoria();
    mostrarDialogo(HISTORIA_FINAL,()=>mostrarFimJogo('🏆 PARABÉNS, ESTER!',
     'Você resgatou a Estrelinha Brisa, venceu as '+TOTAL_FASES+' fases e pegou ⭐ '+estrelasTotal+' estrelas! 🎉<br>'+finalizarPontuacao()),
-    'Ver a vitória 🏆');}
+    'Ver a vitória 🏆','final');}
  else mostrarOverlay('🎉 Fase '+(faseAtual+1)+' completa!','Muito bem! 🏆 Pontos até agora: <b>'+pontos+'</b><br>Agora vem a fase '+(faseAtual+2)+': '+TEMAS[faseAtual+1].nome,'Continuar ➡️',()=>comecarFase(faseAtual+1));}
 /* ============ CONTROLES ============ */
 function segurar(id,k){const b=$(id);
